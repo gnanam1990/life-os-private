@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ThreadStreamFrame } from '@lifeos/contracts';
 import { parseRoute, routeHref } from '../../router.js';
-import { splitSseBlocks } from '../data/sse-frames.js';
 import { EMPTY_THREAD_STATE, isRunning, threadReducer, type PendingSend } from '../data/thread-state.js';
 import { sourceIdFrom } from '../data/thread-client.js';
 import { groupThreads, bucketFor } from '../sidebar/group-threads.js';
@@ -11,17 +10,6 @@ import { message, ownerMessage, partId, thread, THREAD_ID, WS_ID, id } from './f
 function event(cursor: string, messageId: string, payload: unknown, kind = 'part.added'): ThreadStreamFrame {
   return { type: 'event', event: { cursor, threadId: THREAD_ID, messageId, kind, at: '2026-12-19T10:00:01Z', payload } } as ThreadStreamFrame;
 }
-
-describe('SSE frame splitter (ported)', () => {
-  it('splits on blank lines in any line ending and keeps the unfinished rest', () => {
-    const { blocks, rest } = splitSseBlocks('id: 1\nevent: thread\ndata: {"a":1}\n\n: comment\ndata: {"b":\r\ndata: 2}\r\n\r\ndata: {"c"');
-    expect(blocks).toEqual([
-      { id: '1', event: 'thread', data: '{"a":1}' },
-      { id: null, event: null, data: '{"b":\n2}' },
-    ]);
-    expect(rest).toBe('data: {"c"');
-  });
-});
 
 describe('thread state', () => {
   const app = message({ id: id('msg', 'C'), seq: 2, status: 'running', parts: [] });

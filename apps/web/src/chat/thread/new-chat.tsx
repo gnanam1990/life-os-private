@@ -11,7 +11,7 @@ import type { Transport } from '../../transport.js';
 import { useLoad } from '../../use-load.js';
 import { CaseStateChip } from '../cards/case-cards.js';
 import { Composer, type ComposerHandle } from '../composer/composer.js';
-import { leaveFirstMessage } from '../handoff.js';
+import { leaveFirstMessage, type FirstMessage } from '../handoff.js';
 import { longDate, relativeTime } from '../format.js';
 
 // A new conversation (CHAT-UI 1.7): no greeting. Today's fixed cards, then the composer under
@@ -102,7 +102,7 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
   const nothingConnected = connections.state === 'ready' && typeof connections.data === 'object' && connections.data !== null && Object.values(connections.data).every((v) => v !== true);
   const now = useMemo(() => new Date().toISOString(), []);
 
-  const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
+  const send = async (input: FirstMessage): Promise<boolean> => {
     if (workspace === null) return false;
     setError(null);
     const made = await create(workspace.id);

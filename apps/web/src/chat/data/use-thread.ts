@@ -15,7 +15,7 @@ export interface UseThread {
   load: LoadState;
   data: ThreadState;
   running: boolean;
-  send(input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean>;
+  send(input: { text: string; attachments: readonly { sourceId: string; mime: string }[]; previewShown?: true }): Promise<boolean>;
   resend(requestId: string): Promise<void>;
   stop(messageId: string): Promise<string | null>;
   retryPart(messageId: string, partId: string): Promise<string | null>;
@@ -78,17 +78,19 @@ export function useThread(transport: Transport, threadId: string): UseThread {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const path = `/v1/threads/${threadId}/events`;
 
+    const catchUp = async (): Promise<void> => {
+      const res = await client.events(threadId, cursorRef.current);
+      if (stopped || !res.ok) return;
+      const frames = res.data.frames.flatMap((f) => {
+        const frame = asThreadFrame(f);
+        return frame === null ? [] : [frame];
+      });
+      dispatch({ type: 'frames', frames, cursor: res.data.cursor });
+    };
     const poll = async (): Promise<void> => {
       if (stopped) return;
-      const res = await client.events(threadId, cursorRef.current);
+      await catchUp();
       if (stopped) return;
-      if (res.ok) {
-        const frames = res.data.frames.flatMap((f) => {
-          const frame = asThreadFrame(f);
-          return frame === null ? [] : [frame];
-        });
-        dispatch({ type: 'frames', frames, cursor: res.data.cursor });
-      }
       timer = setTimeout(() => void poll(), runningRef.current ? THREAD_EVENT_POLL_MS : THREAD_HEARTBEAT_MS);
     };
 
@@ -102,10 +104,9 @@ export function useThread(transport: Transport, threadId: string): UseThread {
         },
         (code) => {
           if (stopped) return;
-          unsubscribe = null;
-          // LOCKED and SCOPE_DENIED end following; anything else resumes by polling from the cursor.
-          if (code === 'LOCKED' || code === 'SCOPE_DENIED') return;
-          void poll();
+          // A dropped stream reconnects by itself from its last cursor; one catch-up read covers
+          // the gap (frames are applied once by cursor). LOCKED, SCOPE_DENIED and NOT_FOUND end it.
+          if (code === 'SOURCE_UNAVAILABLE') void catchUp();
         },
       );
     } else {
@@ -122,9 +123,10 @@ export function useThread(transport: Transport, threadId: string): UseThread {
     async (pending: PendingSend): Promise<boolean> => {
       const thread = data.thread;
       if (thread === null) return false;
-      const body: { text?: string; sourceIds?: string[] } = {};
+      const body: { text?: string; sourceIds?: string[]; previewShown?: true } = {};
       if (pending.text.trim().length > 0) body.text = pending.text;
       if (pending.attachments.length > 0) body.sourceIds = pending.attachments.map((a) => a.sourceId);
+      if (pending.previewShown === true && body.text !== undefined) body.previewShown = true;
       const res = await client.send(thread, body, pending.requestId);
       if (!live.current) return res.ok;
       if (!res.ok) {
@@ -141,8 +143,9 @@ export function useThread(transport: Transport, threadId: string): UseThread {
   );
 
   const send = useCallback<UseThread['send']>(
-    async ({ text, attachments }) => {
+    async ({ text, attachments, previewShown }) => {
       const pending: PendingSend = {
+        ...(previewShown === true ? { previewShown } : {}),
         localId: `local-${newRequestId()}`,
         requestId: newRequestId(),
         text,

@@ -10,6 +10,7 @@ export interface PendingSend {
   requestId: string;
   text: string;
   attachments: readonly { sourceId: string; mime: string }[];
+  previewShown?: true | undefined;
   state: 'sending' | 'not_delivered';
   createdAt: string;
 }

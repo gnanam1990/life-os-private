@@ -9,6 +9,7 @@ import { describeFailure } from '../../api.js';
 import { VoiceQuestion } from '../../features/voice/index.js';
 import type { Transport } from '../../transport.js';
 import { speechConfigured, speechRecognizer } from '../../views/tool-views.js';
+import { maskSlots } from '@lifeos/core';
 import { COMPOSER_HINT, COMPOSER_LABEL, ROUTE_CAPTIONS } from '../copy.js';
 import { sourceIdFrom, threadClient } from '../data/thread-client.js';
 import { AttachmentTiles, type Attachment } from './attachment-tiles.js';
@@ -27,6 +28,16 @@ export interface ComposerHandle {
   openFilePicker(): void;
 }
 
+// text_with_preview: the text that Send hands to the hosted "Read a message" call is shown first.
+const PREVIEW_LINE = 'Send shows the hosted model this text:';
+const PREVIEW_CHARS = 140;
+
+/** The masked text exactly as the core sends it: amounts, dates and numbers become [slot_n]. */
+function previewLine(text: string): string {
+  const masked = maskSlots(text).masked;
+  return `${PREVIEW_LINE} “${masked.slice(0, PREVIEW_CHARS)}${masked.length > PREVIEW_CHARS ? '…' : ''}”`;
+}
+
 export interface ComposerProps {
   transport: Transport;
   workspace: Workspace | null;
@@ -36,7 +47,8 @@ export interface ComposerProps {
   /** Why sending is not possible right now (locked, offline, no workspace), shown under the field. */
   disabledReason?: string | null | undefined;
   running?: boolean | undefined;
-  onSend(input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean>;
+  /** previewShown: the text_with_preview line was on screen when the owner chose Send. */
+  onSend(input: { text: string; attachments: readonly { sourceId: string; mime: string }[]; previewShown?: true }): Promise<boolean>;
   onStop?: (() => void) | undefined;
   autoFocus?: boolean | undefined;
   className?: string | undefined;
@@ -132,6 +144,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   ref,
 ) {
   const [text, setText] = useState('');
+  const previewOn = workspace?.modelRoute === 'text_with_preview';
   const [note, setNote] = useState<string | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -169,7 +182,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (running || sending || blocked !== null || reading || empty) return;
     setSending(true);
     setNote(null);
-    const ok = await onSend({ text: text.trim(), attachments: ready.map((a) => ({ sourceId: a.sourceId as string, mime: a.mime })) });
+    const shown = previewOn && text.trim().length > 0;
+    const ok = await onSend({ text: text.trim(), attachments: ready.map((a) => ({ sourceId: a.sourceId as string, mime: a.mime })), ...(shown ? { previewShown: true as const } : {}) });
     setSending(false);
     if (ok) {
       setText('');
@@ -210,6 +224,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     setVoiceOpen(true);
   };
 
+  const previewText = previewOn && text.trim().length > 0 ? previewLine(text.trim()) : null;
   const caption = workspace !== null ? `${workspace.name} · ${ROUTE_CAPTIONS[workspace.modelRoute] ?? 'Text stays on this device'}` : null;
   const canPickWorkspace = workspaces !== undefined && workspaces.length > 1 && onWorkspaceChange !== undefined;
   const describedBy = [reason !== null ? reasonId : null, caption !== null ? captionId : null].filter(Boolean).join(' ') || undefined;
@@ -329,6 +344,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         {caption !== null ? (
           <p id={captionId} className="text-caption text-ink-3">
             {caption}
+          </p>
+        ) : null}
+        {previewText !== null ? (
+          <p data-testid="composer-preview" className="line-clamp-2 text-caption text-ink-2">
+            {previewText}
           </p>
         ) : null}
       </div>

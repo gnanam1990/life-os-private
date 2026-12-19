@@ -5,6 +5,7 @@
 export interface FirstMessage {
   text: string;
   attachments: readonly { sourceId: string; mime: string }[];
+  previewShown?: true;
 }
 
 const waiting = new Map<string, FirstMessage>();

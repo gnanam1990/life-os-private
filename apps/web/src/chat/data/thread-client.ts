@@ -58,7 +58,7 @@ export function threadClient(transport: Transport) {
     messagesBefore(id: string, before: string): Promise<ApiResult<{ messages: Message[]; hasMore: boolean }>> {
       return apiGet(transport, `/v1/threads/${id}/messages${query({ before })}`, hasArray('messages'));
     },
-    send(thread: Pick<Thread, 'id' | 'revision'>, body: { text?: string; sourceIds?: string[] }, requestId: string): Promise<ApiResult<SendResult>> {
+    send(thread: Pick<Thread, 'id' | 'revision'>, body: { text?: string; sourceIds?: string[]; previewShown?: true }, requestId: string): Promise<ApiResult<SendResult>> {
       return apiPost(transport, withRevision(`/v1/threads/${thread.id}/messages`, thread.revision), body, { requestId });
     },
     events(id: string, cursor: string | null): Promise<ApiResult<EventsPage>> {

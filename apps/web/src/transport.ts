@@ -1,4 +1,4 @@
-import { splitSseBlocks } from './chat/data/sse-frames.js';
+import { subscribeHttp, type StreamErrorCode } from '@lifeos/app-core/sse';
 
 // Transport port: how the shell reaches the app core. The browser shell uses
 // HttpTransport; the desktop and mobile shells add their own in M14/M20.
@@ -8,7 +8,7 @@ export interface WriteOptions {
   requestId?: string | undefined;
 }
 
-export type StreamErrorCode = 'LOCKED' | 'SCOPE_DENIED' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE';
+export type { StreamErrorCode };
 
 export interface Transport {
   get(path: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }>;
@@ -92,49 +92,13 @@ export class HttpTransport implements Transport {
   }
 
   /**
-   * Server-Sent Events over fetch (EventSource cannot send the session header). A reply that is
-   * not an event stream (an older service, a refusal) ends the subscription through `onError`,
-   * so the caller polls instead. Frames are parsed whole; nothing is logged.
+   * Server-Sent Events through `subscribeHttp` from app-core (fetch, because EventSource cannot
+   * send the session header). It reconnects from its last applied cursor on a dropped stream and
+   * ends on LOCKED, SCOPE_DENIED or NOT_FOUND. Nothing is logged.
    */
   subscribe(path: string, cursor: string | null, onEvent: (e: unknown) => void, onError?: (code: StreamErrorCode) => void): () => void {
-    const abort = new AbortController();
-    const url = `${this.baseUrl}${path}${cursor === null ? '' : `${path.includes('?') ? '&' : '?'}cursor=${encodeURIComponent(cursor)}`}`;
-    const fail = (code: StreamErrorCode): void => {
-      if (!abort.signal.aborted) onError?.(code);
-    };
-    void (async () => {
-      try {
-        const res = await fetch(url, { method: 'GET', headers: { ...this.headers(false), accept: 'text/event-stream' }, signal: abort.signal });
-        if (res.status === 423) return fail('LOCKED');
-        if (res.status === 403) return fail('SCOPE_DENIED');
-        if (res.status === 404) return fail('NOT_FOUND');
-        const type = res.headers.get('content-type') ?? '';
-        if (!res.ok || !type.includes('text/event-stream') || res.body === null) return fail('SOURCE_UNAVAILABLE');
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const { blocks, rest } = splitSseBlocks(buffer);
-          buffer = rest;
-          for (const block of blocks) {
-            let frame: unknown;
-            try {
-              frame = JSON.parse(block.data) as unknown;
-            } catch {
-              continue; // a malformed frame is dropped; the next heartbeat or reload recovers
-            }
-            onEvent(frame);
-          }
-        }
-        fail('SOURCE_UNAVAILABLE');
-      } catch {
-        fail('SOURCE_UNAVAILABLE');
-      }
-    })();
-    return () => abort.abort();
+    const { 'content-type': _json, ...headers } = this.headers(false);
+    return subscribeHttp({ baseUrl: this.baseUrl, path, cursor, headers, onFrame: onEvent, ...(onError === undefined ? {} : { onError }) });
   }
 
   /** Confirm the listener is the Life OS service before a key is ever sent. */

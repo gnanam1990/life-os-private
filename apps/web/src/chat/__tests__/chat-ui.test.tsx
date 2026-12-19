@@ -103,6 +103,17 @@ describe('composer', () => {
     expect(screen.getByText('Voice is not set up on this device.')).toBeTruthy();
   });
 
+  it('a text_with_preview workspace shows the masked text before Send and marks the send', async () => {
+    const user = userEvent.setup();
+    const { onSend, field } = setup({ workspace: workspace({ modelRoute: 'text_with_preview' }) });
+    await user.type(field, 'Quote is 12000 till Friday');
+    const preview = screen.getByTestId('composer-preview');
+    expect(preview.textContent).toContain('[slot_');
+    expect(preview.textContent).not.toContain('12000');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith({ text: 'Quote is 12000 till Friday', attachments: [], previewShown: true }));
+  });
+
   it('a pasted PDF is imported first and only its source id is sent', async () => {
     const calls: Call[] = [];
     const src = id('src', '8');
