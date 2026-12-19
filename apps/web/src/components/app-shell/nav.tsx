@@ -3,6 +3,7 @@ import { DotsThreeIcon, PlusIcon, type Icon } from '@phosphor-icons/react';
 import { cn } from '../ui/cn.js';
 import { Sheet } from '../ui/sheet.js';
 import { ThemeMenu, ThemeSegmented } from './theme-control.js';
+import { BrandTile } from '../brand-mark.js';
 
 // Navigation in three forms, one set of items:
 //   phone  (<768)    bottom tab bar: up to three items + More (a sheet)
@@ -63,7 +64,7 @@ export function SideNav({ nav, secondaryNav, current, onNavigate, primaryAction 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col border-r border-line bg-page md:flex xl:w-60">
       <div className="flex h-14 shrink-0 items-center justify-center gap-2.5 xl:justify-start xl:px-5">
-        <span aria-hidden="true" className="size-5 rounded-tag bg-ink" />
+        <BrandTile className="size-6" />
         <span className="hidden text-card-title font-semibold text-ink xl:inline">Life OS</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2 pt-2 pb-4 xl:px-3">
