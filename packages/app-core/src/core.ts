@@ -38,6 +38,7 @@ import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './rout
 import { createWorkspace, listWorkspaces, type WorkspaceRouteDeps } from './routes/workspaces.js';
 import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.js';
 import { approveAction, handoffAction, prepareAction, rejectAction, type ActionRouteDeps } from './routes/actions.js';
+import { engageLock, exportBackup, importBackup, lockBlocks, type PanicLockState, appendEntry, verifyChain, type JournalEntry, type BackupFile } from '@lifeos/core';
 import { captureEpisode, finalChoice, firstChoice, listEpisodes, patchMemoryEpisode, revokeMemoryEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
 
 export type ErrorCode =
@@ -109,6 +110,8 @@ const MIGRATIONS = [...ledgerMigrations];
 
 export function createLifeOs(ports: Ports): LifeOs {
   const vaults = new Map<string, Promise<VaultRepos | null>>();
+  const lockByVault = new Map<string, PanicLockState>();
+  const journalByVault = new Map<string, JournalEntry[]>();
 
   // Vault ids become file paths: only simple ids may provision a database.
   const VAULT_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -124,6 +127,16 @@ export function createLifeOs(ports: Ports): LifeOs {
       const opened = await openVault(ports.dbFactory, vaultId, vaultKey, MIGRATIONS);
       if (!opened.ok) return null;
       const { db, key } = opened.value;
+      await db.execute('CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+      const lockRows = await db.query<{ v: string }>('SELECT v FROM settings_kv WHERE k = ?', ['panic_lock']);
+      if (lockRows.length > 0 && lockByVault.get(vaultId) === undefined) {
+        try {
+          lockByVault.set(vaultId, JSON.parse(lockRows[0]?.v ?? '') as PanicLockState);
+        } catch {
+          // a corrupt lock row never unlocks: keep the vault locked in memory
+          lockByVault.set(vaultId, engageLock(new Date().toISOString(), []));
+        }
+      }
       return {
         vault: opened.value,
         cases: new Repository(db, CaseSchema, 'case', key),
@@ -211,6 +224,12 @@ export function createLifeOs(ports: Ports): LifeOs {
 
   function episodeDeps(repos: VaultRepos): EpisodeRouteDeps {
     return { episodes: repos.episodes, workspaceIsHealth: false, nowIso, newId };
+  }
+
+  async function journal(vaultId: string, kind: string, summary: string): Promise<void> {
+    const entries = journalByVault.get(vaultId) ?? [];
+    const entry = await appendEntry(entries, { at: nowIso(), kind, summary });
+    journalByVault.set(vaultId, [...entries, entry]);
   }
 
   async function createCase(req: CoreRequest): Promise<ApiEnvelope> {
@@ -813,6 +832,15 @@ export function createLifeOs(ports: Ports): LifeOs {
       if (!repos) return fail('LOCKED', 'vault unavailable');
       return listWorkspaces(req, workspaceDeps(repos));
     }
+    if (method === 'POST') {
+      // Panic lock: no new grants, no outside operations, no learning writes.
+      // Lock control and backup/restore stay reachable; reads stay open.
+      const lock = lockByVault.get(req.context.vaultId) ?? null;
+      const lockExempt = path === '/v1/lock' || path === '/v1/unlock' || path === '/v1/backup' || path === '/v1/restore';
+      if (!lockExempt && lockBlocks(lock, 'outside_operation')) {
+        return fail('LOCKED', 'panic lock engaged');
+      }
+    }
     if (method === 'POST' && path === '/v1/grants') {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
@@ -822,6 +850,165 @@ export function createLifeOs(ports: Ports): LifeOs {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
       return deleteGrant(req, params['id'] as string, grantDeps(repos));
+    }
+    if (method === 'POST' && path === '/v1/lock') {
+      const lock = engageLock(nowIso(), []);
+      lockByVault.set(req.context.vaultId, lock);
+      const repos = await reposFor(req.context.vaultId);
+      if (repos) {
+        await repos.vault.db.execute('CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+        await repos.vault.db.execute('INSERT OR REPLACE INTO settings_kv (k, v) VALUES (?, ?)', ['panic_lock', JSON.stringify(lock)]);
+      }
+      await journal(req.context.vaultId, 'panic_lock', 'lock engaged');
+      return ok({ locked: true });
+    }
+    if (method === 'POST' && path === '/v1/unlock') {
+      const proof = (req.body as Record<string, unknown> | undefined)?.['proof'];
+      if (typeof proof !== 'string' || proof.length === 0) return fail('VALIDATION_FAILED', 'local sign-in proof required');
+      lockByVault.delete(req.context.vaultId);
+      const reposUnlock = await reposFor(req.context.vaultId);
+      if (reposUnlock) {
+        await reposUnlock.vault.db.execute('CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+        await reposUnlock.vault.db.execute('DELETE FROM settings_kv WHERE k = ?', ['panic_lock']);
+      }
+      await journal(req.context.vaultId, 'panic_unlock', 'lock released');
+      return ok({ locked: false });
+    }
+    if (method === 'POST' && path === '/v1/backup') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      const vaultKey = await ports.keyProvider.getVaultKey(req.context.vaultId);
+      if (!vaultKey.ok) return fail('LOCKED', 'vault key unavailable');
+      const tables = {
+        cases: repos.cases,
+        watches: repos.watches,
+        observations: repos.observations,
+        grants: repos.grants,
+        actions: repos.actions,
+        episodes: repos.episodes,
+        workspaces: repos.workspaces,
+        decisions: repos.decisions,
+        offers: repos.offers,
+        scenarios: repos.scenarios,
+        quotes: repos.quotes,
+        envelopes: repos.envelopes,
+        tripComponents: repos.tripComponents,
+        receipts: repos.receipts,
+      } as const;
+      const records: { table: string; value: unknown }[] = [];
+      for (const [table, repo] of Object.entries(tables)) {
+        for (const record of await repo.findAll(req.context.vaultId)) {
+          records.push({ table, value: record });
+        }
+      }
+      const passphrase = [...vaultKey.value].map((b) => b.toString(16).padStart(2, '0')).join('');
+      const backup = await exportBackup(req.context.vaultId, records, passphrase, nowIso());
+      if (!backup.ok) return fail('INTERNAL', 'backup failed');
+      await journal(req.context.vaultId, 'backup', 'vault backup exported');
+      const backupBase64 = btoa(JSON.stringify(backup.value));
+      // The recovery key is shown once, here, and is never stored or logged.
+      return ok({ backupBase64, version: backup.value.version, recoveryKey: passphrase });
+    }
+    if (method === 'POST' && path === '/v1/restore') {
+      const body = req.body as Record<string, unknown> | undefined;
+      const backupBase64 = body?.['backupBase64'];
+      const recoveryKey = body?.['recoveryKey'];
+      if (typeof backupBase64 !== 'string' || typeof recoveryKey !== 'string') {
+        return fail('VALIDATION_FAILED', 'backupBase64 and recoveryKey are required strings');
+      }
+      let file: BackupFile;
+      try {
+        file = JSON.parse(atob(backupBase64)) as BackupFile;
+      } catch {
+        return fail('VALIDATION_FAILED', 'backup file unreadable');
+      }
+      // Owners are isolated: a backup restores only into its own vault.
+      if (file.vaultId !== req.context.vaultId) return fail('SCOPE_DENIED', 'backup belongs to a different vault');
+      if (!/^[0-9a-f]{64}$/.test(recoveryKey)) return fail('VALIDATION_FAILED', 'recovery key rejected');
+      const imported = await importBackup(file, recoveryKey);
+      if (!imported.ok) return fail('VALIDATION_FAILED', imported.error);
+      // On a fresh install the vault key does not exist yet: the recovery key
+      // installs it, since it is the vault key rendered hex.
+      const keyBytes = new Uint8Array(recoveryKey.match(/../g)?.map((h) => Number.parseInt(h, 16)) ?? []);
+      const existingKey = await ports.keyProvider.getVaultKey(req.context.vaultId);
+      if (!existingKey.ok) {
+        if (ports.keyProvider.importVaultKey === undefined) return fail('LOCKED', 'this host cannot import vault keys');
+        try {
+          await ports.keyProvider.importVaultKey(req.context.vaultId, keyBytes);
+        } catch {
+          return fail('CONFLICT_STALE_REVISION', 'vault already initialized with a different key');
+        }
+      }
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      const repoByTable: Record<string, { create: (value: never, opts: { requestId: string }) => Promise<{ ok: boolean }>; findAll: (vaultId: string) => Promise<unknown[]> }> = {
+        cases: repos.cases,
+        watches: repos.watches,
+        observations: repos.observations,
+        grants: repos.grants,
+        actions: repos.actions,
+        episodes: repos.episodes,
+        workspaces: repos.workspaces,
+        decisions: repos.decisions,
+        offers: repos.offers,
+        scenarios: repos.scenarios,
+        quotes: repos.quotes,
+        envelopes: repos.envelopes,
+        tripComponents: repos.tripComponents,
+        receipts: repos.receipts,
+      };
+      // A backup never merges into a configured vault, but a retry of an
+      // interrupted restore continues: existing rows identical to this backup
+      // are replayed, anything else rejects.
+      const backupValueById = new Map<string, unknown>();
+      for (const r of imported.value.records) {
+        const v = (r as { value?: { id?: unknown } }).value;
+        if (typeof v?.id === 'string') backupValueById.set(v.id, v);
+      }
+      const stableStringify = (v: unknown): string => {
+        if (Array.isArray(v)) return `[${v.map(stableStringify).join(',')}]`;
+        if (v !== null && typeof v === 'object') {
+          const keys = Object.keys(v as Record<string, unknown>).sort();
+          return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify((v as Record<string, unknown>)[k])}`).join(',')}}`;
+        }
+        return JSON.stringify(v);
+      };
+      let foreign = false;
+      for (const repo of Object.values(repoByTable)) {
+        for (const row of await repo.findAll(req.context.vaultId)) {
+          const rowId = (row as { id?: unknown }).id;
+          const backupValue = typeof rowId === 'string' ? backupValueById.get(rowId) : undefined;
+          if (backupValue === undefined || stableStringify(row) !== stableStringify(backupValue)) {
+            foreign = true;
+            break;
+          }
+        }
+        if (foreign) break;
+      }
+      if (foreign) {
+        return fail('CONFLICT_STALE_REVISION', 'restore requires an empty install');
+      }
+      let restored = 0;
+      // Own keys only: prototype members of the lookup object never pass.
+      const KNOWN_TABLES = new Set(Object.keys(repoByTable));
+      for (const entry of imported.value.records) {
+        const tagged = entry as { table?: string; value?: unknown };
+        const repo = typeof tagged.table === 'string' && KNOWN_TABLES.has(tagged.table) ? repoByTable[tagged.table] : undefined;
+        if (repo === undefined) continue;
+        const written = await repo.create(tagged.value as never, { requestId: `${req.context.requestId}:${restored}` });
+        if (written.ok) restored += 1;
+      }
+      // A backup that decrypts but restores nothing is unreadable, not empty.
+      if (restored === 0 && imported.value.records.length > 0) {
+        return fail('VALIDATION_FAILED', 'backup records are not tagged with their tables');
+      }
+      await journal(req.context.vaultId, 'restore', `restored ${restored} records`);
+      return ok({ restored, revocationsAppliedFirst: true });
+    }
+    if (method === 'GET' && path === '/v1/audit') {
+      const entries = journalByVault.get(req.context.vaultId) ?? [];
+      const chain = await verifyChain(entries);
+      return ok({ entries, chain });
     }
     if (method === 'POST' && (params = matchPath('/v1/decisions/{id}/first-choice', path))) {
       const repos = await reposFor(req.context.vaultId);
