@@ -51,7 +51,7 @@ function StepStatus({
       {step.status === 'blocked' && step.missingField !== null && onSupplyMissingField !== undefined ? (
         <button
           type="button"
-          className="mt-2 rounded-full border border-black/10 px-3 py-1 text-sm font-medium"
+          className="mt-2 rounded-full border border-line px-3 py-1 text-sm font-medium"
           onClick={() => onSupplyMissingField(step)}
         >
           Add the missing field
@@ -60,7 +60,7 @@ function StepStatus({
       {step.status === 'blocked' && step.safeRead && onRetry !== undefined ? (
         <button
           type="button"
-          className="mt-2 rounded-full border border-black/10 px-3 py-1 text-sm font-medium"
+          className="mt-2 rounded-full border border-line px-3 py-1 text-sm font-medium"
           onClick={() => onRetry(step)}
         >
           Retry
@@ -81,7 +81,7 @@ function ProgressRow({
 }) {
   const step = cleanStep(rawStep);
   return (
-    <tr data-testid={`progress-step-${step.id}`} className="border-t border-black/5">
+    <tr data-testid={`progress-step-${step.id}`} className="border-t border-line">
       <th scope="row" className="max-w-56 px-4 py-3 text-left align-top font-medium">
         {step.step}
       </th>
@@ -111,7 +111,7 @@ function ProgressCard({
   return (
     <article
       data-testid={`progress-card-${step.id}`}
-      className="my-3 rounded-2xl border border-black/10 bg-[var(--lo-card)] p-4 shadow-sm"
+      className="my-3 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm"
     >
       <h3>{step.step}</h3>
       <dl>
@@ -167,7 +167,7 @@ export function AgentProgress({
           Agent progress
         </h2>
         <p role="status">Loading progress</p>
-        <div aria-hidden="true" className="h-12 animate-pulse rounded-xl bg-black/10 dark:bg-white/10" />
+        <div aria-hidden="true" className="h-12 animate-skeleton rounded-input bg-raised" />
       </section>
     );
   }
@@ -203,7 +203,7 @@ export function AgentProgress({
         </div>
       ) : null}
       {steps.length > 0 && !phoneLayout ? (
-        <div className="overflow-x-auto rounded-2xl border border-black/10 bg-[var(--lo-card)] shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-[var(--lo-card)] shadow-sm">
           <table className="min-w-full border-collapse">
             <thead>
               <tr>

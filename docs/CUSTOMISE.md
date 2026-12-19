@@ -51,11 +51,28 @@ Type sizes are `--text-title`, `--text-section`, `--text-figure`, `--text-card-t
 
 ## Motion
 
-- Durations: `--lo-dur-1` (100ms), `--lo-dur-2` (160ms), `--lo-dur-3` (240ms). Easings: `--lo-ease-out`, `--lo-ease-in-out` (classes `ease-out`, `ease-in-out`).
-- Animations: `animate-pop-in`, `animate-panel-in`, `animate-fade-in`, `animate-fade-out`, `animate-skeleton`.
-- With the system's reduce-motion setting on, every duration drops to zero (the `prefers-reduced-motion` block after the dark theme). Keep that block.
-- Name the properties that move (`transition-[background-color,color]`); `transition-all`, pulsing, bouncing and hover lifts are refused by the anti-slop test.
+Motion is CSS and the browser's View Transitions; there is no animation library (DECISIONS `D-motion`). Every token sits in `apps/web/src/styles/tokens.css`.
 
+- Durations: `--lo-dur-1` 100ms (press, hover), `--lo-dur-2` 160ms (colour, menus), `--lo-dur-3` 240ms (cards, panels, route), `--lo-dur-4` 320ms (theme switch, canvas).
+- Easings: `--lo-ease-out` (things arriving), `--lo-ease-in` (things leaving), `--lo-ease-in-out` (things moving), `--lo-ease-emphasis` (a small overshoot, choices only).
+- Distances: `--lo-rise-sm` 4px, `--lo-rise` 8px, `--lo-slide` 24px. Press: `--lo-press-scale` 0.97. Stagger: `--lo-stagger` 40ms, capped at six steps (`stagger` utility with `--i`).
+- Animations: `animate-rise-in` (a reply that arrives while a conversation is open), `animate-part-in` (each streamed part), `animate-choice-in` (choice buttons), `animate-route-in` (a new screen), `animate-dialog-in` / `animate-dialog-out`, `animate-pop-in` / `animate-pop-out` (menus, tooltips), `animate-slide-in-end` (the canvas over a narrow window), `animate-fade-in` / `animate-fade-out`, `animate-skeleton`.
+- Hooks in `apps/web/src/motion/`: `useArrivals` (only messages that arrive after a thread opens animate), `useFlip` (the conversation list slides rows to their new place), `withViewTransition` (the theme cross-fades).
+- Rules the tests hold: only `transform` and `opacity` move (no width, height, margin, top or left transitions); amounts never count between values; a sealed card never bounces; nothing waits for an animation before it takes input; no pulsing, glow, blur, parallax or gradients.
+- With the system's reduce-motion setting on, every duration and the stagger drop to zero (the `prefers-reduced-motion` block after the dark theme). Keep that block.
+- `pnpm e2e` checks the thread screen: CLS at most 0.02 when a conversation opens (T32) and no long task over 50 ms when a message is sent (T33).
+
+## Card sizes
+
+`Card` takes `size`: `compact` (item cards, 12×14 padding), `standard` (summary and form cards, up to 560px wide), `wide` (boards and settings groups). Inside the canvas (`data-canvas`) cards go flat and full width. A card that holds a control gains a stronger edge and a one-pixel top light on hover (`--lo-card-light`).
+
+## Screens written before the kit
+
+Plain HTML screens (case tabs, Library pages) take the kit's look from `.lo-legacy` in `apps/web/src/styles/legacy.css`: forms are one card and go two columns from 440px of room, fieldsets are grouped panels with choice rows, tables sit in a card, section links are a segmented control, and empty lists show one dashed note.
+
+## Brand
+
+The mark lives in `assets/brand` (`mark.svg` in currentColor, `icon.svg` on the ink tile). In the app it is `BrandMark` / `BrandTile` (`apps/web/src/components/brand-mark.tsx`). After changing the SVG run `pnpm brand:icons`: it renders the favicons, the desktop `.ico` and 1024 PNG, the Android launcher, round and adaptive icons and splashes, and the iOS icon and splash.
 ## Light, dark and system
 
 The theme setting lives in `components/app-shell/theme.ts` (stored on this device under `lifeos.theme`). `index.html` applies it before the first paint so Electron and Capacitor never flash. If you change the storage key, change it in both files.

@@ -17,6 +17,8 @@ export function Choices({ part, onChoose, disabled, animate = false }: { part: C
         {part.options.map((option, index) => (
           <Button
             key={`${option.intent}-${index}`}
+            className={animate ? 'animate-choice-in stagger' : undefined}
+            style={animate ? ({ '--i': index + 1 } as CSSProperties) : undefined}
             disabled={disabled === true || busy !== null}
             onClick={() => {
               if (option.intent === 'open_library') {

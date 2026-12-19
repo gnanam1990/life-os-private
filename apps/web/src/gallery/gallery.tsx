@@ -9,6 +9,7 @@ import {
   TableIcon,
   TagIcon,
   TextboxIcon,
+  SparkleIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
 import { AppShell, PageHeader, TopBarControls, type ShellNavItem } from '../components/app-shell/index.js';
@@ -22,6 +23,7 @@ import { OverlaysSection } from './section-overlays.js';
 import { DataSection } from './section-data.js';
 import { FeedbackSection, PagePartsSection } from './section-feedback.js';
 import { ChatSection } from './section-chat.js';
+import { MotionSection } from './section-motion.js';
 
 // Component gallery: every kit component in its states, light and dark.
 // Development builds only: open http://localhost:5173/__gallery after
@@ -39,6 +41,7 @@ const SECTIONS: readonly ShellNavItem[] = [
   { id: 'data', label: 'Data', icon: TableIcon },
   { id: 'feedback', label: 'States', icon: WarningCircleIcon },
   { id: 'chat', label: 'Conversation', icon: ChatCircleIcon },
+  { id: 'motion', label: 'Motion', icon: SparkleIcon },
   { id: 'page', label: 'Page', icon: LayoutIcon },
 ];
 
@@ -81,6 +84,7 @@ export function Gallery() {
         <DataSection />
         <FeedbackSection />
         <ChatSection />
+        <MotionSection />
         <PagePartsSection />
       </AppShell>
     </PrivateDisplayContext.Provider>

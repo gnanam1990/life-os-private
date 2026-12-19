@@ -1,12 +1,12 @@
 import type { DraftPreview, TextDraftRoute } from '@lifeos/model/drafts';
 
-const fieldLabel = 'grid gap-1 text-sm font-medium text-neutral-800';
+const fieldLabel = 'grid gap-1 text-sm font-medium text-ink';
 const inputClass =
-  'w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-black/70';
+  'w-full rounded-xl border border-line bg-card px-3 py-2 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ink/70';
 const primaryButton =
-  'rounded-full bg-neutral-950 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40';
+  'rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-ink disabled:cursor-not-allowed disabled:opacity-40';
 const secondaryButton =
-  'rounded-full border border-black/10 bg-black/[0.02] px-4 py-2 text-sm font-medium text-neutral-950 disabled:cursor-not-allowed disabled:opacity-40';
+  'rounded-full border border-line bg-secondary hover:bg-secondary-hover px-4 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-40';
 
 export function SetupFields(props: {
   purpose: 'reply' | 'reminder' | 'notice';
@@ -80,18 +80,18 @@ export function PreviewPanel(props: {
   return (
     <section
       aria-label="Model request preview"
-      className="grid gap-3 rounded-2xl border border-black/10 bg-neutral-50 p-4"
+      className="grid gap-3 rounded-2xl border border-line bg-muted p-4"
     >
       <h2 className="text-lg font-semibold">Preview before anything is sent</h2>
-      <p className="text-sm text-neutral-700" data-testid="draft-preview-endpoint">
+      <p className="text-sm text-ink-2" data-testid="draft-preview-endpoint">
         Endpoint: {props.preview.endpointName}
       </p>
-      <p className="text-sm text-neutral-700">
+      <p className="text-sm text-ink-2">
         Masked before sending: {props.preview.identityMaskCount} identity number(s),{' '}
         {props.preview.secretMaskCount} secret(s).
       </p>
       <pre
-        className="whitespace-pre-wrap rounded-xl border border-black/10 bg-white p-3 font-mono text-sm"
+        className="whitespace-pre-wrap rounded-xl border border-line bg-card p-3 font-mono text-sm"
         data-testid="draft-preview-text"
       >
         {props.preview.exactText}
@@ -168,7 +168,7 @@ export function HandoffControls(props: {
       </div>
       {props.mailPending && (
         <div role="group" aria-label="Confirm the mail app opened" className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-neutral-800">Did your mail app open with this draft?</p>
+          <p className="text-sm text-ink">Did your mail app open with this draft?</p>
           <button className={primaryButton} type="button" onClick={() => props.confirmMail(true)}>
             Yes, record the hand-off
           </button>

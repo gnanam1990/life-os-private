@@ -112,6 +112,8 @@ const KIT_FILES = [
   ...sourceFiles(join(SRC, 'gallery')),
   ...sourceFiles(join(SRC, 'chat')),
   ...sourceFiles(join(SRC, 'motion')),
+  ...sourceFiles(join(SRC, 'features')),
+  ...sourceFiles(join(SRC, 'views')),
   join(SRC, 'styles', 'legacy.css'),
 ];
 
@@ -122,6 +124,7 @@ const BANNED: readonly [RegExp, string][] = [
     /\b(?:bg|text|border|ring|fill|stroke|from|to|via|outline|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/,
     'Tailwind palette colour: use a token class (bg-card, text-ink-2, …)',
   ],
+  [/\b(?:bg|text|border|ring|divide|outline)-(?:black|white)(?![\w-])/, 'raw black or white: use a token (bg-card, text-ink, border-line) so dark mode follows'],
   [/\bbg-gradient-|\bbg-linear-|\bbg-radial-|\bbg-conic-/, 'gradient: the product look has none (DIRECTION 10)'],
   [/\btransition-all\b/, 'transition-all: name the properties that move'],
   [/\banimate-(?:pulse|ping|bounce)\b/, 'attention-seeking animation (DIRECTION 6)'],

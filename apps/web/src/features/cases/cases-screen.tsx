@@ -1,3 +1,4 @@
+import { relativeTime } from '../../chat/format.js';
 import { useEffect, useMemo, useState } from 'react';
 
 export type CaseState = 'open' | 'waiting' | 'done';
@@ -51,7 +52,7 @@ function Filters({
   onStateChange: (state: string) => void;
 }) {
   return (
-    <div>
+    <div className="lo-toolbar">
       <label htmlFor="cases-role-filter">Role</label>
       <select id="cases-role-filter" value={role} onChange={(event) => onRoleChange(event.target.value)}>
         <option value="all">All roles</option>
@@ -70,12 +71,14 @@ function Filters({
   );
 }
 
+const STATE_WORDS: Record<CaseState, string> = { open: 'Open', waiting: 'Waiting', done: 'Done' };
+
 function CountBadges({ counts }: { counts: Partial<Record<CaseState, number>> }) {
   return (
-    <div aria-label="Case counts">
-      <span data-testid="count-open">Open {counts.open ?? 0}</span>
-      <span data-testid="count-done">Done {counts.done ?? 0}</span>
-      <span data-testid="count-waiting">Waiting {counts.waiting ?? 0}</span>
+    <div aria-label="Case counts" className="lo-counts">
+      <span data-testid="count-open" className="lo-count">Open <b>{counts.open ?? 0}</b></span>
+      <span data-testid="count-done" className="lo-count">Done <b>{counts.done ?? 0}</b></span>
+      <span data-testid="count-waiting" className="lo-count">Waiting <b>{counts.waiting ?? 0}</b></span>
     </div>
   );
 }
@@ -152,7 +155,7 @@ export function CasesScreen({ loadCases, visibleWorkspaceIds, onOpenCase, onArch
           </button>
         </div>
       ) : (
-        <table>
+        <table className="lo-cases-table">
           <thead>
             <tr>
               <th scope="col">Case</th>
@@ -168,9 +171,9 @@ export function CasesScreen({ loadCases, visibleWorkspaceIds, onOpenCase, onArch
               <tr key={item.id}>
                 <td>{item.title}</td>
                 <td>{item.workspaceName ?? item.workspaceId}</td>
-                <td>{item.state}</td>
+                <td>{STATE_WORDS[item.state]}</td>
                 <td>{item.deadline ?? 'No deadline'}</td>
-                <td>{item.updatedAt}</td>
+                <td>{relativeTime(item.updatedAt)}</td>
                 <td>
                   <button type="button" onClick={() => onOpenCase?.(item.id)}>Open</button>
                   <button type="button" onClick={() => onArchiveCase?.(item.id)}>Archive</button>

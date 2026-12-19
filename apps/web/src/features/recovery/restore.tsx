@@ -84,7 +84,7 @@ export function RecoveryRestorePanel({ transport }: { transport: Transport }) {
     <section aria-label="Restore" className={recoveryPanelClass}>
       <h2 className={recoveryHeadingClass}>Restore into a new profile</h2>
       <p className={recoveryCopyClass}>Restore runs only into a new, empty profile. The recovery key is never shown back or stored by this screen.</p>
-      <label className="flex flex-col gap-2 text-sm font-medium text-neutral-800">
+      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
         Backup file{' '}
         <input
           className={recoveryInputClass}
@@ -94,7 +94,7 @@ export function RecoveryRestorePanel({ transport }: { transport: Transport }) {
           onChange={(event) => setFile(event.currentTarget.files?.[0] ?? null)}
         />
       </label>
-      <label className="flex flex-col gap-2 text-sm font-medium text-neutral-800">
+      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
         Recovery key{' '}
         <input
           className={recoveryInputClass}
@@ -107,10 +107,10 @@ export function RecoveryRestorePanel({ transport }: { transport: Transport }) {
       <button type="button" className={recoveryPrimaryButtonClass} disabled={busy} onClick={() => void restore()}>
         Restore into a new profile
       </button>
-      {error !== null ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+      {error !== null ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       {result !== null ? (
-        <div className="space-y-2 rounded-xl bg-neutral-50 p-4">
-          <p className="text-sm text-neutral-800">Restore complete: {result.restored} records restored.</p>
+        <div className="space-y-2 rounded-xl bg-muted p-4">
+          <p className="text-sm text-ink">Restore complete: {result.restored} records restored.</p>
           {result.revocationsAppliedFirst ? <p>Revocations were applied before connections could be enabled.</p> : null}
         </div>
       ) : null}

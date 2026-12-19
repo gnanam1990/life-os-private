@@ -70,13 +70,13 @@ export function DraftStudio(props: DraftStudioProps) {
   return (
     <section
       aria-labelledby="drafts-heading"
-      className="grid gap-5 rounded-2xl border border-black/10 bg-white p-5 shadow-sm"
+      className="grid gap-5 rounded-2xl border border-line bg-card p-5 shadow-sm"
     >
       <div className="grid gap-2">
         <h1 id="drafts-heading" className="text-2xl font-semibold tracking-tight">
           Drafts
         </h1>
-        <p className="max-w-2xl text-sm text-neutral-600">
+        <p className="max-w-2xl text-sm text-ink-2">
           Nothing is sent to a model until you approve a preview naming the endpoint and showing the exact
           text.
         </p>
@@ -103,10 +103,10 @@ export function DraftStudio(props: DraftStudioProps) {
           }}
         />
       )}
-      <label className="grid gap-1 text-sm font-medium text-neutral-800">
+      <label className="grid gap-1 text-sm font-medium text-ink">
         Draft editor
         <textarea
-          className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-black/70"
+          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ink/70"
           value={draftText}
           onChange={(event) => setDraftText(event.target.value)}
           rows={9}
@@ -132,15 +132,15 @@ export function DraftStudio(props: DraftStudioProps) {
           else setStatus({ kind: 'info', text: 'Nothing was recorded. The draft is still in the editor.' });
         }}
       />
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-2">
         Hand-off never sends the draft inside Life OS. Your own app or file remains under your control.
       </p>
       {status !== null && (
         <p
           className={
             status.kind === 'error'
-              ? 'text-sm font-medium text-red-700'
-              : 'text-sm font-medium text-green-700'
+              ? 'text-sm font-medium text-danger'
+              : 'text-sm font-medium text-success'
           }
           role={status.kind === 'error' ? 'alert' : 'status'}
         >

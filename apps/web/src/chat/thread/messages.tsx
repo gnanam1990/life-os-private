@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowSquareOutIcon, CircleNotchIcon, CopyIcon, FilePdfIcon, ImageIcon, WarningIcon } from '@phosphor-icons/react';
 import type { Message } from '@lifeos/contracts';
 import { Tooltip } from '../../components/ui/tooltip.js';
+import { BrandTile } from '../../components/brand-mark.js';
 import { cn } from '../../components/ui/cn.js';
 import { CardView } from '../cards/card-view.js';
 import { exactTime, timeOfDay } from '../format.js';
@@ -195,7 +196,9 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest,
   };
 
   return (
-    <article aria-label="Life OS" className="flex">
+    <article aria-label="Life OS" className="flex gap-3">
+      {/* The mark marks who is speaking; on a phone the column keeps its full width. */}
+      <BrandTile className="mt-0.5 size-7 rounded-chip max-md:hidden" />
       <div className="@container flex min-w-0 flex-1 flex-col gap-3">
         {message.parts.length === 0 && running ? <WorkingLine /> : null}
         {blocksOf(message.parts).map((block) =>

@@ -78,7 +78,7 @@ describe('T04: delivery cost missing', () => {
     const input = engineInput();
     input.replacement = { ...input.replacement!, delivery: { value: null, label: 'missing', observedAt: '2026-12-19T08:00:00Z' } };
     render(<PlanImpact input={input} />);
-    expect(screen.getByTestId('scenario-replace-state').textContent).toContain('incomplete');
+    expect(screen.getByTestId('scenario-replace-state').textContent).toContain('Incomplete');
   });
 });
 

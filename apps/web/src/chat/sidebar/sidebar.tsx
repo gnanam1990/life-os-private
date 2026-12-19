@@ -19,6 +19,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react';
 import type { Thread, Workspace } from '@lifeos/contracts';
+import { BrandTile } from '../../components/brand-mark.js';
 import { cn } from '../../components/ui/cn.js';
 import { ThemeMenu } from '../../components/app-shell/theme-control.js';
 import { BUCKET_PAGE, groupThreads, type WorkspaceGroup } from './group-threads.js';
@@ -118,7 +119,7 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
 
   // A conversation that moves (a new reply, a pin) slides to its new place.
   const listRef = useRef<HTMLElement | null>(null);
-  useFlip(listRef, threads.map((t) => `::`).join('|'));
+  useFlip(listRef, threads.map((t) => `${t.id}:${t.lastMessageAt}:${String(t.pinned)}`).join('|'));
 
   const row = (t: Thread) => (
     <ThreadRow
@@ -137,7 +138,7 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
-        <span aria-hidden="true" className="size-5 rounded-tag bg-ink" />
+        <BrandTile className="size-6" />
         <span className="flex-1 text-card-title font-semibold text-ink">Life OS</span>
         {onCollapse !== undefined ? (
           <button type="button" onClick={onCollapse} aria-label="Collapse the sidebar" className="flex size-9 items-center justify-center rounded-chip text-ink-2 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink">

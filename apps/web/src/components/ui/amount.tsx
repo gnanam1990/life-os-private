@@ -5,13 +5,15 @@ import { Masked } from './masked.js';
 import { ValueLabel, type ValueLabelProps } from './value-label.js';
 
 // Amounts. The page formats nothing: the string comes from `formatMoney` in
-// the core. The only change made here is the glyph: a shortfall shows the true
-// minus sign (U+2212) instead of a hyphen. Figures are tabular and never
+// the core. Two display changes are made here: a shortfall shows the true minus sign (U+2212)
+// instead of a hyphen, and the whole units are grouped in thousands (18,000.00). Figures are tabular and never
 // animate: a new value replaces the old one in a single frame.
 
-/** formatMoney with the true minus sign for display. */
+/** formatMoney with the true minus sign and thousands grouping, for display. */
 export function displayMoney(m: Money): string {
-  return formatMoney(m).replace(/^-/, '\u2212');
+  return formatMoney(m)
+    .replace(/^-/, '\u2212')
+    .replace(/\d+/, (whole) => whole.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 }
 
 export interface AmountProps {

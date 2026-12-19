@@ -89,13 +89,13 @@ export function RecoveryShell({ transport, children, bar = true }: { transport: 
   return (
     <RecoveryLockContext.Provider value={state}>
       <div data-testid="recovery-shell" data-locked={locked} className="min-h-screen">
-        <aside aria-label="Recovery controls" className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur">
-          <div className="text-sm font-medium text-neutral-950">Recovery</div>
+        <aside aria-label="Recovery controls" className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-line bg-page px-4 py-3">
+          <div className="text-sm font-medium text-ink">Recovery</div>
           <div className="flex items-center gap-3">
             <PanicLockControl />
-            {locked ? <p role="status" className="text-sm font-medium text-red-700">The app is locked.</p> : null}
+            {locked ? <p role="status" className="text-sm font-medium text-danger">The app is locked.</p> : null}
           </div>
-          {error !== null ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+          {error !== null ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
         </aside>
         {children}
       </div>
