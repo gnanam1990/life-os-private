@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import type { ZodTypeAny } from 'zod';
+import type { ZodType } from 'zod';
 import * as contracts from '../index.js';
 
 const schemasDir = join(process.cwd(), 'docs/build-pack/08-reference/schemas');
@@ -25,9 +25,9 @@ for (const file of files) {
   const name = file.replace('.json', '');
   it(`${name}: zod export matches the pack schema field by field`, () => {
     const reference = JSON.parse(readFileSync(join(schemasDir, file), 'utf8')) as JsonSchemaShape;
-    const schema = (contracts as unknown as Record<string, ZodTypeAny>)[exportName(name) + 'Schema'];
+    const schema = (contracts as unknown as Record<string, ZodType<unknown>>)[exportName(name) + 'Schema'];
     expect(schema, `missing export for ${name}`).toBeDefined();
-    const exported = z.toJSONSchema(schema) as JsonSchemaShape;
+    const exported = z.toJSONSchema(schema as z.core.$ZodType) as unknown as JsonSchemaShape;
 
     if (reference.properties) {
       expect(Object.keys(exported.properties ?? {}).sort()).toEqual(
