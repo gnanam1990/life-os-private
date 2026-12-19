@@ -10,7 +10,8 @@
   },
   "scripts": {
     "prepack": "node scripts/prepare-renderer.mjs",
-    "pack": "electron-builder"
+    "pack": "electron-builder",
+    "start": "node scripts/prepare-renderer.mjs && electron dist/main.cjs"
   },
   "dependencies": {
     "@lifeos/app-core": "workspace:*",
