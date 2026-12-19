@@ -22,4 +22,17 @@ export class IpcTransport {
     if (!result.ok) return { ok: false, error: result.error };
     return { ok: true, status: 200, value: result.value };
   }
+
+  // Matches the web shell's Transport port so the same views run unchanged.
+  async get(path: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
+    const result = await this.request('GET', path);
+    if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
+    return { ok: true, value: result.value };
+  }
+
+  async put(path: string, body: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
+    const result = await this.request('PUT', path, JSON.parse(body));
+    if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
+    return { ok: true, value: result.value };
+  }
 }
