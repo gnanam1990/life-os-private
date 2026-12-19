@@ -23,7 +23,7 @@ const nodeBuiltinRestriction = {
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', 'docs/**', 'e2e/**', 'fixtures/**', 'workers/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', 'docs/**', 'e2e/**', 'fixtures/**', 'workers/**'],
   },
   ...tseslint.configs.recommended,
   {

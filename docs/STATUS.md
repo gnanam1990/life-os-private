@@ -11,3 +11,4 @@
 | M11 | Devin | upcoming | pending | Advisor, Challenger, Mirror stances and the amount-free case description builder |
 | M13 | Devin | upcoming | pending | pure tick scheduler with catch-up gap records, watch routes (create/edit/check), alert dedupe fingerprints, cap pause, restart persistence |
 | M15 | Devin | upcoming | pending | seven case templates as data, workspace map, and the plan §22 calculations under the shared money rules |
+| M17 | Devin | upcoming | pending | statement CSV/PDF (registry + OCR hand-off), .eml, .ics busy-intervals, registers, digest/reference dedupe, identity masking |
