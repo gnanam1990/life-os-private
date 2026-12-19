@@ -98,11 +98,13 @@ export function RecoveryBackupPanel({ transport, privateDisplay = false }: { tra
     setBackup(created);
   };
 
+  const recoveryKeyUnsaved = backup?.revealRecoveryKey === true && backup.recoveryKey !== null;
+
   return (
     <section aria-label="Backup" className={recoveryPanelClass}>
       <h2 className={recoveryHeadingClass}>Backup</h2>
       <p className={recoveryCopyClass}>The backup file is encrypted. The recovery key is shown once and is never stored by this screen.</p>
-      <button type="button" className={recoveryPrimaryButtonClass} disabled={busy} onClick={() => void createBackup()}>
+      <button type="button" className={recoveryPrimaryButtonClass} disabled={busy || recoveryKeyUnsaved} onClick={() => void createBackup()}>
         Create backup
       </button>
       {error !== null ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}

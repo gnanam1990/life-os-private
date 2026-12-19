@@ -123,6 +123,7 @@ describe('backup flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }));
     expect(await screen.findByText(recoveryKey)).toBeTruthy();
     expect(posts).toEqual([{ path: '/v1/backup', body: {} }]);
+    expect((screen.getByRole('button', { name: 'Create backup' }) as HTMLButtonElement).disabled).toBe(true);
 
     const download = screen.getByRole('button', { name: 'Download backup file' });
     expect(download.getAttribute('data-download-filename')).toMatch(/^lifeos-vault-backup-\d{4}-\d{2}-\d{2}\.lifeos-backup$/);
@@ -131,6 +132,7 @@ describe('backup flow', () => {
     expect(document.body.innerHTML).not.toContain('blob:');
     fireEvent.click(screen.getByRole('button', { name: 'I saved the recovery key' }));
     expect(document.body.textContent).not.toContain(recoveryKey);
+    expect((screen.getByRole('button', { name: 'Create backup' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Download backup file' })).toBeTruthy();
     first.unmount();
 
