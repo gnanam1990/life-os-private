@@ -3,3 +3,4 @@
 | ID | Date | Decision | Why | Module |
 |---|---|---|---|---|
 | D-repo-visibility | 2026-12-19 | Repo `gnanam1990/life-os` is private and becomes public in M18 | Owner instruction after HUMAN-1 | M00 |
+| D-storage | 2026-12-19 | Storage rung F2: plain SQLite (better-sqlite3) with every record payload and attachment encrypted in-app with AES-256-GCM (Web Crypto); key canary row rejects a wrong key at open | M02 not running (no Claude lane); F2 is dependency-light and portable across desktop/mobile/service | M05 |

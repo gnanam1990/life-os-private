@@ -1,1 +1,11 @@
-export const packageName = '@lifeos/store' as const;
+export const packageName = '@lifeos/store';
+
+export { Repository, type WriteError, type WriteOptions } from './repository.js';
+export { openVault, migrationMismatch, type OpenError, type OpenedVault } from './vault.js';
+export { applyMigrations, type Migration } from './migrations.js';
+export { encryptAesGcm, decryptAesGcm, sha256Hex, randomKey } from './crypto.js';
+export {
+  storeAttachment,
+  readAttachment,
+  type StoredAttachment,
+} from './attachments.js';
