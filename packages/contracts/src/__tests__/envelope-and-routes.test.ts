@@ -36,3 +36,30 @@ it('every route has a request and a response schema', () => {
     expect(typeof route.response?.safeParse, route.path).toBe('function');
   }
 });
+
+const routeFor = (method: string, path: string) => {
+  const found = ROUTES.find((r) => r.method === method && r.path === path);
+  if (!found) throw new Error(`route missing: ${method} ${path}`);
+  return found;
+};
+
+it('the connections route accepts the typed key in the request body', () => {
+  const route = routeFor('PUT', '/v1/connections/{service}');
+  expect(route.request.safeParse({ key: 'typed-by-owner' }).success).toBe(true);
+  expect(route.request.safeParse({}).success).toBe(false);
+});
+
+it('a typed route accepts an error envelope as its response', () => {
+  const route = routeFor('GET', '/v1/cases/{id}');
+  const errorEnvelope = { success: false, data: null, error: { code: 'NOT_FOUND', message: 'gone' }, meta: {} };
+  expect(route.response.safeParse(errorEnvelope).success).toBe(true);
+});
+
+it('case list and detail responses carry the documented payloads', () => {
+  const list = routeFor('GET', '/v1/cases');
+  expect(list.response.safeParse({ success: true, data: { cases: [], countsByState: { open: 2 } }, error: null, meta: {} }).success).toBe(true);
+  expect(list.response.safeParse({ success: true, data: [], error: null, meta: {} }).success).toBe(false);
+  const detail = routeFor('GET', '/v1/cases/{id}');
+  const bare = { success: true, data: { id: 'case_x' }, error: null, meta: {} };
+  expect(detail.response.safeParse(bare).success).toBe(false);
+});

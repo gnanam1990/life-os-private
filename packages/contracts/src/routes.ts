@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { ActionSchema } from './schemas/action.js';
 import { AuditEntrySchema } from './schemas/audit-entry.js';
 import { CaseSchema } from './schemas/case.js';
+import { ErrorSchema } from './schemas/error.js';
+import { LabeledMoneySchema } from './schemas/labeled-money.js';
+import { OpinionSchema } from './schemas/opinion.js';
 import { DecisionSchema } from './schemas/decision.js';
 import { EpisodeSchema } from './schemas/episode.js';
 import { EvidenceSchema } from './schemas/evidence.js';
@@ -45,8 +48,12 @@ export interface RouteSpec {
   response: z.ZodTypeAny;
 }
 
+// A typed route answers with the shared envelope: the payload on success, or an error.
 const objectResponse = (schema: z.ZodTypeAny) =>
-  z.strictObject({ success: z.literal(true), data: schema, error: z.null(), meta: z.record(z.string(), z.unknown()) });
+  z.union([
+    z.strictObject({ success: z.literal(true), data: schema, error: z.null(), meta: z.record(z.string(), z.unknown()) }),
+    z.strictObject({ success: z.literal(false), data: z.null(), error: ErrorSchema, meta: z.record(z.string(), z.unknown()) }),
+  ]);
 
 const listOf = (schema: z.ZodTypeAny) => objectResponse(z.array(schema));
 
@@ -54,8 +61,8 @@ export const ROUTES: readonly RouteSpec[] = [
   // First case (02-TDD.md 6.1)
   { method: 'POST', path: '/v1/imports', request: z.strictObject({ mime: z.string().min(1) }), response: z.unknown() },
   { method: 'POST', path: '/v1/cases', request: z.unknown(), response: objectResponse(z.strictObject({ caseId, revision: z.number().int().min(1), missing: z.array(z.string()) })) },
-  { method: 'GET', path: '/v1/cases', request: z.undefined(), response: listOf(CaseSchema) },
-  { method: 'GET', path: '/v1/cases/{id}', request: z.undefined(), response: objectResponse(CaseSchema) },
+  { method: 'GET', path: '/v1/cases', request: z.undefined(), response: objectResponse(z.strictObject({ cases: z.array(CaseSchema), countsByState: z.partialRecord(z.enum(['open', 'waiting', 'watching', 'done']), z.number().int().min(0)) })) },
+  { method: 'GET', path: '/v1/cases/{id}', request: z.undefined(), response: objectResponse(z.strictObject({ case: CaseSchema, offers: z.array(OfferSchema), shops: z.array(RepairShopSchema), scenarios: z.array(ScenarioSchema), opinions: z.array(OpinionSchema), labels: z.array(LabeledMoneySchema) })) },
   { method: 'PATCH', path: '/v1/cases/{id}', request: z.unknown(), response: objectResponse(z.strictObject({ revision: z.number().int().min(1) })) },
   { method: 'PATCH', path: '/v1/cases/{id}/offers/{offerId}', request: z.strictObject({ excluded: z.boolean().optional(), variant: z.string().optional() }), response: objectResponse(z.strictObject({ revision: z.number().int().min(1) })) },
   { method: 'POST', path: '/v1/cases/{id}/opinions/{role}/feedback', request: z.strictObject({ notUseful: z.boolean() }), response: objectResponse(z.strictObject({ recorded: z.boolean() })) },
@@ -76,7 +83,8 @@ export const ROUTES: readonly RouteSpec[] = [
   { method: 'GET', path: '/v1/settings', request: z.undefined(), response: objectResponse(SettingsSchema) },
   { method: 'PATCH', path: '/v1/settings', request: SettingsSchema.partial(), response: objectResponse(SettingsSchema) },
   { method: 'GET', path: '/v1/connections', request: z.undefined(), response: objectResponse(z.strictObject({ MONID_API_KEY: z.boolean(), OPENAI_API_KEY: z.boolean(), LOCAL_MODEL_API_KEY: z.boolean() })) },
-  { method: 'PUT', path: '/v1/connections/{service}', request: z.strictObject({ service: z.enum(['MONID_API_KEY', 'OPENAI_API_KEY', 'LOCAL_MODEL_API_KEY']) }), response: objectResponse(z.strictObject({ set: z.boolean() })) },
+  // The service is the path parameter; the typed key is the body. It is never returned, logged or stored in a vault.
+  { method: 'PUT', path: '/v1/connections/{service}', request: z.strictObject({ key: z.string().min(1) }), response: objectResponse(z.strictObject({ set: z.boolean() })) },
   { method: 'DELETE', path: '/v1/connections/{service}', request: z.undefined(), response: objectResponse(z.strictObject({ set: z.boolean() })) },
   // Whole product (02-TDD.md 6.2)
   { method: 'POST', path: '/v1/workspaces', request: z.unknown(), response: objectResponse(WorkspaceSchema) },
