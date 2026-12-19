@@ -22,7 +22,7 @@ const MONID_BASE_URL = 'https://api.monid.ai';
 const MODEL_BASE_URL = process.env['LIFEOS_MODEL_BASE_URL'] ?? 'https://api.openai.com';
 // Hosted agents use LIFEOS_MODEL; the local route gives each agent its own model (lifeos-draft,
 // lifeos-read) unless LOCAL_MODEL / LOCAL_READER_MODEL name one (@lifeos/model model-names).
-const MODELS = modelNamesFromEnv(process.env, process.env['LIFEOS_MODEL'] ?? 'gpt-4o-mini');
+const MODELS = modelNamesFromEnv(process.env, process.env['LIFEOS_MODEL']?.trim() || 'gpt-4o-mini');
 const OCR_WORKER_URL = 'http://127.0.0.1:8791';
 const LOCAL_MODEL_BASE_URL = process.env['LOCAL_MODEL_BASE_URL'];
 // Local reasoning models (Ollama) answer promptly only with reasoning off;

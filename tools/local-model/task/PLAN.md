@@ -1,7 +1,7 @@
 # Life OS task models: plan and cost
 
-Status: waiting for the owner's go-ahead before the first paid Daytona run.
-Branch: `feat/lifeos-task-model`. Nothing here touches the app code on `main`.
+Status: done. Results in `RESULTS.md`.
+Branch: `feat/lifeos-task-model`.
 
 ## 1. The model calls in Life OS
 

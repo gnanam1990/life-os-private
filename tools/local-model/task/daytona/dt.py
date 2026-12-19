@@ -194,6 +194,7 @@ def cmd_get(_cloud, client, a) -> None:
 
 
 COPY_PORT = 8471
+COPY_TIMEOUT_S = 3600  # per file; a 5 GB file takes about 4 minutes between sandboxes
 
 
 def cmd_copy(_cloud, client, a) -> None:
@@ -209,11 +210,11 @@ def cmd_copy(_cloud, client, a) -> None:
     directory = os.path.dirname(a.paths[0])
     if any(os.path.dirname(p) != directory for p in a.paths):
         sys.exit("copy: all paths must be in one directory")
-    _sh(src, f"cd {shlex.quote(directory)} && setsid -f python3 -m http.server {COPY_PORT} --bind 0.0.0.0 "
-             f"> /tmp/copy-server.log 2>&1 < /dev/null; sleep 2; echo up", 60)
-    link = src.get_preview_link(COPY_PORT)
     header_file = "/tmp/copy-header"
     try:
+        _sh(src, f"cd {shlex.quote(directory)} && setsid -f python3 -m http.server {COPY_PORT} --bind 0.0.0.0 "
+                 f"> /tmp/copy-server.log 2>&1 < /dev/null; sleep 2; echo up", 60)
+        link = src.get_preview_link(COPY_PORT)
         _sh(dst, f"mkdir -p {shlex.quote(a.to)} && umask 077 && printf '%s' "
                  f"{shlex.quote('X-Daytona-Preview-Token: ' + link.token)} > {header_file}")
         for path in a.paths:
@@ -225,11 +226,14 @@ def cmd_copy(_cloud, client, a) -> None:
             fetch = (f"curl -sSfL --retry 3 -H @{header_file} -o {shlex.quote(target)} "
                      f"{shlex.quote(link.url.rstrip('/') + '/' + name)}; echo $? > {done}")
             _sh(dst, f"rm -f {done}; setsid -f bash -c {shlex.quote(fetch)} > /dev/null 2>&1 < /dev/null; echo started", 60)
+            deadline = time.time() + COPY_TIMEOUT_S
             while True:
                 time.sleep(10)
                 code, out = _sh(dst, f"cat {done} 2>/dev/null", 60)
                 if out.strip():
                     break
+                if time.time() > deadline:
+                    sys.exit(f"copy of {name} did not finish in {COPY_TIMEOUT_S // 60} minutes")
             if out.strip() != "0":
                 sys.exit(f"copy failed for {name} (curl exit {out.strip()})")
             code, out = _sh(dst, f"sha256sum {shlex.quote(target)}", 600)
@@ -238,7 +242,7 @@ def cmd_copy(_cloud, client, a) -> None:
             print(f"copied {a.src}:{path} -> {a.dst}:{target} (sha256 ok)", flush=True)
     finally:
         _sh(dst, f"rm -f {header_file}", 60)
-        _sh(src, f"pkill -f 'http.server {COPY_PORT}' || true", 60)
+        _sh(src, f"pkill -f '[h]ttp.server {COPY_PORT}' || true", 60)
 
 
 def cmd_job(_cloud, client, a) -> None:

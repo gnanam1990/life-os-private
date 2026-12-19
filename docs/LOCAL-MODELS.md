@@ -99,6 +99,10 @@ setup script does this) so the first board does not hit the timeout.
 
 ## Pointing the app at local models
 
+Upgrading from the earlier setup: run `setup-models.ps1` again. The reader now calls
+`lifeos-read`, which the earlier script did not create, and `LOCAL_MODEL` now sets only the
+drafts model; use `LOCAL_READER_MODEL` for the reader's local route.
+
 Service host (`.env.local` or the shell). With `OPENAI_MODEL` unset each agent
 uses its own model (`lifeos-screen`, `lifeos-read`, `lifeos-draft`);
 `OPENAI_MODEL` sends all three to one model, and `OPENAI_DRAFT_MODEL`,

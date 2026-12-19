@@ -12,7 +12,7 @@ One base, Qwen3.5-4B, with a LoRA adapter per agent, each merged and quantized t
 
 | Agent | Ollama name | Before (untrained) | After |
 |---|---|---|---|
-| Read a message | `lifeos-read` | `gemma4:e4b`: 45.9% intent accuracy, 43.2% on hand-written messages | READER_AFTER |
+| Read a message | `lifeos-read` | `gemma4:e4b`: 45.9% intent accuracy, 43.2% on hand-written messages | 99.2% intent accuracy, 96.8% on hand-written messages (Ollama Q4, current prompt) |
 | Compose a screen | `lifeos-screen` | `gemma4:12b`: 87.7% valid on the first try; `gemma4:e4b`: 58.3% | 100% valid on the first try; 36 of 36 real app boards |
 | Draft a message | `lifeos-draft` | `gemma4:12b`: 29.5% pass the draft rules; `gemma4:e4b`: 10% | 100% pass the draft rules |
 
@@ -55,12 +55,18 @@ generator produced, never trained on. Scored in bf16 on an H100 with vLLM unless
 | Qwen3.5-9B, trained | 98.4 | 100 | 92.4 | 100 | 95.7 | 91.6 |
 | Gemma 4 E4B, trained (round 2) | 100 | 100 | 92.7 | 100 | 100 | 98.9 |
 | Qwen3.5-4B, trained (round 2) | 98.8 | 99.6 | 90.5 | 100 | 98.9 | 94.7 |
-READER_ROW
+| Qwen3.5-4B, round 2, scored on main's current prompt | 99.3 | 99.9 | 92.4 | 100 | 98.9 | 94.7 |
+| Qwen3.5-4B, retrained on the current prompt | 97.5 | 99.4 | 88.9 | 100 | 98.4 | 96.8 |
+| **Served: round 2 on the current prompt, Ollama Q4** | **99.2** | **99.9** | **90.6** | **100** | **98.1** | **96.8** |
 
 Round 1 missed mostly Tanglish and indirect messages on the hand-written set (Qwen 91.6%), so
 round 2 added 5,149 mixed-language and indirect training messages; the test and hand-written
 sets did not change. Main then changed the reader prompt (#57: a `[number]` token and an
-example line), so the final reader was retrained on the new prompt.
+example line). The round-2 reader was scored again on the new prompt and a reader retrained
+on it was compared. The round-2 reader kept the lead on the 1,214-message test set (99.3% vs
+97.5%, slotRefs 92.4% vs 88.9%), so it is the one served. Live app test
+(`threads-live.test.ts`): the thread route reads an unclear message with `lifeos-read` in 1.3 s
+and keeps only a checked line.
 
 ## Compose a screen (agent B)
 
@@ -118,7 +124,9 @@ all GPU work stayed on Daytona. Earlier measurements on that laptop show Gemma 4
 
 ## Cost
 
-Daytona, on-demand: DAYTONA_COST.
+Daytona, on-demand, estimated from sandbox uptime and list rates: about $70 against the plan's
+$180 (hard cap $300). Four H100 sandboxes (training, evaluation, teacher and judge runs, GGUF
+export) and one RTX 4090 sandbox (Ollama speed tests and the live app tests), all deleted.
 
 ## Files
 

@@ -49,8 +49,7 @@ foreach ($prop in $manifest.models.PSObject.Properties) {
     # Forward slashes: Ollama reads the FROM path literally.
     $text = $template.Replace('__GGUF__', ($gguf -replace '\\', '/'))
     [System.IO.File]::WriteAllText($file, $text)
-    Invoke-Ollama @('create', $name, '-f', $file)
-    Remove-Item $file
+    try { Invoke-Ollama @('create', $name, '-f', $file) } finally { Remove-Item $file -ErrorAction SilentlyContinue }
     $made[$name] = "trained ($($prop.Value.file))"
   } else {
     $fallback = $prop.Value.fallback
@@ -63,7 +62,11 @@ foreach ($prop in $manifest.models.PSObject.Properties) {
 # Load the reader and screen models once so the first app request is not a cold start.
 foreach ($name in @('lifeos-read', 'lifeos-screen')) {
   $warm = @{ model = $name; prompt = 'ok'; stream = $false; think = $false; options = @{ num_predict = 1 } } | ConvertTo-Json
-  Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:11434/api/generate' -ContentType 'application/json' -Body $warm | Out-Null
+  try {
+    Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:11434/api/generate' -ContentType 'application/json' -Body $warm | Out-Null
+  } catch {
+    Write-Warning "Could not warm ${name}: $($_.Exception.Message). The first request will load it."
+  }
 }
 ollama list
 foreach ($name in $made.Keys) { Write-Output "${name}: $($made[$name])" }

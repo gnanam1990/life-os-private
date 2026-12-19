@@ -1,7 +1,7 @@
 # One Life OS agent model: Qwen3.5-4B with that agent's LoRA adapter merged in, quantized
 # (tools/local-model/task, exported by daytona/remote/export.sh). setup-models.ps1 fills in
 # __GGUF__ and creates lifeos-read, lifeos-screen and lifeos-draft from this file.
-FROM __GGUF__
+FROM "__GGUF__"
 # The exact prompt the adapters were trained on: ChatML with thinking switched off (an empty
 # think block after the assistant tag), as the Qwen3.5 chat template renders it with
 # enable_thinking=False. A screen retry sends the earlier attempt as an assistant turn.
