@@ -136,7 +136,7 @@
         "$ref": "#/$defs/RepairShopCard"
       },
       "TripCostCard": {
-        "$ref": "#/$defs/TripMap"
+        "$ref": "#/$defs/TripCostCard"
       },
       "TripMap": {
         "$ref": "#/$defs/TripMap"
@@ -364,6 +364,20 @@
         ],
         "additionalProperties": false,
         "description": "One repair shop: name, rating, review count, distance. A rating is not a quote."
+      },
+      "TripCostCard": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "additionalProperties": false,
+        "description": "The components of a trip, each marked Locked or Optional."
       },
       "TripMap": {
         "type": "object",

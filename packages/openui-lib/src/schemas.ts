@@ -60,11 +60,11 @@ export const RepairShopCardProps = z.object({
 });
 
 export const TripCostCardProps = z.object({
-  caseId: id,
+  caseId: id.describe('The case whose trip components are shown'),
 });
 
 export const TripMapProps = z.object({
-  caseId: id,
+  caseId: id.describe('The case whose route and shops are mapped'),
 });
 
 export const WatchCardProps = z.object({
