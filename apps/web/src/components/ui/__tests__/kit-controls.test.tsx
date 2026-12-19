@@ -10,7 +10,7 @@ import { Input, Textarea } from '../input.js';
 import { Select } from '../select.js';
 import { Switch } from '../switch.js';
 import { Slider, SliderField } from '../slider.js';
-import { SegmentedControl, TabPanel, Tabs, trackEdges } from '../tabs.js';
+import { SegmentedControl, TabPanel, Tabs } from '../tabs.js';
 import { ConfirmDialog, Dialog } from '../dialog.js';
 import { DropdownMenu } from '../dropdown-menu.js';
 import { Sheet } from '../sheet.js';
@@ -231,20 +231,12 @@ describe('accessibility', () => {
 });
 
 describe('Tabs edges', () => {
-  it('reads which ends of a sideways track are cut off', () => {
-    expect(trackEdges({ scrollLeft: 0, clientWidth: 300, scrollWidth: 300 })).toEqual({ start: false, end: false });
-    expect(trackEdges({ scrollLeft: 0, clientWidth: 300, scrollWidth: 520 })).toEqual({ start: false, end: true });
-    expect(trackEdges({ scrollLeft: 110, clientWidth: 300, scrollWidth: 520 })).toEqual({ start: true, end: true });
-    expect(trackEdges({ scrollLeft: 220, clientWidth: 300, scrollWidth: 520 })).toEqual({ start: true, end: false });
-  });
-
-  it('shows no edge buttons when every tab fits', () => {
+  it('marks the track for the edge fade a cut-off tab needs', () => {
     render(
       <Tabs label="Board sections" defaultValue="a" items={[{ value: 'a', label: 'One' }, { value: 'b', label: 'Two' }]}>
         <TabPanel value="a">first</TabPanel>
       </Tabs>,
     );
-    expect(screen.queryByRole('button', { name: 'Show more tabs' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Show earlier tabs' })).toBeNull();
+    expect(screen.getByRole('tablist', { name: 'Board sections' }).className).toContain('lo-tab-track');
   });
 });

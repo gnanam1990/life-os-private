@@ -39,23 +39,10 @@ export const ui = {
   alert: 'flex flex-wrap items-center gap-3 text-small text-ink',
   skeleton: 'h-16 w-full animate-skeleton rounded-input bg-raised',
   /**
-   * A group template's record (CardState): the tile, plus the kit look for the plain markup its
-   * components write inside it (headings, text, hairline lists, label/value pairs, buttons), so
-   * every group reads the same without each component repeating the classes.
+   * A group template's record (CardState): the tile; `lo-generated-record` (apps/web tokens.css)
+   * gives the plain markup its components write inside it the kit look in one place.
    */
-  record: [
-    'lo-card flex min-w-0 flex-col gap-2 rounded-input border border-line bg-card px-4 py-3 text-small text-ink',
-    '[&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:items-start [&>div]:gap-2',
-    '[&_h3]:m-0 [&_h3]:text-card-title [&_h3]:text-ink [&_p]:m-0 [&_small]:text-caption [&_small]:text-ink-2',
-    '[&_ul]:m-0 [&_ul]:flex [&_ul]:w-full [&_ul]:list-none [&_ul]:flex-col [&_ul]:p-0',
-    '[&_ol]:m-0 [&_ol]:flex [&_ol]:w-full [&_ol]:list-none [&_ol]:flex-col [&_ol]:p-0',
-    '[&_li]:border-t [&_li]:border-line [&_li]:py-2 [&_li:first-child]:border-t-0 [&_li:first-child]:pt-0 [&_li:last-child]:pb-0',
-    '[&_dl]:m-0 [&_dl]:grid [&_dl]:w-full [&_dl]:grid-cols-[minmax(0,1fr)_auto] [&_dl]:gap-x-4 [&_dl]:gap-y-2',
-    '[&_dt]:text-ink-2 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums',
-    '[&_button]:inline-flex [&_button]:h-9 [&_button]:items-center [&_button]:gap-2 [&_button]:rounded-pill [&_button]:border [&_button]:border-secondary-border [&_button]:bg-secondary [&_button]:px-4 [&_button]:text-small [&_button]:font-medium [&_button]:text-secondary-ink',
-    '[&_button]:transition-[background-color,border-color] [&_button]:duration-(--lo-dur-2) [&_button:hover]:border-secondary-border-hover [&_button:hover]:bg-secondary-hover [&_button:disabled]:opacity-40',
-    '[&_li_button]:ml-2 [&_li_button]:h-7 [&_li_button]:px-3 [&_li_button]:text-caption',
-  ].join(' '),
+  record: 'lo-card lo-generated-record flex min-w-0 flex-col gap-2 rounded-input border border-line bg-card px-4 py-3 text-small text-ink',
 } as const;
 
 /** Marks a kit-styled button so the pre-kit stylesheet leaves it alone. */
