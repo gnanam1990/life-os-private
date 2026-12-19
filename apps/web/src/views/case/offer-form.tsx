@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { displayMoney } from '../../components/ui/amount.js';
 import { apiPost } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
@@ -10,6 +10,7 @@ import { PrefillNote, prefillAmount, type PrefillProps } from './case-inputs.js'
 export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const [saved, setSaved] = useState<string | null>(null);
+  const urlHelpId = useId();
   const currency = data.case.currency;
   // In a chat card the price may start from the owner's message ("new one 32000").
   const offer = prefill?.offer ?? null;
@@ -74,8 +75,9 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
         </select>
       </label>
       <label>
-        Listing link <input name="url" type="url" pattern="https?://.+" required />
+        Listing link <input name="url" type="url" pattern="https?://.+" required aria-describedby={urlHelpId} />
       </label>
+      <small id={urlHelpId}>The page where you saw this price. Every offer keeps its source so it can be checked again.</small>
       <button type="submit" disabled={busy}>Save offer</button>
       {saved !== null && error === null ? <p role="status">{saved}</p> : null}
       {error !== null ? <p role="alert">{error}</p> : null}

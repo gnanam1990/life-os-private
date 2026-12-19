@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { HttpRequest, HttpResponse, Result, SecretName, SecretStore } from '@lifeos/contracts';
-import { MessageReaderClient, parseReaderContent, readerSystemPrompt } from '../read-message.js';
+import { maskLeftoverNumbers, MessageReaderClient, normalizeReaderOutput, parseReaderContent, readerSystemPrompt } from '../read-message.js';
 
 class CompletionServer {
   server!: Server;
@@ -77,14 +77,44 @@ describe('MessageReaderClient', () => {
     expect(server.auth[0]).toBe('Bearer k');
   });
 
-  it('refuses routes without text, missing endpoints and text that still holds a value', async () => {
+  it('refuses routes without text and missing endpoints', async () => {
     server = new CompletionServer();
     const base = await server.start();
     const client = new MessageReaderClient({ httpClient, secretStore: secrets({}), local: { baseUrl: base, model: 'm' } });
     expect(await client.read({ maskedText: 'x', slots: [], intents: INTENTS, route: 'states_only' })).toEqual({ status: 'route_denied' });
     expect(await client.read({ maskedText: 'x', slots: [], intents: INTENTS, route: 'text_with_preview' })).toEqual({ status: 'not_set_up' });
-    expect((await client.read({ maskedText: 'it cost 4500', slots: [], intents: INTENTS, route: 'local' })).status).toBe('failed');
     expect(server.bodies).toHaveLength(0);
+  });
+
+  it('replaces a number the slot masker left before sending, and never sends the value', async () => {
+    server = new CompletionServer();
+    const base = await server.start();
+    const client = new MessageReaderClient({ httpClient, secretStore: secrets({}), local: { baseUrl: base, model: 'm' } });
+    const result = await client.read({ maskedText: 'the 8 kg one cost ₹4,500, not [slot_1]', slots: [{ token: '[slot_1]', kind: 'amount' }], intents: INTENTS, route: 'local' });
+    expect(result.status).toBe('ok');
+    const sent = server.bodies[0]!;
+    expect(sent).not.toMatch(/4,500|4500|₹|\b8 kg/);
+    expect(sent).toContain('the [number] kg one cost [number], not [slot_1]');
+    expect(maskLeftoverNumbers('Rs.7,800, 55k and [slot_12].')).toBe('Rs.[number], [number] and [slot_12].');
+  });
+
+  it('repairs token brackets, drops values and unknown tokens, and fails a reply that still does not fit', async () => {
+    const tokens = new Set(['[slot_1]']);
+    expect(normalizeReaderOutput({ intent: 'Open_Case', slotRefs: { Amount: 'slot_1', price: '6500', other: '[slot_9]', list: ['[slot_1]'] }, replyText: 7, extra: true }, tokens)).toEqual({
+      intent: 'open_case',
+      slotRefs: { amount: '[slot_1]' },
+    });
+    server = new CompletionServer();
+    const base = await server.start();
+    const client = new MessageReaderClient({ httpClient, secretStore: secrets({}), local: { baseUrl: base, model: 'm' } });
+    server.content = '{"intent":"open_case","slotRefs":{"amount":"slot_1"},"replyText":"I can open a case."}';
+    expect(await client.read({ maskedText: 'quote [slot_1]', slots: [{ token: '[slot_1]', kind: 'amount' }], intents: INTENTS, route: 'local' })).toMatchObject({
+      status: 'ok',
+      output: { intent: 'open_case', slotRefs: { amount: '[slot_1]' } },
+    });
+    // An intent outside the list is not repaired: the call is reported failed, as the step is.
+    server.content = '{"intent":"buy_it_now","slotRefs":{}}';
+    expect((await client.read({ maskedText: 'x', slots: [], intents: INTENTS, route: 'local' })).status).toBe('failed');
   });
 
   it('reports a failed call on a bad status or a reply that is not JSON', async () => {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Transport } from '../transport.js';
 import { apiGet, describeFailure, hasList, withRevision } from '../api.js';
 import { isInPageAnchor, parseRoute, routeHref } from '../router.js';
-import { toMinor, type CasePayload } from '../views/case/case-data.js';
+import { caseScenarios, toMinor, type CasePayload } from '../views/case/case-data.js';
 import { CasePage } from '../views/case/case-page.js';
 import { decideOptions } from '../views/case/decide-tab.js';
 import { opinionsFor } from '../views/case/judgement-tabs.js';
@@ -89,6 +89,17 @@ describe('case computations in the page', () => {
     const opinions = opinionsFor(withQuote, STAMP);
     expect(opinions.mirror.status).toBe('no_history');
     expect(opinions.challenger.reasons?.[0]).toContain('replacement_price');
+  });
+
+  it('a case with no budget shows remaining amounts as unknown, never as a shortfall', () => {
+    const quote = { id: `quote_${'4'.repeat(26)}`, caseId: CASE_ID, amount: INR(650_000), includes: [], validUntil: '2027-01-02T23:59:59Z', evidenceId: null, vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['quote'];
+    const repairNoBudget = caseScenarios(payload({ quote })).find((s) => s.optionId === 'repair');
+    expect(repairNoBudget).toMatchObject({ state: 'incomplete', remaining: null });
+    const envelope = { caseId: CASE_ID, amount: INR(5_000_000), tightMargin: INR(0), vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['envelope'];
+    const repairWithBudget = caseScenarios(payload({ quote, envelope })).find((s) => s.optionId === 'repair');
+    expect(repairWithBudget?.remaining).toEqual(INR(4_350_000));
+    // Choosing stays possible: a missing budget does not withdraw an option in Decide.
+    expect(decideOptions(payload({ quote })).find((o) => o.id === 'repair')?.valid).toBe(true);
   });
 
   it('map stored records to the screen shapes', () => {

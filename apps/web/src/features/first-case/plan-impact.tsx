@@ -2,13 +2,26 @@ import { useState } from 'react';
 import type { EngineInput, ScenarioOutput } from '@lifeos/core';
 import { preview } from '@lifeos/core';
 import { Amount, majorUnitsText } from '../../components/ui/amount.js';
-import { toMinor } from '../../views/case/case-data.js';
+import { shownScenario, toMinor } from '../../views/case/case-data.js';
+import { ValueLabel } from '../../components/ui/value-label.js';
 import { StateChip } from '../../components/ui/chip.js';
 
 export interface PlanImpactProps {
   input: EngineInput;
   /** Called only if a model call happens; slider/toggle must never call it. */
   onModelCall?: () => void;
+  /** No budget is stored: remaining amounts are unknown, not a shortfall. */
+  budgetMissing?: boolean;
+}
+
+/** Said wherever remaining amounts are shown for a case with no budget. */
+export function BudgetMissingNote() {
+  return (
+    <p className="m-0 flex flex-wrap items-center gap-2 text-small text-ink-2">
+      <ValueLabel label="missing" />
+      <span>No budget is set, so what each option leaves is unknown. Add it in Capture.</span>
+    </p>
+  );
 }
 
 function scenarioRows(input: EngineInput, whatIfPriceMinor: number | null, keepUpgrade: boolean): readonly ScenarioOutput[] {
@@ -39,7 +52,7 @@ function scenarioRows(input: EngineInput, whatIfPriceMinor: number | null, keepU
   return rows;
 }
 
-export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
+export function PlanImpact({ input, onModelCall, budgetMissing = false }: PlanImpactProps) {
   void onModelCall;
   const [whatIfPriceMinor, setWhatIfPriceMinor] = useState<number | null>(null);
   const [keepUpgrade, setKeepUpgrade] = useState(true);
@@ -47,7 +60,7 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
   // current figure. The engine still gets minor units.
   const [priceText, setPriceText] = useState<string | null>(null);
   const saved = scenarioRows(input, null, true);
-  const rows = scenarioRows(input, whatIfPriceMinor, keepUpgrade);
+  const rows = scenarioRows(input, whatIfPriceMinor, keepUpgrade).map((r) => shownScenario(r, budgetMissing));
 
   const observedPrice = input.replacement?.price.value?.amountMinor ?? null;
   const sliderMax = observedPrice !== null ? Math.round(observedPrice * 1.5) : 0;
@@ -55,6 +68,7 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
   return (
     <section>
       <h1>Plan impact</h1>
+      {budgetMissing && rows.length > 0 ? <BudgetMissingNote /> : null}
       {rows.length === 0 && (
         <p>
           Add your envelope and your trip costs to see the effect. <button type="button">Go to Capture</button>
