@@ -11,7 +11,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createRng } from './src/rng.js';
-import { buildReaderSplits, READER_TASK_REVISION } from './src/reader-dataset.js';
+import { buildOodRows, buildReaderSplits, READER_TASK_REVISION } from './src/reader-dataset.js';
+import { READER_OOD } from './src/reader-ood.js';
 import { buildScreenExample, SCREEN_TASK_REVISION } from './src/screen-dataset.js';
 import { buildDraftSource, draftMessages, teacherMessages, DRAFT_TASK_REVISION } from './src/draft-dataset.js';
 
@@ -80,6 +81,7 @@ const stats = {
     val: write('reader.val.jsonl', reader.val.map(readerRow)),
     test: write('reader.test.jsonl', reader.test.map(readerRow)),
     testReachesModel: reader.test.filter((ex) => ex.reachesModel).length,
+    ood: write('reader.ood.jsonl', buildOodRows(READER_OOD).map(readerRow)),
     trainByIntent: countBy(reader.train, (ex) => ex.intent),
   },
   screen: {

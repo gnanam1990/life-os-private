@@ -60,6 +60,9 @@ def main() -> None:
     p.add_argument("--max-model-len", type=int, default=12288)
     p.add_argument("--max-tokens", type=int, default=0)
     p.add_argument("--gpu-util", type=float, default=0.88)
+    # Hybrid models (Qwen3.5) need one state-cache block per running sequence; vLLM's
+    # default of 1,024 can exceed what fits next to a 27B model.
+    p.add_argument("--max-num-seqs", type=int, default=256)
     a = p.parse_args()
 
     from vllm import LLM
@@ -69,7 +72,7 @@ def main() -> None:
     if a.limit:
         rows = rows[: a.limit]
     llm_kwargs = dict(model=a.model, max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_util,
-                      trust_remote_code=True, seed=0)
+                      trust_remote_code=True, seed=0, max_num_seqs=a.max_num_seqs)
     if a.lora:
         llm_kwargs.update(enable_lora=True, max_lora_rank=64)
     try:

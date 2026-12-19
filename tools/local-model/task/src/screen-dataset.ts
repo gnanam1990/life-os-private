@@ -5,11 +5,12 @@
 // allowed IDs and expected stances ModelClient uses, or it is not kept.
 
 import { CaseDescriptionSchema, type CaseDescription } from '@lifeos/contracts';
+import { displayStances } from '@lifeos/core';
 import { EXAMPLE_PROGRAMS } from '@lifeos/openui-lib';
 import { filterStatements, systemPrompt, validateProgram, type ColumnStances } from '@lifeos/openui-lib/server';
 import type { Rng } from './rng.js';
 
-export const SCREEN_TASK_REVISION = 'lifeos-compose-screen-r1';
+export const SCREEN_TASK_REVISION = 'lifeos-compose-screen-r2';
 
 // The exact system message ModelClient.generateScreen sends (packages/model/src/index.ts).
 const SYSTEM_RULES = [
@@ -21,8 +22,17 @@ const SYSTEM_RULES = [
 ];
 export const SCREEN_SYSTEM_PROMPT = `${systemPrompt({ examples: Object.values(EXAMPLE_PROGRAMS) })}\n\n${SYSTEM_RULES.join('\n')}`;
 
-// Stances the Opinion component accepts (packages/openui-lib/src/schemas.ts).
-const OPINION_STANCES = new Set(['repair', 'replace', 'wait', 'question', 'insufficient_history']);
+// Short reason labels per display stance; the model copies the stance and writes labels.
+const REASONS: Readonly<Record<string, readonly string[]>> = {
+  repair: ['Fix cost fits the budget', 'Past repairs held up'],
+  replace: ['Repairs keep coming back', 'A new one fits the budget'],
+  buy: ['The price fits the budget', 'An exact match is listed'],
+  wait: ['No option fits yet', 'Nothing forces a decision now'],
+  watch: ['Watching keeps every option open', 'The price may drop'],
+  question: ['A figure is still missing', 'Worth checking before committing'],
+  abstain: ['Nothing is missing', 'No strong view either way'],
+  insufficient_history: ['No comparable decisions yet', 'Too few past cases'],
+};
 
 type CaseType = CaseDescription['case']['type'];
 const CASE_TYPES: readonly CaseType[] = [
@@ -81,7 +91,14 @@ export function sampleCase(r: Rng, rich: boolean): CaseDescription {
     match: r.pick(['exact', 'possible'] as const),
     label: r.pick(LABELS),
   }));
-  const useEnumStances = type === 'repair_or_replace' && r.chance(0.35);
+  // Production (app-core screen pipeline) computes the stances, maps them with displayStances
+  // and writes the display words into the description; the model copies them.
+  const watchActive = r.chance(0.25);
+  const mirrorComputed = r.chance(0.55)
+    ? { status: 'insufficient_history', stance: 'abstain' }
+    : { status: 'ok', stance: r.pick(['repair', 'replace', 'buy', 'wait', 'watch', 'abstain', ids[0] ?? 'abstain']) };
+  const advisorComputed = { stance: watchActive && r.chance(0.4) ? 'watch' : advisorFor(options, locked, r) };
+  const stances = displayStances({ mirror: mirrorComputed, advisor: advisorComputed, challenger: { stance: challengerFor(missing, r) } });
   const description: CaseDescription = {
     case: {
       id: `case_${ulid(r)}`,
@@ -92,7 +109,7 @@ export function sampleCase(r: Rng, rich: boolean): CaseDescription {
         : { kind: 'unspecified', brand: 'unspecified', model: 'unspecified' },
     },
     options,
-    ...(r.chance(0.25) ? { watch: { id: `watch_${ulid(r)}`, state: r.pick(['active', 'paused', 'stopped', 'capped', 'target_met'] as const) } } : {}),
+    ...(watchActive ? { watch: { id: `watch_${ulid(r)}`, state: r.pick(['active', 'paused', 'stopped', 'capped', 'target_met'] as const) } } : {}),
     offers,
     shops: rich && type === 'repair_or_replace'
       ? Array.from({ length: 1 + r.int(2) }, () => ({ id: `shop_${ulid(r)}`, rating_band: r.pick(['high', 'mid', 'low', 'unrated']) }))
@@ -113,9 +130,9 @@ export function sampleCase(r: Rng, rich: boolean): CaseDescription {
       : [],
     missing,
     locked,
-    mirror: { status: useEnumStances ? r.pick(['repair', 'replace', 'insufficient_history']) : r.pick(['abstain', 'insufficient_history']) },
-    advisor: { stance: useEnumStances ? r.pick(['repair', 'replace', 'wait']) : advisorFor(options, locked, r) },
-    challenger: { stance: useEnumStances ? r.pick(['wait', 'question']) : challengerFor(missing, r) },
+    mirror: { status: stances.mirror },
+    advisor: { stance: stances.advisor },
+    challenger: { stance: stances.challenger },
   };
   return CaseDescriptionSchema.parse(description);
 }
@@ -133,8 +150,7 @@ const q = (s: string): string => JSON.stringify(s);
 const list = (items: readonly string[]): string => `[${items.map(q).join(', ')}]`;
 
 /**
- * The screen policy the adapter learns: opinions only when every column's stance is one the
- * Opinion component accepts, then budget, offers (exact matches first), the watch, shops,
+ * The screen policy the adapter learns: the three opinion columns with the stances code gave, then budget, offers (exact matches first), the watch, shops,
  * trip views, open questions for missing items, the decision bar and the timeline.
  */
 export function composeScreen(cd: CaseDescription, r: Rng): string {
@@ -143,13 +159,12 @@ export function composeScreen(cd: CaseDescription, r: Rng): string {
   const caseId = cd.case.id;
   const stances = expectedStancesOf(cd);
   const evidenceIds = cd.evidence.filter((e) => !e.untrusted).map((e) => e.id);
-  if ([stances.mirror, stances.advisor, stances.challenger].every((s) => s !== undefined && OPINION_STANCES.has(s))) {
-    lines.push(`mirrorOp = Opinion(${q(stances.mirror ?? '')}, ["Matches how similar cases went"], ${list(evidenceIds.slice(0, 1))})`);
-    lines.push(`advisorOp = Opinion(${q(stances.advisor ?? '')}, ["Fits the budget as entered"], ${list(evidenceIds.slice(1, 2))})`);
-    lines.push(`challengerOp = Opinion(${q(stances.challenger ?? '')}, ["Worth checking before committing"], [])`);
-    lines.push('columns = OpinionColumns(mirrorOp, advisorOp, challengerOp)');
-    blocks.push('columns');
-  }
+  const reason = (stance: string | undefined): string => list([r.pick(REASONS[stance ?? 'abstain'] ?? REASONS['abstain'] ?? [])]);
+  lines.push(`mirrorOp = Opinion(${q(stances.mirror ?? 'abstain')}, ${reason(stances.mirror)}, ${list(evidenceIds.slice(0, 1))})`);
+  lines.push(`advisorOp = Opinion(${q(stances.advisor ?? 'abstain')}, ${reason(stances.advisor)}, ${list(evidenceIds.slice(1, 2))})`);
+  lines.push(`challengerOp = Opinion(${q(stances.challenger ?? 'abstain')}, ${reason(stances.challenger)}, [])`);
+  lines.push('columns = OpinionColumns(mirrorOp, advisorOp, challengerOp)');
+  blocks.push('columns');
   lines.push(`envelope = BudgetEnvelope(${q(caseId)})`);
   blocks.push('envelope');
   const offers = [...cd.offers].sort((a, b) => (a.match === b.match ? 0 : a.match === 'exact' ? -1 : 1)).slice(0, 3);

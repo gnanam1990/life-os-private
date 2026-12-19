@@ -192,8 +192,15 @@ def cmd_get(_cloud, client, a) -> None:
 def cmd_job(_cloud, client, a) -> None:
     box = _sandbox(client, a.name)
     job = re.sub(r"[^a-z0-9_-]", "", a.job.lower())
+    # The sandbox's memory cap counts the page cache: after a few large models are read, the next
+    # model load stalls in reclaim. A side loop drops cached pages of big files every two minutes
+    # (drop_cache.py, uploaded by `put`; missing is harmless).
+    cache_loop = (
+        "(while true; do python3 /work/drop_cache.py /root/.cache/huggingface /work/out /work/data /work/adapters "
+        ">/dev/null 2>&1; sleep 120; done) &\ncache_pid=$!\n"
+    )
     script = (
-        f"#!/bin/bash\nset -o pipefail\ncd /work\n{a.command}\ncode=$?\n"
+        f"#!/bin/bash\nset -o pipefail\ncd /work\n{cache_loop}{a.command}\ncode=$?\nkill $cache_pid 2>/dev/null\n"
         f"echo $code > /work/jobs/{job}.exit.tmp\nmv /work/jobs/{job}.exit.tmp /work/jobs/{job}.exit\n"
     )
     _sh(box, f"mkdir -p /work/jobs && rm -f /work/jobs/{job}.exit")

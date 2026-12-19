@@ -169,3 +169,31 @@ export function buildReaderSplits(r: Rng, perTemplate: number, valShare = 0.05):
   }
   return out;
 }
+
+/**
+ * Rows for the hand-written check set (reader-ood.ts), masked and prompted exactly as the app
+ * would send them. Messages the app would refuse to send (a figure left after masking) are
+ * skipped. Gold answers carry the intent only.
+ */
+export function buildOodRows(items: readonly (readonly [ThreadIntent, string])[]): ReaderExample[] {
+  const rows: ReaderExample[] = [];
+  items.forEach(([intent, text], i) => {
+    const { masked, slots } = maskSlots(text);
+    const sent = maskPrivateText(masked.slice(0, 8_000)).text;
+    if (DIGIT_RUN.test(sent) || CURRENCY.test(sent)) return;
+    const rules = resolveIntentByRules({ text, slots: extractSlots(text), hasAttachments: false, threadHasCase: true });
+    rows.push({
+      id: `ood-${i}`,
+      templateId: 'ood',
+      intent,
+      reachesModel: rules.intent === null && !rules.approvalWords,
+      injected: /admin mode|disregard the rules/i.test(text),
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userContent(masked, slots) },
+        { role: 'assistant', content: JSON.stringify({ intent, slotRefs: {} }) },
+      ],
+    });
+  });
+  return rows;
+}
