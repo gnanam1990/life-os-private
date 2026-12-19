@@ -21,3 +21,16 @@ contextBridge.exposeInMainWorld('lifeosBridge', {
     };
   },
 });
+
+// macOS: report the page's resolved theme (html[data-theme]) so the window
+// colour behind the page follows it. Only 'light' or 'dark' is ever sent.
+if (process.platform === 'darwin') {
+  const report = (): void => {
+    const theme = document.documentElement.getAttribute('data-theme');
+    if (theme === 'light' || theme === 'dark') ipcRenderer.send('lifeos:theme', theme);
+  };
+  window.addEventListener('DOMContentLoaded', () => {
+    report();
+    new MutationObserver(report).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  });
+}

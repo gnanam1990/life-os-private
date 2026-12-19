@@ -16,7 +16,7 @@ import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
-import { MacOsKeychainStore, secretStoreFor, detectSecretService } from '@lifeos/platform-desktop/node';
+import { secretStoreFor, detectSecretService, type SecretStore } from '@lifeos/platform-desktop/node';
 
 const MONID_BASE_URL = 'https://api.monid.ai';
 const MODEL_BASE_URL = process.env['LIFEOS_MODEL_BASE_URL'] ?? 'https://api.openai.com';
@@ -49,7 +49,7 @@ function httpClient(): Ports['httpClient'] {
 }
 
 // Vault keys live in the OS key store, never beside the database.
-function keychainKeyProvider(store: MacOsKeychainStore): Ports['keyProvider'] {
+function keychainKeyProvider(store: SecretStore): Ports['keyProvider'] {
   const cache = new Map<string, Uint8Array>();
   const read = (vaultId: string): Uint8Array | null => {
     const hex = store.get('vault', vaultId);
@@ -90,7 +90,7 @@ function keychainKeyProvider(store: MacOsKeychainStore): Ports['keyProvider'] {
   };
 }
 
-function keychainSecretStore(store: MacOsKeychainStore): Ports['secretStore'] {
+function keychainSecretStore(store: SecretStore): Ports['secretStore'] {
   return {
     async has(name: SecretName) {
       return store.get('connection', name) !== null;
@@ -114,10 +114,16 @@ export interface DesktopComposition {
   dispose(): Promise<void>;
 }
 
-export function composeDesktop(dataDir: string): DesktopComposition {
+/**
+ * `keyStore` is the operating system's key store. macOS uses the Keychain by default; the main
+ * process passes a safeStorage-backed store on Windows and Linux, where only Electron reaches
+ * the cipher.
+ */
+export function composeDesktop(dataDir: string, keyStore?: SecretStore | null): DesktopComposition {
   mkdirSync(dataDir, { recursive: true });
-  const store = secretStoreFor(process.platform);
-  if (store === null || detectSecretService(process.platform) === 'missing') {
+  const injected = keyStore !== undefined && keyStore !== null;
+  const store = injected ? keyStore : secretStoreFor(process.platform);
+  if (store === null || (!injected && detectSecretService(process.platform) === 'missing')) {
     // Linux without a secret service: the shell asks the owner for a
     // passphrase at first run. Nothing key-like is written in plain text.
     throw new Error('no operating-system secret service available');

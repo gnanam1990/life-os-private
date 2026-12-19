@@ -5,14 +5,17 @@ process.env['DO_NOT_TRACK'] = '1';
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.
 
-import { app, BrowserWindow, ipcMain, Notification, Tray, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, Notification, Tray, Menu, safeStorage, shell, type WebContents } from 'electron';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { composeDesktop } from './compose.js';
+import { coreRequestFromIpc } from './ipc-request.js';
 import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
-import { PosixAutostart, secretStoreFor } from '@lifeos/platform-desktop/node';
+import { EncryptedFileSecretStore, PosixAutostart, secretStoreFor, type SecretStore } from '@lifeos/platform-desktop/node';
+import { dressMacWindow, macTrayIcon, nameMacApp, setupMacApp } from './mac.js';
 
 const AUTOSTART_LABEL = 'ai.lifeos.app';
+const IS_MAC = process.platform === 'darwin';
 
 function showNotification(payload: { title: string; body: string }, onClick: () => void): void {
   const notification = new Notification({ title: payload.title, body: payload.body });
@@ -21,7 +24,9 @@ function showNotification(payload: { title: string; body: string }, onClick: () 
 }
 
 function createTray(openToday: () => void): Tray {
-  const tray = new Tray(join(__dirname, '..', 'tray-icon.png'));
+  const trayIcon = join(__dirname, '..', 'tray-icon.png');
+  const tray = new Tray(IS_MAC ? macTrayIcon(trayIcon) : trayIcon);
+  tray.setToolTip('Life OS');
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open Today', click: openToday },
@@ -29,6 +34,37 @@ function createTray(openToday: () => void): Tray {
     ]),
   );
   return tray;
+}
+
+// The operating system's key store. macOS: the Keychain. Windows (DPAPI) and Linux (secret
+// service): Electron's safeStorage encrypts each value for this user into a file beside the
+// vaults. null means no key store, and the core then refuses to open a vault.
+function keyStore(): SecretStore | null {
+  if (IS_MAC) return secretStoreFor(process.platform);
+  // Linux with no keyring falls back to a hard-coded password ('basic_text'): that is plain text.
+  const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
+  if (!safeStorage.isEncryptionAvailable() || weak) {
+    process.stderr.write('lifeos: no operating-system key store available; vaults stay closed\n');
+    return null;
+  }
+  return new EncryptedFileSecretStore(join(app.getPath('userData'), 'key-store.json'), {
+    encrypt: (plain) => safeStorage.encryptString(plain),
+    decrypt: (data) => safeStorage.decryptString(data),
+  });
+}
+
+// The page is a local file: it never navigates away or opens a window. An https link the
+// owner clicks opens in the default browser.
+function lockDownNavigation(contents: WebContents): void {
+  contents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  contents.on('will-navigate', (event, url) => {
+    if (url.startsWith('file://') && url.split('#')[0] === contents.getURL().split('#')[0]) return;
+    event.preventDefault();
+    if (url.startsWith('https://')) void shell.openExternal(url);
+  });
 }
 
 function autostartProgram(): string {
@@ -55,24 +91,39 @@ function main(): void {
     return;
   }
 
-  const store = secretStoreFor(process.platform);
-  if (store === null) {
-    // Linux without a secret service: the app asks the owner for a
-    // passphrase at first run instead of storing a key in plain text.
-    process.stderr.write('lifeos: no operating-system secret service found; passphrase mode required\n');
-  }
+  if (IS_MAC) nameMacApp();
 
   let window: BrowserWindow | null = null;
-  const openToday = (): void => {
-    if (window === null) {
-      window = new BrowserWindow(windowOptions(join(__dirname, 'preload.cjs')));
-      window.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
-      window.on('closed', () => {
-        window = null; // closing the window keeps the app in the tray
+  const openWindow = (): BrowserWindow => {
+    if (window !== null) {
+      window.show();
+      window.focus();
+      return window;
+    }
+    const created = new BrowserWindow(
+      windowOptions(join(__dirname, 'preload.cjs'), { platform: process.platform, dark: nativeTheme.shouldUseDarkColors }),
+    );
+    window = created;
+    if (IS_MAC) {
+      dressMacWindow(created);
+      // macOS opens hidden and appears once the first frame is painted, so it never flashes.
+      created.once('ready-to-show', () => {
+        created.show();
+        created.focus();
       });
     }
-    window.show();
-    window.focus();
+    created.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
+    created.on('closed', () => {
+      window = null; // closing the window keeps the app in the tray
+    });
+    if (!IS_MAC) {
+      created.show();
+      created.focus();
+    }
+    return created;
+  };
+  const openToday = (): void => {
+    openWindow();
   };
 
   let composed: ReturnType<typeof composeDesktop> | null = null;
@@ -81,35 +132,10 @@ function main(): void {
     // port is opened and the page never sees a credential. Renderer input is
     // untrusted: validate before anything is dereferenced.
     try {
-      if (typeof method !== 'string') return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      const space = method.indexOf(' ');
-      if (space <= 0) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      const httpMethod = method.slice(0, space);
-      const path = method.slice(space + 1);
-      if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(httpMethod) || !path.startsWith('/v1/')) {
-        return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      }
-      const vaultParam =
-        params !== null && typeof params === 'object' && typeof (params as { vaultId?: unknown }).vaultId === 'string'
-          ? (params as { vaultId: string }).vaultId
-          : undefined;
-      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
-      const envelope = await composed.handle({
-        method: httpMethod,
-        path,
-        body: params,
-        query: {},
-        context: {
-          actorId: 'owner',
-          vaultId: vaultParam !== undefined && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultParam) ? vaultParam : '',
-          // A page-chosen request id makes a retried write replay instead of running twice.
-          requestId:
-            params !== null && typeof params === 'object' && typeof (params as { requestId?: unknown }).requestId === 'string' &&
-            /^[A-Za-z0-9:_-]{8,128}$/.test((params as { requestId: string }).requestId)
-              ? (params as { requestId: string }).requestId
-              : randomUUID(),
-        },
-      });
+      const request = coreRequestFromIpc(method, params, randomUUID);
+      if (request === null) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'), keyStore());
+      const envelope = await composed.handle(request);
       return { ok: true, value: envelope };
     } catch {
       return { ok: false, error: 'MAIN_PROCESS_ERROR' };
@@ -127,7 +153,7 @@ function main(): void {
       if (match === null) return { ok: false, error: 'NOT_FOUND' };
       const vault = typeof vaultId === 'string' && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultId) ? vaultId : '';
       const from = typeof cursor === 'string' && /^\d{1,18}$/.test(cursor) ? cursor : null;
-      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
+      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'), keyStore());
       const sender = event.sender;
       const opened = await composed.subscribe({ vaultId: vault, actorId: 'owner' }, match[1] as string, from, (frame) => {
         if (!sender.isDestroyed()) sender.send('lifeos:event', streamId, frame);
@@ -153,12 +179,16 @@ function main(): void {
   // Closing every window keeps the tray process alive: background checks
   // and notifications must keep running.
   app.on('window-all-closed', () => {});
+  // Launching the app again brings the running window forward.
+  app.on('second-instance', () => openToday());
+  app.on('web-contents-created', (_event, contents) => lockDownNavigation(contents));
 
   app.whenReady().then(() => {
     const trigger = new BackgroundTrigger(() => {
       showNotification(buildNotificationPayload({ kind: 'watch-updated' }), openToday);
     });
     trigger.start();
+    if (IS_MAC) setupMacApp(openWindow);
     createTray(openToday);
     syncAutostart();
     openToday();

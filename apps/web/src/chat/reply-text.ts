@@ -10,11 +10,20 @@ export function useReplyText(): string | null {
   return useContext(ReplyTextContext);
 }
 
-/** The typed text of the owner message `replyTo` names, or null. */
+function textOf(owner: Message): string | null {
+  const text = owner.parts.flatMap((p) => (p.kind === 'owner_text' ? [p.text] : [])).join('\n');
+  return text.length > 0 ? text : null;
+}
+
+/**
+ * The typed text of the owner message `replyTo` names, or null. A choice chip's message (its
+ * label, such as "Open a case from this") points at the owner message it stood for; the reply
+ * then answers those earlier words, so they are what a form card fills in from.
+ */
 export function ownerTextOf(messages: readonly Message[], replyTo: string | null): string | null {
   if (replyTo === null) return null;
   const owner = messages.find((m) => m.id === replyTo && m.role === 'owner');
   if (owner === undefined) return null;
-  const text = owner.parts.flatMap((p) => (p.kind === 'owner_text' ? [p.text] : [])).join('\n');
-  return text.length > 0 ? text : null;
+  const stoodFor = owner.replyTo !== null ? messages.find((m) => m.id === owner.replyTo && m.role === 'owner') : undefined;
+  return (stoodFor !== undefined ? textOf(stoodFor) : null) ?? textOf(owner);
 }

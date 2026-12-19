@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, request as playwrightRequest } from 'playwright';
 import { devCommands } from '../tools/dev-commands.mjs';
-import { caseJourney, navJourney } from './journeys.js';
+import { caseJourney, chatCaseJourney, navJourney } from './journeys.js';
 import { observePerformance, perfJourney } from './perf.js';
 import { threadJourney } from './threads.js';
 
@@ -219,6 +219,7 @@ async function main(): Promise<void> {
       !/(send message|type a message|chat)/i.test(bodyText),
     );
     await navJourney(page, check);
+    await chatCaseJourney(page, check);
     await page.goto(WEB_BASE);
     await caseJourney(page, check);
     // Same browser context, so the page keeps its vault; the observer runs from the next load.

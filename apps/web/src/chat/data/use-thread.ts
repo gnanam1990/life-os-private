@@ -63,9 +63,11 @@ export function useThread(transport: Transport, threadId: string): UseThread {
     };
   }, [client, threadId, tick]);
 
+  // A reset frame reloads; a reply that opened a case re-reads the thread row, so the header
+  // title, the board and the composer follow the new case without the owner reloading.
   useEffect(() => {
-    if (data.needsReload) reload();
-  }, [data.needsReload, reload]);
+    if (data.needsReload || data.needsThreadRead) reload();
+  }, [data.needsReload, data.needsThreadRead, reload]);
 
   // Follow the stream once the thread is loaded. A polling host restarts (and polls at once)
   // when a reply starts, so the first parts show without waiting for the idle interval.

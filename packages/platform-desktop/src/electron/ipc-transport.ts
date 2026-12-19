@@ -19,6 +19,11 @@ type StreamErrorCode = 'LOCKED' | 'SCOPE_DENIED' | 'NOT_FOUND' | 'SOURCE_UNAVAIL
 const STREAM_ERRORS: readonly StreamErrorCode[] = ['LOCKED', 'SCOPE_DENIED', 'NOT_FOUND', 'SOURCE_UNAVAILABLE'];
 let streamCounter = 0;
 
+/** Options for one write. A repeated request id replays the first result instead of running again. */
+export interface WriteOptions {
+  requestId?: string | undefined;
+}
+
 export interface TransportResult {
   ok: boolean;
   status?: number;
@@ -32,11 +37,13 @@ export class IpcTransport {
     private readonly vaultId = '',
   ) {}
 
-  async request(method: string, path: string, body?: unknown): Promise<TransportResult> {
+  async request(method: string, path: string, body?: unknown, options?: WriteOptions): Promise<TransportResult> {
+    // vaultId and requestId ride beside the body; the main process moves them into the request context.
+    const requestId = options?.requestId !== undefined ? { requestId: options.requestId } : {};
     const payload =
       body !== undefined && typeof body === 'object'
-        ? { ...(body as Record<string, unknown>), vaultId: this.vaultId }
-        : { vaultId: this.vaultId };
+        ? { ...(body as Record<string, unknown>), vaultId: this.vaultId, ...requestId }
+        : { vaultId: this.vaultId, ...requestId };
     const result = await this.bridge.invoke(`${method} ${path}`, payload);
     if (!result.ok) return { ok: false, error: result.error };
     return { ok: true, status: 200, value: result.value };
@@ -55,14 +62,14 @@ export class IpcTransport {
     return { ok: true, value: result.value };
   }
 
-  async post(path: string, body: unknown): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
-    const result = await this.request('POST', path, body);
+  async post(path: string, body: unknown, options?: WriteOptions): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
+    const result = await this.request('POST', path, body, options);
     if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
     return { ok: true, value: result.value };
   }
 
-  async patch(path: string, body: unknown): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
-    const result = await this.request('PATCH', path, body);
+  async patch(path: string, body: unknown, options?: WriteOptions): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
+    const result = await this.request('PATCH', path, body, options);
     if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
     return { ok: true, value: result.value };
   }

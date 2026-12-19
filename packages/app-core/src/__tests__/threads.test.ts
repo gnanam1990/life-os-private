@@ -149,6 +149,30 @@ describe('the reply pipeline', () => {
     await h.core.dispose();
   });
 
+  it('a case opened from the choice chip keeps the owner words it was opened from', async () => {
+    const h = await harness();
+    const id = await h.newThread();
+    const words = 'Washing machine makes a grinding sound. Quote 4500, new one 32000.';
+    const unclear = await h.say(id, words);
+    expect(lineKeys(unclear)).toEqual(['choose_one']);
+    const choices = unclear.parts.find((p) => p.kind === 'choices');
+    const index = choices?.kind === 'choices' ? choices.options.findIndex((o) => o.intent === 'open_case') : -1;
+    expect(index).toBeGreaterThanOrEqual(0);
+    await h.call('POST', `/v1/threads/${id}/choices`, { messageId: unclear.id, index });
+    await h.core.idle();
+    const all = await h.messages(id);
+    const reply = all.at(-1)!;
+    const chip = all.at(-2)!;
+    expect(kinds(reply)).toEqual(expect.arrayContaining(['card:quote_form', 'card:offer_form']));
+    // The chip's owner message shows the chip label and points at the message whose words the
+    // case was opened from, so the form cards fill in from those words and not from the label.
+    expect(chip.parts[0]).toMatchObject({ kind: 'owner_text', text: 'Open a case from this' });
+    expect(chip.replyTo).toBe(unclear.replyTo);
+    const original = all.find((m) => m.id === chip.replyTo);
+    expect(original?.parts[0]).toMatchObject({ kind: 'owner_text', text: words });
+    await h.core.dispose();
+  });
+
   it('typed approval words approve nothing', async () => {
     const h = await harness();
     const id = await h.newThread();
