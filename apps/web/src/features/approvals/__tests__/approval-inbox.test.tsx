@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Action } from '@lifeos/contracts';
 import { prepare } from '@lifeos/core';
 import type { Transport } from '../../../transport.js';
 import { ApprovalInbox, type ExactActionDetails } from '../approval-inbox.js';
 
-afterEach(cleanup);
-
 const NOW = '2026-12-19T12:00:00Z';
+
+// The fixtures carry fixed timestamps; pin only the clock so the component's
+// Date.now() reads the same moment. Timers stay real so waitFor still works.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(NOW), toFake: ['Date'] });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 const ACTOR = `prof_${'4'.repeat(26)}`;
 
 function envelope(data: unknown) {
