@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.8.1",
-  "pnpm": { "onlyBuiltDependencies": ["esbuild"] },
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
