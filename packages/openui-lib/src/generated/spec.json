@@ -1,0 +1,513 @@
+{
+  "root": "Screen",
+  "components": {
+    "Screen": {
+      "signature": "Screen(title: string, blocks: any[])",
+      "description": "The page frame: heading, label legend and the ordered blocks of the screen."
+    },
+    "OpinionColumns": {
+      "signature": "OpinionColumns(mirror: any, advisor: any, challenger: any)",
+      "description": "Three fixed columns headed Mirror, Advisor and Challenger, one column on a phone."
+    },
+    "Opinion": {
+      "signature": "Opinion(stance: \"repair\" | \"replace\" | \"wait\" | \"question\" | \"insufficient_history\", reasons: string[], evidenceIds: string[])",
+      "description": "One opinion: its stance, at most three short reason labels, and the evidence it rests on."
+    },
+    "EvidenceChip": {
+      "signature": "EvidenceChip(sourceId: string, label: string, kind: \"observed\" | \"owner_entered\" | \"estimated\" | \"missing\" | \"stale\")",
+      "description": "A chip for one evidence record, always showing its stored label."
+    },
+    "DecisionBar": {
+      "signature": "DecisionBar(caseId: string, optionIds: string[])",
+      "description": "The decide control for a case: one button per still-valid option."
+    },
+    "Timeline": {
+      "signature": "Timeline(caseId: string)",
+      "description": "The dated events of a case."
+    },
+    "OpenQuestion": {
+      "signature": "OpenQuestion(label: string, evidenceIds: string[])",
+      "description": "An unverified concern, always phrased as a question."
+    },
+    "BudgetEnvelope": {
+      "signature": "BudgetEnvelope(caseId: string)",
+      "description": "One bar per protected scenario of the case, with its state word."
+    },
+    "OfferCard": {
+      "signature": "OfferCard(offerId: string)",
+      "description": "One ranked offer: price, store, condition and when it was observed."
+    },
+    "RepairShopCard": {
+      "signature": "RepairShopCard(shopId: string)",
+      "description": "One repair shop: name, rating, review count, distance. A rating is not a quote."
+    },
+    "TripCostCard": {
+      "signature": "TripCostCard(caseId: string)",
+      "description": "The components of a trip, each marked Locked or Optional."
+    },
+    "TripMap": {
+      "signature": "TripMap(caseId: string)",
+      "description": "The route and repair shops. Tile loading is opt-in: loading the map sends tile coordinates."
+    },
+    "WatchCard": {
+      "signature": "WatchCard(watchId: string)",
+      "description": "A price watch and its real observations."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "core",
+      "components": [
+        "Screen",
+        "OpinionColumns",
+        "Opinion",
+        "EvidenceChip",
+        "DecisionBar",
+        "Timeline",
+        "OpenQuestion"
+      ]
+    },
+    {
+      "name": "repair_or_replace",
+      "components": [
+        "BudgetEnvelope",
+        "OfferCard",
+        "RepairShopCard",
+        "TripCostCard",
+        "TripMap",
+        "WatchCard"
+      ]
+    }
+  ],
+  "actions": {
+    "decide": {
+      "signature": "decide(caseId: string, optionId: string)",
+      "description": "Open the fixed Decide screen with an option preselected. Records nothing itself."
+    },
+    "open_evidence": {
+      "signature": "open_evidence(sourceId: string)",
+      "description": "Open the source of one evidence record."
+    },
+    "mark_opinion_not_useful": {
+      "signature": "mark_opinion_not_useful(caseId: string, column: \"mirror\" | \"advisor\" | \"challenger\")",
+      "description": "Dim an opinion and record that the owner found it not useful."
+    },
+    "refresh_lookup": {
+      "signature": "refresh_lookup(offerId?: string, watchId?: string)",
+      "description": "Ask for a fresh lookup of an offer or watch."
+    },
+    "exclude_offer": {
+      "signature": "exclude_offer(offerId: string, excluded: boolean)",
+      "description": "Exclude or re-include an offer."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Screen": {
+        "$ref": "#/$defs/Screen"
+      },
+      "OpinionColumns": {
+        "$ref": "#/$defs/OpinionColumns"
+      },
+      "Opinion": {
+        "$ref": "#/$defs/Opinion"
+      },
+      "EvidenceChip": {
+        "$ref": "#/$defs/EvidenceChip"
+      },
+      "DecisionBar": {
+        "$ref": "#/$defs/DecisionBar"
+      },
+      "Timeline": {
+        "$ref": "#/$defs/Timeline"
+      },
+      "OpenQuestion": {
+        "$ref": "#/$defs/OpenQuestion"
+      },
+      "BudgetEnvelope": {
+        "$ref": "#/$defs/BudgetEnvelope"
+      },
+      "OfferCard": {
+        "$ref": "#/$defs/OfferCard"
+      },
+      "RepairShopCard": {
+        "$ref": "#/$defs/RepairShopCard"
+      },
+      "TripCostCard": {
+        "$ref": "#/$defs/TripCostCard"
+      },
+      "TripMap": {
+        "$ref": "#/$defs/TripMap"
+      },
+      "WatchCard": {
+        "$ref": "#/$defs/WatchCard"
+      }
+    },
+    "required": [
+      "Screen",
+      "OpinionColumns",
+      "Opinion",
+      "EvidenceChip",
+      "DecisionBar",
+      "Timeline",
+      "OpenQuestion",
+      "BudgetEnvelope",
+      "OfferCard",
+      "RepairShopCard",
+      "TripCostCard",
+      "TripMap",
+      "WatchCard"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Screen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blocks": {
+            "minItems": 1,
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "title",
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "description": "The page frame: heading, label legend and the ordered blocks of the screen."
+      },
+      "OpinionColumns": {
+        "type": "object",
+        "properties": {
+          "mirror": {},
+          "advisor": {},
+          "challenger": {}
+        },
+        "required": [
+          "mirror",
+          "advisor",
+          "challenger"
+        ],
+        "additionalProperties": false,
+        "description": "Three fixed columns headed Mirror, Advisor and Challenger, one column on a phone."
+      },
+      "Opinion": {
+        "type": "object",
+        "properties": {
+          "stance": {
+            "type": "string",
+            "enum": [
+              "repair",
+              "replace",
+              "wait",
+              "question",
+              "insufficient_history"
+            ]
+          },
+          "reasons": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "stance",
+          "reasons",
+          "evidenceIds"
+        ],
+        "additionalProperties": false,
+        "description": "One opinion: its stance, at most three short reason labels, and the evidence it rests on."
+      },
+      "EvidenceChip": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "owner_entered",
+              "estimated",
+              "missing",
+              "stale"
+            ]
+          }
+        },
+        "required": [
+          "sourceId",
+          "label",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "description": "A chip for one evidence record, always showing its stored label."
+      },
+      "DecisionBar": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "optionIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "caseId",
+          "optionIds"
+        ],
+        "additionalProperties": false,
+        "description": "The decide control for a case: one button per still-valid option."
+      },
+      "Timeline": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "additionalProperties": false,
+        "description": "The dated events of a case."
+      },
+      "OpenQuestion": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "label",
+          "evidenceIds"
+        ],
+        "additionalProperties": false,
+        "description": "An unverified concern, always phrased as a question."
+      },
+      "BudgetEnvelope": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "additionalProperties": false,
+        "description": "One bar per protected scenario of the case, with its state word."
+      },
+      "OfferCard": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "offerId"
+        ],
+        "additionalProperties": false,
+        "description": "One ranked offer: price, store, condition and when it was observed."
+      },
+      "RepairShopCard": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "shopId"
+        ],
+        "additionalProperties": false,
+        "description": "One repair shop: name, rating, review count, distance. A rating is not a quote."
+      },
+      "TripCostCard": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "additionalProperties": false,
+        "description": "The components of a trip, each marked Locked or Optional."
+      },
+      "TripMap": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "additionalProperties": false,
+        "description": "The route and repair shops. Tile loading is opt-in: loading the map sends tile coordinates."
+      },
+      "WatchCard": {
+        "type": "object",
+        "properties": {
+          "watchId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "watchId"
+        ],
+        "additionalProperties": false,
+        "description": "A price watch and its real observations."
+      }
+    },
+    "actions": {
+      "decide": {
+        "description": "Open the fixed Decide screen with an option preselected. Records nothing itself.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "optionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "caseId",
+            "optionId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "open_evidence": {
+        "description": "Open the source of one evidence record.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sourceId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "mark_opinion_not_useful": {
+        "description": "Dim an opinion and record that the owner found it not useful.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "column": {
+              "type": "string",
+              "enum": [
+                "mirror",
+                "advisor",
+                "challenger"
+              ]
+            }
+          },
+          "required": [
+            "caseId",
+            "column"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "refresh_lookup": {
+        "description": "Ask for a fresh lookup of an offer or watch.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "offerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "watchId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "exclude_offer": {
+        "description": "Exclude or re-include an offer.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "offerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "excluded": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "offerId",
+            "excluded"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}
