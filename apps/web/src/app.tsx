@@ -26,6 +26,7 @@ import { DecisionsView } from './views/decisions-view.js';
 import { VaultsView, WorkspaceNewView } from './views/vault-views.js';
 import { WorkspacePage, WorkspacesView } from './views/workspaces-view.js';
 import { RecoveryView, VoiceView } from './views/tool-views.js';
+import { RecoveryShell } from './features/recovery/recovery-shell.js';
 
 export type View =
   | 'today'
@@ -129,7 +130,8 @@ export function App({
           />
         }
       >
-        {screenFor(route, transport)}
+        {/* The panic lock stays reachable on every screen. */}
+        <RecoveryShell transport={transport}>{screenFor(route, transport)}</RecoveryShell>
       </AppShell>
     </PrivateDisplayContext.Provider>
   );

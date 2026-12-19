@@ -34,7 +34,9 @@ function transportWith(routes: Record<string, unknown>, posts?: { path: string; 
   };
 }
 
-const APP_VIEWS: readonly View[] = ['today', 'cases', 'open-case', 'plans', 'watchlist', 'decisions', 'vaults', 'receipt', 'settings', 'standard', 'approvals'];
+const APP_VIEWS: readonly View[] = ['today', 'cases', 'open-case', 'plans', 'watchlist', 'decisions', 'vaults', 'receipt', 'settings', 'standard', 'approvals', 'workspaces', 'recovery', 'voice'];
+// Every screen mounts the full app shell three times; the budget covers a loaded parallel run.
+const EVERY_SCREEN_TIMEOUT_MS = 30_000;
 
 describe('panic lock control', () => {
   it('is reachable from every screen at 375, 768 and 1440 px', async () => {
@@ -47,12 +49,12 @@ describe('panic lock control', () => {
             <App transport={transport} initialView={view} />
           </RecoveryShell>,
         );
-        await screen.findByRole('main');
+        await screen.findAllByRole('main');
         expect(screen.getByRole('button', { name: 'Panic lock' })).toBeTruthy();
         cleanup();
       }
     }
-  });
+  }, EVERY_SCREEN_TIMEOUT_MS);
 
   it('W14: pressing the panic lock during work locks the app and disables outside actions', async () => {
     const posts: { path: string; body: unknown }[] = [];

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Transport } from '../transport.js';
 import { apiGet, describeFailure, hasList, withRevision } from '../api.js';
-import { parseRoute, routeHref } from '../router.js';
+import { isInPageAnchor, parseRoute, routeHref } from '../router.js';
 import { toMinor, type CasePayload } from '../views/case/case-data.js';
 import { CasePage } from '../views/case/case-page.js';
 import { decideOptions } from '../views/case/decide-tab.js';
@@ -12,6 +12,7 @@ import { outcomeKind } from '../views/case/outcome-tab.js';
 import { stepsFromCalls } from '../views/case/receipt-tab.js';
 import { readingFrom } from '../views/case/capture-tab.js';
 import { toCompareOffer } from '../views/case/compare-tab.js';
+import { RecoveryShell } from '../features/recovery/recovery-shell.js';
 
 afterEach(cleanup);
 
@@ -52,6 +53,9 @@ describe('routes', () => {
     expect(parseRoute(href)).toEqual({ name: 'case', id: CASE_ID, tab: 'compare' });
     expect(parseRoute('#/decisions/memory')).toEqual({ name: 'decisions', tab: 'memory' });
     expect(parseRoute('#/nowhere')).toEqual({ name: 'today' });
+    expect(isInPageAnchor('#workspace-content')).toBe(true);
+    expect(isInPageAnchor('#/cases')).toBe(false);
+    expect(isInPageAnchor('')).toBe(false);
     expect(parseRoute(`#/cases/not-an-id`)).toEqual({ name: 'cases' });
   });
 });
@@ -120,5 +124,20 @@ describe('case page', () => {
   it('asks for a decision before an outcome', async () => {
     render(<CasePage transport={transportFor({ [`/v1/cases/${CASE_ID}`]: payload() })} id={CASE_ID} tab="outcome" />);
     expect(await screen.findByText(/No decision yet/)).toBeTruthy();
+  });
+});
+
+describe('recovery shell', () => {
+  it('shows one panic lock when a screen nests its own shell inside the app one', () => {
+    const t = transportFor({});
+    render(
+      <RecoveryShell transport={t}>
+        <RecoveryShell transport={t}>
+          <p>screen</p>
+        </RecoveryShell>
+      </RecoveryShell>,
+    );
+    expect(screen.getAllByRole('button', { name: 'Panic lock' })).toHaveLength(1);
+    expect(screen.getByText('screen')).toBeTruthy();
   });
 });

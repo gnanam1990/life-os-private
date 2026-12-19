@@ -324,7 +324,8 @@ export function createLifeOs(ports: Ports): LifeOs {
       req,
       written.value.workspaceId,
       episodeDeps(repos),
-      { caseId: written.value.id, alternatives: [] },
+      // Two-way templates name their options ("repair_or_replace" → repair, replace).
+      { caseId: written.value.id, alternatives: template.includes('_or_') ? template.split('_or_') : [] },
       { containsHealth: false, containsCredentials: false, containsChildRecords: false, containsIdentityDocuments: false },
     );
     return ok({ caseId: written.value.id, revision: written.value.revision, missing: written.value.missing });

@@ -57,10 +57,20 @@ export function go(route: Route): void {
   window.location.hash = routeHref(route);
 }
 
+/** Routes start with "#/"; any other non-empty hash points at an element on the page. */
+export function isInPageAnchor(hash: string): boolean {
+  return hash.length > 1 && !hash.startsWith('#/');
+}
+
 export function useRoute(fallback: Route): Route {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash, fallback));
   useEffect(() => {
-    const onChange = (): void => setRoute(parseRoute(window.location.hash, fallback));
+    const onChange = (): void => {
+      const hash = window.location.hash;
+      // "#some-id" is an in-page anchor such as a skip link, not a route: stay put.
+      if (isInPageAnchor(hash)) return;
+      setRoute(parseRoute(hash, fallback));
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, [fallback]);

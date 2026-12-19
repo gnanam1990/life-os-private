@@ -12,6 +12,14 @@ interface ServiceCase {
   updatedAt: string;
 }
 
+// What waiting means and what comes next, by the case's stored state.
+const NEXT_STEP: Record<ServiceCase['state'], { waitingConsequence: string; nextAction: string }> = {
+  open: { waitingConsequence: 'nothing is sent or bought while you wait', nextAction: 'compare and decide' },
+  waiting: { waitingConsequence: 'the decision is saved; nothing is sent or bought', nextAction: 'record the outcome on the check-in date' },
+  watching: { waitingConsequence: 'the price watch runs only within its caps', nextAction: 'decide when the watch reports' },
+  done: { waitingConsequence: 'nothing; the case is closed', nextAction: 'none' },
+};
+
 // Today is built from real cases only: open cases are decisions to make,
 // waiting and watching keep their state, done shows what closed.
 function todayFromCases(cases: readonly ServiceCase[], workspaceNames: ReadonlyMap<string, string> = new Map()): TodayData {
@@ -21,8 +29,7 @@ function todayFromCases(cases: readonly ServiceCase[], workspaceNames: ReadonlyM
     title: c.objective,
     deadline: null,
     lastCheck: c.updatedAt,
-    waitingConsequence: 'nothing is sent or bought while you wait',
-    nextAction: 'open the case',
+    ...NEXT_STEP[c.state],
   });
   return {
     decisions: cases.filter((c) => c.state === 'open').map(row),

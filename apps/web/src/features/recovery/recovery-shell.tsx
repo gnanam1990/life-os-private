@@ -28,6 +28,8 @@ function lockSucceeded(value: unknown): boolean {
 }
 
 export function RecoveryShell({ transport, children }: { transport: Transport; children: ReactNode }) {
+  // A screen may mount its own shell inside the app's: the outer one already shows the lock.
+  const outer = useContext(RecoveryLockContext);
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export function RecoveryShell({ transport, children }: { transport: Transport; c
     },
   }), [busy, error, locked, transport]);
 
+  if (outer !== null) return <>{children}</>;
   return (
     <RecoveryLockContext.Provider value={state}>
       <div data-testid="recovery-shell" data-locked={locked} className="min-h-screen">

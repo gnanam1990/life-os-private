@@ -406,7 +406,9 @@ export function VoiceQuestion({
       const parsed = body.ok ? validAnswer(body.data) : null;
       if (parsed === null) {
         setStage('error');
-        setErrorText('Could not answer that question.');
+        // The host's refusal reads "CODE: message"; the message says what can be asked.
+        const reason = res.ok ? '' : res.error.replace(/^[A-Z_]+: /, '');
+        setErrorText(reason === '' || /^HTTP \d+$/.test(reason) ? 'Could not answer that question.' : `Could not answer that question. ${reason}`);
       } else {
         setAnswer({ ...parsed, question: transcript });
         setStage('answered');

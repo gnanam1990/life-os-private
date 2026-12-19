@@ -20,14 +20,18 @@ export function LoadFailure({ what, loaded }: { what: string; loaded: Loaded<unk
   );
 }
 
-function toListItem(c: Case): CaseListItem {
-  return { id: c.id, workspaceId: c.workspaceId, role: 'owner', state: c.state === 'watching' ? 'waiting' : c.state, title: c.objective, deadline: null, updatedAt: c.updatedAt };
+function toListItem(c: Case, names: ReadonlyMap<string, string>): CaseListItem {
+  const name = names.get(c.workspaceId);
+  return { id: c.id, workspaceId: c.workspaceId, ...(name !== undefined ? { workspaceName: name } : {}), role: 'owner', state: c.state === 'watching' ? 'waiting' : c.state, title: c.objective, deadline: null, updatedAt: c.updatedAt };
 }
 
 export function CasesView({ transport }: { transport: Transport }) {
   const loaded = useLoad(() => apiGet<{ cases: Case[] }>(transport, '/v1/cases', hasList('cases')), 'cases');
+  const spaces = useLoad(() => apiGet<{ id: string; name: string }[]>(transport, '/v1/workspaces', Array.isArray), 'workspaces');
   if (loaded.state !== 'ready') return loaded.state === 'loading' ? <p role="status">Loading cases</p> : <LoadFailure what="cases" loaded={loaded} />;
   const cases = loaded.data.cases;
+  // Names are a display nicety: when the workspace list fails the id shows instead.
+  const names = new Map(spaces.state === 'ready' ? spaces.data.map((w) => [w.id, w.name] as const) : []);
   const archive = (id: string): void => {
     const found = cases.find((c) => c.id === id);
     if (found === undefined) return;
@@ -35,8 +39,8 @@ export function CasesView({ transport }: { transport: Transport }) {
   };
   return (
     <CasesScreen
-      key={cases.map((c) => `${c.id}:${c.revision}`).join(',')}
-      loadCases={async () => cases.map(toListItem)}
+      key={`${cases.map((c) => `${c.id}:${c.revision}`).join(',')}|${names.size}`}
+      loadCases={async () => cases.map((c) => toListItem(c, names))}
       visibleWorkspaceIds={[...new Set(cases.map((c) => c.workspaceId))]}
       onOpenCase={(id) => go({ name: 'case', id, tab: 'capture' })}
       onArchiveCase={archive}
