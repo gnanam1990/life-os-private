@@ -2,4 +2,6 @@ packages:
   - 'packages/*'
   - 'apps/*'
   - 'tools/*'
-dangerouslyAllowAllBuilds: true
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
