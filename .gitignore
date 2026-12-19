@@ -6,3 +6,7 @@ coverage/
 *.log
 .DS_Store
 dist-release/
+workers/ocr/.venv/
+
+__pycache__/
+*.pyc
