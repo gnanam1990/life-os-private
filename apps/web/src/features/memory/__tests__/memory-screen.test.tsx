@@ -180,7 +180,7 @@ describe('Memory screen', () => {
   });
 
   it('shows superseded facts, the weekly review prompt and why the episode can be used', async () => {
-    const { transport } = memoryTransport([episode()]);
+    const { transport } = memoryTransport([episode({ reviewDate: '2026-12-19' })]);
     render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
 
     expect(await screen.findByText('Superseded facts')).toBeTruthy();
@@ -190,6 +190,23 @@ describe('Memory screen', () => {
     expect(screen.getByText(/Retrieval is on/)).toBeTruthy();
     expect(screen.getAllByText(/the repair quote rose/).length).toBeGreaterThan(0);
     expect(screen.getByText('Never used for learning: health data, credentials, children\'s records, identity documents.')).toBeTruthy();
+  });
+
+  it('does not prompt for the weekly review before the review date arrives', async () => {
+    const { transport } = memoryTransport([episode()]);
+    render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
+
+    expect(await screen.findByText('Superseded facts')).toBeTruthy();
+    expect(screen.queryByText('What happened? Record the outcome.')).toBeNull();
+    expect(screen.getByText('Next review: 2026-12-20')).toBeTruthy();
+  });
+
+  it('does not prompt for the weekly review after the outcome is recorded', async () => {
+    const { transport } = memoryTransport([episode({ reviewDate: '2026-12-19', observedOutcome: 'working since replacement' })]);
+    render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
+
+    expect(await screen.findByText('Superseded facts')).toBeTruthy();
+    expect(screen.queryByText('What happened? Record the outcome.')).toBeNull();
   });
 
   it('has empty, loading, error and success states and each passes axe', async () => {

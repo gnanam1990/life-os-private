@@ -151,12 +151,14 @@ function SupersededFacts({ episode }: { episode: Episode }) {
 
 function WeeklyReview({ episode, nowIso }: { episode: Episode; nowIso: string }) {
   const due = reviewIsDue(episode.reviewDate, nowIso);
+  const outcomeRecorded = episode.observedOutcome !== null;
   return (
     <section aria-label="Weekly review" className="grid gap-2">
       <h2 className={H2_CLASS}>Weekly review</h2>
       {episode.reviewDate === null || episode.reviewDate === undefined ? <p>No review date set.</p> : null}
-      {episode.reviewDate !== null && episode.reviewDate !== undefined && due ? <p>What happened? Record the outcome.</p> : null}
+      {episode.reviewDate !== null && episode.reviewDate !== undefined && due && !outcomeRecorded ? <p>What happened? Record the outcome.</p> : null}
       {episode.reviewDate !== null && episode.reviewDate !== undefined && !due ? <p>Next review: {episode.reviewDate}</p> : null}
+      {episode.reviewDate !== null && episode.reviewDate !== undefined && due && outcomeRecorded ? <p>Review date: {episode.reviewDate}</p> : null}
     </section>
   );
 }

@@ -57,8 +57,7 @@ export function reviewIsDue(reviewDate: string | null | undefined, nowIso: strin
   const reviewTime = Date.parse(reviewDate);
   const nowTime = Date.parse(nowIso);
   if (Number.isNaN(reviewTime) || Number.isNaN(nowTime)) return false;
-  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-  return reviewTime <= nowTime + sevenDaysMs;
+  return reviewTime <= nowTime;
 }
 
 export function correctionBody(episode: Episode, expectedOutcome: string, observedOutcome: string): Record<string, string> {
