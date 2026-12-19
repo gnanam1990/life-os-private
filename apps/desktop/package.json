@@ -5,7 +5,9 @@
   "type": "module",
   "main": "dist/main.cjs",
   "types": "src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "prepack": "node scripts/prepare-renderer.mjs",
     "pack": "electron-builder"
@@ -14,7 +16,10 @@
     "@lifeos/app-core": "workspace:*",
     "@lifeos/contracts": "workspace:*",
     "@lifeos/platform-desktop": "workspace:*",
-    "@lifeos/store": "workspace:*"
+    "@lifeos/store": "workspace:*",
+    "@lifeos/model": "workspace:*",
+    "@lifeos/monid": "workspace:*",
+    "@lifeos/ocr-client": "workspace:*"
   },
   "devDependencies": {
     "electron": "^39.2.0",

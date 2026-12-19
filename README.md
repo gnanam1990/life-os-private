@@ -28,4 +28,20 @@ pnpm check:isomorphic
 
 ## What is proven
 
-Nothing is proven yet. `docs/PROVEN.md` records each check as it runs. Nothing in the shipped app is mocked, sampled or replayed: test doubles and recorded responses exist only under `__tests__`, `fixtures/` and `e2e/`, enforced by `pnpm scan:no-sample`.
+`docs/PROVEN.md` records each check as it runs, with evidence and platform. Nothing in the shipped app is mocked, sampled or replayed: test doubles and recorded responses exist only under `__tests__`, `fixtures/` and `e2e/`, enforced by `pnpm scan:no-sample`.
+
+## Honest status
+
+Works today, verified: the encrypted vault store, money and calculation engine, opinions computed in code, imports, ledger, watches, the desktop tray app, the OCR worker, and the wired integration (`pnpm dev` runs service + web + OCR worker; 12 end-to-end journeys pass against the real processes).
+
+Not yet run on the real path, honestly: live screen generation needs the owner's model endpoint and key; live price lookup needs the owner's Monid key and spend cap; the first real case is the owner's to enter. Until a key exists the app says "not set up" and offers manual entry — it never shows a canned number.
+
+## Run it
+
+```sh
+pnpm dev       # service on 127.0.0.1:8787, web shell on localhost:5173, OCR worker on 127.0.0.1:8791
+pnpm desktop   # the Electron tray app (prepares the renderer bundle first)
+pnpm e2e       # the end-to-end journeys against real processes
+```
+
+Keys go in the app's Connections screen or in `.env.local` — typed by the owner, never committed.
