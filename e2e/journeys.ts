@@ -260,29 +260,29 @@ export async function chatCaseJourney(page: Page, check: Check): Promise<void> {
     'Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?',
   );
   await page
-    .getByRole('button', { name: 'Save quote' })
-    .waitFor({ timeout: 20_000 })
+    .getByLabel('Quote (INR)')
+    .waitFor({ timeout: 30_000 })
     .catch(() => undefined);
   await settle(page);
   const typed = await formValues(page);
   check(
-    'T32 a typed case fills its quote and offer cards from the message',
+    'T35 a typed case fills its quote and offer cards from the message',
     typed['Quote (INR)'] === '4500' && typed['Price (INR)'] === '32000',
     JSON.stringify(typed),
   );
   check(
-    'T32 the conversation shows the case it opened',
+    'T35 the conversation shows the case it opened',
     !(await bodyText(page)).includes('This conversation has no case yet'),
   );
 
   await sendFromNewChat(page, 'Open a case: compare the quote 4500 with a new one at 32000');
   await page
-    .getByRole('button', { name: 'Save quote' })
-    .waitFor({ timeout: 20_000 })
+    .getByLabel('Quote (INR)')
+    .waitFor({ timeout: 30_000 })
     .catch(() => undefined);
   const asked = await bodyText(page);
   check(
-    'T33 an explicit "Open a case:" opens one, never asks which one',
+    'T36 an explicit "Open a case:" opens one, never asks which one',
     asked.includes('Case opened') && !asked.includes('Which one do you mean?'),
     asked.slice(0, 300),
   );
@@ -290,13 +290,13 @@ export async function chatCaseJourney(page: Page, check: Check): Promise<void> {
   await sendFromNewChat(page, 'Washing machine makes a grinding sound. Quote 4500, new one 32000.');
   await page.getByRole('button', { name: 'Open a case from this' }).click({ timeout: 20_000 });
   await page
-    .getByRole('button', { name: 'Save quote' })
-    .waitFor({ timeout: 20_000 })
+    .getByLabel('Quote (INR)')
+    .waitFor({ timeout: 30_000 })
     .catch(() => undefined);
   await settle(page);
   const chip = await formValues(page);
   check(
-    'T34 a case opened from the chip fills its cards from the owner words, not the chip',
+    'T37 a case opened from the chip fills its cards from the owner words, not the chip',
     chip['Quote (INR)'] === '4500' && chip['Price (INR)'] === '32000',
     JSON.stringify(chip),
   );

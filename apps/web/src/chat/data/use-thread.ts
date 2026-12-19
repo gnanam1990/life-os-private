@@ -24,6 +24,12 @@ export interface UseThread {
   reload(): void;
 }
 
+/** The thread's event cursor when the snapshot was read (GET /v1/threads/:id meta.cursor). */
+function snapshotCursor(meta: Record<string, unknown>): string | null {
+  const cursor = meta['cursor'];
+  return typeof cursor === 'string' && cursor.length > 0 ? cursor : null;
+}
+
 let localCounter = 0;
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `req-${Date.now()}-${++localCounter}`;
@@ -54,7 +60,7 @@ export function useThread(transport: Transport, threadId: string): UseThread {
         setLoad({ state: 'error', code: res.code, message: res.message });
         return;
       }
-      dispatch({ type: 'loaded', thread: res.data.thread, messages: res.data.messages, hasMore: res.data.hasMore });
+      dispatch({ type: 'loaded', thread: res.data.thread, messages: res.data.messages, hasMore: res.data.hasMore, cursor: snapshotCursor(res.meta) });
       setLoad({ state: 'ready' });
     });
     return () => {
@@ -138,7 +144,7 @@ export function useThread(transport: Transport, threadId: string): UseThread {
       dispatch({ type: 'sent', requestId: pending.requestId });
       // Pick up the stored owner message and the reply even before the stream delivers them.
       const fresh = await client.get(thread.id);
-      if (live.current && fresh.ok) dispatch({ type: 'loaded', thread: fresh.data.thread, messages: fresh.data.messages, hasMore: fresh.data.hasMore });
+      if (live.current && fresh.ok) dispatch({ type: 'loaded', thread: fresh.data.thread, messages: fresh.data.messages, hasMore: fresh.data.hasMore, cursor: snapshotCursor(fresh.meta) });
       return true;
     },
     [client, data.thread],

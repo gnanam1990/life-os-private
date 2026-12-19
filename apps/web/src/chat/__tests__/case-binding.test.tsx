@@ -123,3 +123,48 @@ describe('an open conversation after "Open a case from this"', () => {
     await waitFor(() => expect(screen.getByTestId('case-state').textContent).toMatch(/^case /));
   });
 });
+
+// The page reads a snapshot, then opens the stream. A reply can finish in between: the stream
+// must start from the snapshot's cursor (the server's "from now" would drop those events).
+describe('a reply that finishes between the snapshot and the stream', () => {
+  it('a snapshot gives the state its cursor when it has none, and never moves a known one back', () => {
+    let s = threadReducer(EMPTY_THREAD_STATE, { type: 'loaded', thread: thread(), messages: [reply], hasMore: false, cursor: '7' });
+    expect(s.cursor).toBe('7');
+    s = threadReducer(s, { type: 'frames', frames: [event('9', reply.id, { part: caseOpenedLine() })] });
+    s = threadReducer(s, { type: 'loaded', thread: thread(), messages: [reply], hasMore: false, cursor: '8' });
+    expect(s.cursor).toBe('9');
+  });
+
+  it('subscribes from the snapshot cursor and shows the finished reply', async () => {
+    const cursors: (string | null)[] = [];
+    const transport: Transport = {
+      async get(path) {
+        if (path.startsWith(`/v1/threads/${THREAD_ID}/events`)) return { ok: true, value: envelope({ frames: [], cursor: '3' }) };
+        if (path.startsWith(`/v1/threads/${THREAD_ID}`)) return { ok: true, value: { ...envelope({ thread: thread(), messages: [reply], hasMore: false }), meta: { revision: 1, cursor: '3' } } };
+        return { ok: true, value: { success: false, data: null, error: { code: 'NOT_FOUND', message: 'no such record' }, meta: {} } };
+      },
+      async post() {
+        return { ok: true, value: envelope({}) };
+      },
+      async patch() {
+        return { ok: true, value: envelope({}) };
+      },
+      async put() {
+        return { ok: true, value: envelope({}) };
+      },
+      subscribe(_path, cursor, onEvent) {
+        cursors.push(cursor);
+        // The server replays what was stored after the cursor: here the reply's last events.
+        if (cursor === '3') queueMicrotask(() => onEvent(event('4', reply.id, { status: 'complete' }, 'message.status')));
+        return () => {};
+      },
+    };
+    function Status() {
+      const t = useThread(transport, THREAD_ID);
+      return <p data-testid="status">{t.data.messages.find((m) => m.id === reply.id)?.status ?? 'none'}</p>;
+    }
+    render(<Status />);
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('complete'));
+    expect(cursors[0]).toBe('3');
+  });
+});

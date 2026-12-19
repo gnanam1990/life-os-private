@@ -41,7 +41,7 @@ export const EMPTY_THREAD_STATE: ThreadState = {
 };
 
 export type ThreadAction =
-  | { type: 'loaded'; thread: Thread; messages: readonly Message[]; hasMore: boolean }
+  | { type: 'loaded'; thread: Thread; messages: readonly Message[]; hasMore: boolean; cursor?: string | null | undefined }
   | { type: 'older'; messages: readonly Message[]; hasMore: boolean }
   | { type: 'frames'; frames: readonly ThreadStreamFrame[]; cursor?: string | undefined }
   | { type: 'send'; pending: PendingSend }
@@ -147,7 +147,10 @@ export function threadReducer(state: ThreadState, action: ThreadAction): ThreadS
       // The server binds the thread before it writes the part that names the case, so one read
       // after that part arrives sees the binding; no further read is asked for.
       const thread = keepBoundCase(state.thread, action.thread);
-      return { ...state, thread, messages, hasMore: action.hasMore, needsReload: false, needsThreadRead: false, pending: dropReconciled(state.pending, messages) };
+      // The stream opens from this cursor: events stored after the snapshot was read are replayed,
+      // not lost. A cursor the stream already reached is never moved back.
+      const cursor = state.cursor ?? action.cursor ?? null;
+      return { ...state, thread, messages, cursor, hasMore: action.hasMore, needsReload: false, needsThreadRead: false, pending: dropReconciled(state.pending, messages) };
     }
     case 'older':
       return { ...state, messages: mergeMessages(state.messages, action.messages), hasMore: action.hasMore };

@@ -168,10 +168,12 @@ export class ThreadService {
   }
 
   private async read(req: CoreRequest, store: ThreadStore, thread: Thread): Promise<ApiEnvelope> {
+    // The cursor is read first: a client streaming from it replays anything written while the
+    // messages are read, so nothing falls between the snapshot and the stream.
+    const cursor = await store.latestCursor(thread.id);
     const page = await store.listMessages(req.context.vaultId, thread.id, { limit: THREAD_PAGE_SIZE });
     // Opening a thread reads its app messages.
     const seen = thread.unreadAppMessages > 0 ? await store.touchThread(req.context.vaultId, thread.id, (t) => ({ ...t, unreadAppMessages: 0 })) : thread;
-    const cursor = await store.latestCursor(thread.id);
     return ok({ thread: seen ?? thread, messages: page.messages, hasMore: page.hasMore }, { revision: thread.revision, cursor });
   }
 
