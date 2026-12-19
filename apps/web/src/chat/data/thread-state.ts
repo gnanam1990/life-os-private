@@ -1,0 +1,156 @@
+import type { Message, MessagePart, MessageStatus, Thread, ThreadEvent, ThreadStreamFrame } from '@lifeos/contracts';
+
+// The state of one open thread and the pure rules that change it. The hook (use-thread.ts)
+// feeds it loads, stream frames and the owner's own sends; nothing here does I/O, so every
+// rule (duplicate suppression, reset, optimistic send, reconcile by request id) is tested.
+
+/** An owner message shown before the core stored it. `localId` is never sent anywhere. */
+export interface PendingSend {
+  localId: string;
+  requestId: string;
+  text: string;
+  attachments: readonly { sourceId: string; mime: string }[];
+  state: 'sending' | 'not_delivered';
+  createdAt: string;
+}
+
+export interface ThreadState {
+  thread: Thread | null;
+  messages: readonly Message[];
+  hasMore: boolean;
+  cursor: string | null;
+  /** Cursors already applied; an event seen twice changes nothing. */
+  applied: ReadonlySet<string>;
+  pending: readonly PendingSend[];
+  /** Set when a reset frame asks for a reload; the hook reloads and clears it. */
+  needsReload: boolean;
+}
+
+export const EMPTY_THREAD_STATE: ThreadState = {
+  thread: null,
+  messages: [],
+  hasMore: false,
+  cursor: null,
+  applied: new Set(),
+  pending: [],
+  needsReload: false,
+};
+
+export type ThreadAction =
+  | { type: 'loaded'; thread: Thread; messages: readonly Message[]; hasMore: boolean }
+  | { type: 'older'; messages: readonly Message[]; hasMore: boolean }
+  | { type: 'frames'; frames: readonly ThreadStreamFrame[]; cursor?: string | undefined }
+  | { type: 'send'; pending: PendingSend }
+  | { type: 'sent'; requestId: string }
+  | { type: 'send_failed'; requestId: string }
+  | { type: 'resend'; requestId: string }
+  | { type: 'message'; message: Message }
+  | { type: 'thread'; thread: Thread };
+
+function bySeq(a: Message, b: Message): number {
+  return a.seq - b.seq;
+}
+
+/** Inserts or replaces messages by id and keeps the list in seq order. */
+export function mergeMessages(current: readonly Message[], incoming: readonly Message[]): Message[] {
+  const map = new Map(current.map((m) => [m.id, m]));
+  for (const m of incoming) map.set(m.id, m);
+  return [...map.values()].sort(bySeq);
+}
+
+/** An owner send is reconciled once the stored message with its request id is known. */
+function dropReconciled(pending: readonly PendingSend[], messages: readonly Message[]): PendingSend[] {
+  const stored = new Set(messages.filter((m) => m.role === 'owner').map((m) => m.requestId));
+  return pending.filter((p) => !stored.has(p.requestId));
+}
+
+function upsertPart(parts: readonly MessagePart[], part: MessagePart): MessagePart[] {
+  const i = parts.findIndex((p) => p.id === part.id);
+  if (i === -1) return [...parts, part];
+  return parts.map((p, j) => (j === i ? part : p));
+}
+
+function applyEvent(messages: readonly Message[], event: ThreadEvent): readonly Message[] {
+  const payload = event.payload;
+  if ('message' in payload) return mergeMessages(messages, [payload.message]);
+  return messages.map((m) => {
+    if (m.id !== event.messageId) return m;
+    if ('part' in payload) return { ...m, parts: upsertPart(m.parts, payload.part), updatedAt: event.at };
+    return { ...m, status: payload.status as MessageStatus, updatedAt: event.at };
+  });
+}
+
+export function threadReducer(state: ThreadState, action: ThreadAction): ThreadState {
+  switch (action.type) {
+    case 'loaded': {
+      const messages = mergeMessages([], action.messages);
+      return { ...state, thread: action.thread, messages, hasMore: action.hasMore, needsReload: false, pending: dropReconciled(state.pending, messages) };
+    }
+    case 'older':
+      return { ...state, messages: mergeMessages(state.messages, action.messages), hasMore: action.hasMore };
+    case 'frames': {
+      let { messages, cursor, needsReload } = state;
+      const applied = new Set(state.applied);
+      for (const frame of action.frames) {
+        if (frame.type === 'heartbeat') continue;
+        if (frame.type === 'reset') {
+          needsReload = true;
+          cursor = frame.cursor;
+          continue;
+        }
+        if (applied.has(frame.event.cursor)) continue;
+        applied.add(frame.event.cursor);
+        messages = applyEvent(messages, frame.event);
+        cursor = frame.event.cursor;
+      }
+      if (action.cursor !== undefined) cursor = action.cursor;
+      return { ...state, messages, cursor, applied, needsReload, pending: dropReconciled(state.pending, messages) };
+    }
+    case 'send':
+      return { ...state, pending: [...state.pending, action.pending] };
+    case 'sent':
+      return state;
+    case 'send_failed':
+      return { ...state, pending: state.pending.map((p) => (p.requestId === action.requestId ? { ...p, state: 'not_delivered' } : p)) };
+    case 'resend':
+      return { ...state, pending: state.pending.map((p) => (p.requestId === action.requestId ? { ...p, state: 'sending' } : p)) };
+    case 'message': {
+      const messages = mergeMessages(state.messages, [action.message]);
+      return { ...state, messages, pending: dropReconciled(state.pending, messages) };
+    }
+    case 'thread':
+      return { ...state, thread: action.thread };
+  }
+}
+
+/** True while any reply is still being written: the stream (or the poll) stays fast. */
+export function isRunning(messages: readonly Message[]): boolean {
+  return messages.some((m) => m.role === 'app' && (m.status === 'pending' || m.status === 'running'));
+}
+
+/** The reply still running, if any: the composer's Stop button stops this one. */
+export function runningReply(messages: readonly Message[]): Message | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m !== undefined && m.role === 'app' && (m.status === 'pending' || m.status === 'running')) return m;
+  }
+  return null;
+}
+
+/** Narrow an unknown stream item to a thread frame (case events and junk are ignored). */
+export function asThreadFrame(value: unknown): ThreadStreamFrame | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const type = (value as { type?: unknown }).type;
+  if (type === 'heartbeat' || type === 'reset') {
+    return typeof (value as { cursor?: unknown }).cursor === 'string' ? (value as ThreadStreamFrame) : null;
+  }
+  if (type === 'event') {
+    const event = (value as { event?: unknown }).event;
+    if (typeof event !== 'object' || event === null) return null;
+    const e = event as Partial<ThreadEvent>;
+    return typeof e.cursor === 'string' && typeof e.messageId === 'string' && typeof e.kind === 'string' && typeof e.payload === 'object'
+      ? (value as ThreadStreamFrame)
+      : null;
+  }
+  return null;
+}

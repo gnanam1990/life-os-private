@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   CardsIcon,
+  ChatCircleIcon,
   CursorClickIcon,
   LayoutIcon,
   PaletteIcon,
@@ -20,6 +21,7 @@ import { FormsSection } from './section-forms.js';
 import { OverlaysSection } from './section-overlays.js';
 import { DataSection } from './section-data.js';
 import { FeedbackSection, PagePartsSection } from './section-feedback.js';
+import { ChatSection } from './section-chat.js';
 
 // Component gallery: every kit component in its states, light and dark.
 // Development builds only: open http://localhost:5173/__gallery after
@@ -36,6 +38,7 @@ const SECTIONS: readonly ShellNavItem[] = [
   { id: 'overlays', label: 'Overlays', icon: StackIcon },
   { id: 'data', label: 'Data', icon: TableIcon },
   { id: 'feedback', label: 'States', icon: WarningCircleIcon },
+  { id: 'chat', label: 'Conversation', icon: ChatCircleIcon },
   { id: 'page', label: 'Page', icon: LayoutIcon },
 ];
 
@@ -77,6 +80,7 @@ export function Gallery() {
         <OverlaysSection />
         <DataSection />
         <FeedbackSection />
+        <ChatSection />
         <PagePartsSection />
       </AppShell>
     </PrivateDisplayContext.Provider>

@@ -113,28 +113,28 @@ export function CasesScreen({ loadCases, visibleWorkspaceIds, onOpenCase, onArch
   );
   const filtersSet = roleFilter !== 'all' || stateFilter !== 'all';
 
-  if (loadState.status === 'loading') return <main><h1>Cases</h1><p>Loading cases</p></main>;
+  if (loadState.status === 'loading') return <section><h1>Cases</h1><p>Loading cases</p></section>;
   if (loadState.status === 'error') {
     return (
-      <main>
+      <section>
         <h1>Cases</h1>
         <p>Could not load your cases. Your data is still on this device.</p>
         <button type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
-      </main>
+      </section>
     );
   }
 
   if (visible.length === 0) {
     return (
-      <main>
+      <section>
         <h1>Cases</h1>
         <p>No cases yet. Add one.</p>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main>
+    <section>
       <h1>Cases</h1>
       <Filters role={roleFilter} state={stateFilter} roles={roles} onRoleChange={setRoleFilter} onStateChange={setStateFilter} />
       <CountBadges counts={counts} />
@@ -180,6 +180,6 @@ export function CasesScreen({ loadCases, visibleWorkspaceIds, onOpenCase, onArch
           </tbody>
         </table>
       )}
-    </main>
+    </section>
   );
 }

@@ -11,7 +11,7 @@ import { OpinionsTab, PlanTab } from './judgement-tabs.js';
 import { OutcomeTab } from './outcome-tab.js';
 import { ReceiptTab } from './receipt-tab.js';
 
-const TAB_LABELS: Record<CaseTab, string> = {
+export const TAB_LABELS: Record<CaseTab, string> = {
   capture: 'Capture',
   compare: 'Compare offers',
   plan: 'Plan impact',
@@ -21,7 +21,7 @@ const TAB_LABELS: Record<CaseTab, string> = {
   outcome: 'Outcome',
 };
 
-const TAB_VIEWS: Record<CaseTab, (props: CaseTabProps) => ReactNode> = {
+export const TAB_VIEWS: Record<CaseTab, (props: CaseTabProps) => ReactNode> = {
   capture: CaptureTab,
   compare: CompareTab,
   plan: PlanTab,

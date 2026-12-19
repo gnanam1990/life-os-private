@@ -110,6 +110,7 @@ const KIT_FILES = [
   ...sourceFiles(join(SRC, 'components', 'ui')),
   ...sourceFiles(join(SRC, 'components', 'app-shell')),
   ...sourceFiles(join(SRC, 'gallery')),
+  ...sourceFiles(join(SRC, 'chat')),
 ];
 
 // Each rule: a pattern the kit must never contain, and why.

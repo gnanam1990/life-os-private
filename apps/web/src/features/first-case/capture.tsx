@@ -19,7 +19,7 @@ export function Capture({ reading, onOpenCase }: { reading: CaptureReading | nul
   const needsConfirm = (reading?.lowConfidence?.length ?? 0) > 0;
 
   return (
-    <main>
+    <section>
       <h1>Capture</h1>
       <p>Type everything by hand if you prefer. Fields: Brand, Model number, Purchase date, Amount paid, Repair quote, Quote valid until, What the quote includes, Budget envelope, trip components.</p>
       {needsConfirm && !confirmed && (
@@ -72,6 +72,6 @@ export function Capture({ reading, onOpenCase }: { reading: CaptureReading | nul
       >
         Open the case
       </button>
-    </main>
+    </section>
   );
 }

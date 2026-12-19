@@ -29,15 +29,15 @@ export interface WatchlistProps {
 export function Watchlist({ watches, replaceRemaining, today }: WatchlistProps) {
   if (watches.length === 0) {
     return (
-      <main>
+      <section>
         <h1>Watchlist</h1>
         <p>No watches yet. Set one from a case.</p>
-      </main>
+      </section>
     );
   }
   const now = today ?? new Date().toISOString().slice(0, 10);
   return (
-    <main>
+    <section>
       <h1>Watchlist</h1>
       {watches.map((w) => {
         const met = w.latestObservation !== null && w.latestObservation.amountMinor <= w.target.amountMinor;
@@ -66,6 +66,6 @@ export function Watchlist({ watches, replaceRemaining, today }: WatchlistProps) 
           </section>
         );
       })}
-    </main>
+    </section>
   );
 }

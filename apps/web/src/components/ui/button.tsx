@@ -66,6 +66,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={asChild ? undefined : (type ?? 'button')}
       className={cn(buttonVariants({ variant, size, block }), className)}
       aria-disabled={isDisabled || undefined}
+      data-kit=""
       onClick={isDisabled ? (e) => e.preventDefault() : onClick}
       {...props}
     >

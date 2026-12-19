@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 
 // Browser journeys against the real service and the real web bundle: every
-// nav screen loads, and one case goes from opening to its recorded outcome.
+// Library screen loads, and one case goes from opening to its recorded outcome.
 
 type Check = (name: string, cond: boolean, detail?: string) => void;
 
@@ -20,9 +20,25 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(300);
 }
 
+/**
+ * Opens a Library page from the conversation sidebar: the wide sidebar when it shows, otherwise
+ * the drawer the 80 rail opens (the default 1280 viewport is the medium layout).
+ */
+async function openLibrary(page: Page, name: string): Promise<void> {
+  const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+  let scope = sidebar;
+  if (!(await sidebar.isVisible())) {
+    await page.getByRole('navigation', { name: 'Rail' }).getByRole('button', { name: 'Show conversations and the Library' }).click();
+    scope = page.getByRole('dialog', { name: 'Conversations' });
+  }
+  const library = scope.getByRole('navigation', { name: 'Library' });
+  if (!(await library.isVisible())) await scope.getByRole('button', { name: 'Library', exact: true }).click();
+  await library.getByRole('link', { name, exact: true }).click();
+}
+
 export async function navJourney(page: Page, check: Check): Promise<void> {
   for (const name of NAV) {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
+    await openLibrary(page, name);
     await settle(page);
     const text = await bodyText(page);
     check(`T13 nav ${name} loads without a load failure`, !/Could not load/i.test(text) && text.length > 40, text.slice(0, 160));
@@ -53,7 +69,7 @@ async function openTab(page: Page, tab: string): Promise<string> {
 }
 
 export async function caseJourney(page: Page, check: Check): Promise<void> {
-  await page.getByRole('button', { name: 'Open a case' }).click();
+  await page.getByRole('button', { name: 'Open a case', exact: true }).click();
   await page.getByLabel('What changed?').fill('Washing machine drum is noisy');
   await page.getByRole('button', { name: 'Open the case' }).click();
   await page.waitForURL(/#\/cases\/case_[0-9A-Z]{26}\/capture/);
@@ -91,7 +107,7 @@ export async function caseJourney(page: Page, check: Check): Promise<void> {
   const receipt = await openTab(page, 'Receipt');
   check('T21 the case receipt and progress load', receipt.includes('Agent progress') && !/Could not load/i.test(receipt), receipt.slice(0, 200));
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Decisions', exact: true }).click();
+  await openLibrary(page, 'Decisions');
   await settle(page);
   check('T22 the decision is listed under Decisions', (await bodyText(page)).includes('Washing machine drum is noisy'));
 }

@@ -1,0 +1,416 @@
+// @vitest-environment jsdom
+import '../../components/ui/__tests__/dom-setup.js';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import { useState, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Message } from '@lifeos/contracts';
+import { TooltipProvider } from '../../components/ui/tooltip.js';
+import { PrivateDisplayContext } from '../../private-display.js';
+import { Composer } from '../composer/composer.js';
+import { CardView } from '../cards/card-view.js';
+import { CanvasPanel } from '../canvas/canvas-panel.js';
+import { Sidebar } from '../sidebar/sidebar.js';
+import { ThreadProvider } from '../thread-context.js';
+import { AppMessage, OwnerMessage, PendingMessage } from '../thread/messages.js';
+import type { CardPart } from '../types.js';
+import { CASE_ID, casePayload, envelope, id, message, OFFER_ID, ownerMessage, partId, routeTransport, thread, THREAD_ID, workspace, type Call } from './fixtures.js';
+
+afterEach(cleanup);
+beforeEach(() => localStorage.clear());
+
+async function noAxeViolations(container: HTMLElement): Promise<void> {
+  const results = await axe.run(container);
+  expect(results.violations, JSON.stringify(results.violations.map((v) => v.id))).toEqual([]);
+}
+
+function WithThread({ children, calls = [], routes = {}, privateDisplay = false, openBoard = () => {} }: { children: ReactNode; calls?: Call[]; routes?: Record<string, unknown>; privateDisplay?: boolean; openBoard?: (tab?: string) => void }) {
+  const transport = routeTransport({ [`/v1/cases/${CASE_ID}`]: envelope(casePayload()), ...routes }, calls);
+  return (
+    <PrivateDisplayContext.Provider value={privateDisplay}>
+      <TooltipProvider>
+        <ThreadProvider transport={transport} threadId={THREAD_ID} caseId={CASE_ID} workspaces={[workspace()]} openBoard={openBoard} openReceipt={() => openBoard('receipt')}>
+          <main>{children}</main>
+        </ThreadProvider>
+      </TooltipProvider>
+    </PrivateDisplayContext.Provider>
+  );
+}
+
+describe('composer', () => {
+  function setup(props: Partial<Parameters<typeof Composer>[0]> = {}) {
+    const onSend = vi.fn(async () => true);
+    const onStop = vi.fn();
+    const utils = render(
+      <main>
+        <Composer transport={routeTransport({})} workspace={workspace()} onSend={onSend} onStop={onStop} {...props} />
+      </main>,
+    );
+    return { ...utils, onSend, onStop, field: screen.getByRole('textbox', { name: 'Message' }) };
+  }
+
+  it('Enter sends, Shift+Enter adds a line, and the field clears after sending', async () => {
+    const user = userEvent.setup();
+    const { onSend, field } = setup();
+    await user.type(field, 'Repair quote valid to Friday');
+    await user.keyboard('{Shift>}{Enter}{/Shift}');
+    expect(onSend).not.toHaveBeenCalled();
+    expect((field as HTMLTextAreaElement).value).toBe('Repair quote valid to Friday\n');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith({ text: 'Repair quote valid to Friday', attachments: [] }));
+    await waitFor(() => expect((field as HTMLTextAreaElement).value).toBe(''));
+  });
+
+  it('does not send while an IME is composing', () => {
+    const { onSend, field } = setup();
+    fireEvent.change(field, { target: { value: 'にほん' } });
+    fireEvent.keyDown(field, { key: 'Enter', isComposing: true, keyCode: 229 });
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('an empty message is not sent', async () => {
+    const user = userEvent.setup();
+    const { onSend } = setup();
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('shows Stop while a reply runs and Escape stops it', async () => {
+    const user = userEvent.setup();
+    const { onStop, field } = setup({ running: true });
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    await user.click(field);
+    await user.keyboard('{Escape}');
+    expect(onStop).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Stop the reply' }));
+    expect(onStop).toHaveBeenCalledTimes(2);
+  });
+
+  it('a disabled composer says why, and says what leaves the device', async () => {
+    const { field, container } = setup({ disabledReason: 'Locked' });
+    expect((field as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.getByText('Locked')).toBeTruthy();
+    expect(screen.getByText('Home assets · Text stays on this device')).toBeTruthy();
+    expect(field.getAttribute('aria-describedby')).toContain(screen.getByText('Locked').id);
+    await noAxeViolations(container);
+  });
+
+  it('voice says it is not set up when no speech worker is configured', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Ask by voice' }));
+    expect(screen.getByText('Voice is not set up on this device.')).toBeTruthy();
+  });
+
+  it('a pasted PDF is imported first and only its source id is sent', async () => {
+    const calls: Call[] = [];
+    const src = id('src', '8');
+    const transport = routeTransport({ 'POST /v1/imports': envelope({ sourceId: src }) }, calls);
+    const onSend = vi.fn(async () => true);
+    render(<Composer transport={transport} workspace={workspace()} onSend={onSend} />);
+    const field = screen.getByRole('textbox', { name: 'Message' });
+    const file = new File(['%PDF-1.4'], 'invoice.pdf', { type: 'application/pdf' });
+    fireEvent.paste(field, { clipboardData: { items: [{ kind: 'file', type: 'application/pdf', getAsFile: () => file }], files: [file] } });
+    expect(await screen.findByText('Ready')).toBeTruthy();
+    const imp = calls.find((c) => c.path === '/v1/imports');
+    expect(imp?.requestId).toBeTruthy();
+    expect((imp?.body as { mime: string }).mime).toBe('application/pdf');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith({ text: '', attachments: [{ sourceId: src, mime: 'application/pdf' }] }));
+  });
+
+  it('an import that returns no source id says so and offers Try again', async () => {
+    const transport = routeTransport({ 'POST /v1/imports': envelope({ documentId: 'doc_1' }) });
+    render(<Composer transport={transport} workspace={workspace()} onSend={async () => true} />);
+    const file = new File(['x'], 'photo.png', { type: 'image/png' });
+    fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), { clipboardData: { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }], files: [file] } });
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send' }).getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('messages', () => {
+  it('an owner message shows its text; a failed send says Not delivered with Try again', async () => {
+    const onResend = vi.fn();
+    const { container } = render(
+      <TooltipProvider>
+        <main>
+          <OwnerMessage message={ownerMessage('Is the repair worth it?')} />
+          <PendingMessage pending={{ localId: 'l', requestId: 'req-9', text: 'Second try', attachments: [], state: 'not_delivered', createdAt: '2026-12-19T10:00:00Z' }} onResend={onResend} />
+        </main>
+      </TooltipProvider>,
+    );
+    expect(screen.getByText('Is the repair worth it?')).toBeTruthy();
+    expect(screen.getByText('Not delivered')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onResend).toHaveBeenCalledWith('req-9');
+    await noAxeViolations(container);
+  });
+
+  function reply(parts: Message['parts'], over: Partial<Message> = {}) {
+    return message({ id: id('msg', 'C'), seq: 2, parts, ...over });
+  }
+
+  it('renders code lines from the copy table with slots from records, and step rows', async () => {
+    const callId = id('call', '9');
+    const opened: (string | undefined)[] = [];
+    const { container } = render(
+      <WithThread openBoard={(t) => opened.push(t)}>
+        <AppMessage
+          latest
+          allowModelText
+          onChoose={async () => null}
+          onRetry={async () => null}
+          message={reply([
+            { id: partId(), kind: 'line', origin: 'code', key: 'case_opened', refs: { case: CASE_ID } },
+            { id: partId(), kind: 'step', label: 'looking_up_prices', state: 'done', callId, ms: 1200 },
+            { id: partId(), kind: 'step', label: 'looking_up_prices', state: 'running' },
+          ])}
+        />
+      </WithThread>,
+    );
+    expect(await screen.findByText('Repair or replace the dishwasher')).toBeTruthy();
+    expect(screen.getByText('1.2 s')).toBeTruthy();
+    expect(screen.getByText('Checking…')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /Open its receipt row/ })[0] as HTMLElement);
+    expect(opened).toContain('receipt');
+    await noAxeViolations(container);
+  });
+
+  it('a stopped reply keeps what finished and shows unstarted steps as Not started', () => {
+    render(
+      <WithThread>
+        <AppMessage latest allowModelText onChoose={async () => null} onRetry={async () => null} message={reply([{ id: partId(), kind: 'step', label: 'looking_up_prices', state: 'waiting' }], { status: 'stopped' })} />
+      </WithThread>,
+    );
+    expect(screen.getByText('Not started')).toBeTruthy();
+    expect(screen.getByText('Stopped')).toBeTruthy();
+  });
+
+  it('a model line is replaced by its code line where model text may not show', () => {
+    render(
+      <WithThread>
+        <AppMessage latest allowModelText={false} onChoose={async () => null} onRetry={async () => null} message={reply([{ id: partId(), kind: 'line', origin: 'model', text: 'The repair looks reasonable', fallbackKey: 'help' }])} />
+      </WithThread>,
+    );
+    expect(screen.queryByText('The repair looks reasonable')).toBeNull();
+  });
+
+  it('choices run exactly the chosen option; an error part retries only that part', async () => {
+    const onChoose = vi.fn(async () => null);
+    const onRetry = vi.fn(async () => null);
+    const failedPart = partId();
+    render(
+      <WithThread>
+        <AppMessage
+          latest
+          allowModelText
+          onChoose={onChoose}
+          onRetry={onRetry}
+          message={reply([
+            { id: partId(), kind: 'choices', options: [{ intent: 'open_case', refs: {}, label: 'open_case' }, { intent: 'help', refs: {}, label: 'help' }] },
+            { id: partId(), kind: 'error', code: 'SOURCE_UNAVAILABLE', partRef: failedPart, retryable: true },
+          ] as Message['parts'])}
+        />
+      </WithThread>,
+    );
+    const group = screen.getByRole('group', { name: 'Choices' });
+    fireEvent.click(within(group).getAllByRole('button')[1] as HTMLElement);
+    await waitFor(() => expect(onChoose).toHaveBeenCalledWith(id('msg', 'C'), 1));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(onRetry).toHaveBeenCalledWith(id('msg', 'C'), failedPart));
+  });
+
+  it('a running reply with no parts says Working…', () => {
+    render(
+      <WithThread>
+        <AppMessage latest allowModelText onChoose={async () => null} onRetry={async () => null} message={reply([], { status: 'running' })} />
+      </WithThread>,
+    );
+    expect(screen.getByText('Working…')).toBeTruthy();
+  });
+});
+
+describe('cards', () => {
+  const card = (over: Partial<CardPart>): CardPart => ({ id: partId(), kind: 'card', template: 'summary', cardType: 'case_opened', ref: { kind: 'case', id: CASE_ID }, ...over }) as CardPart;
+
+  it('a summary card loads its record by id and labels its figure', async () => {
+    const { container } = render(
+      <WithThread>
+        <CardView part={card({})} />
+      </WithThread>,
+    );
+    expect(await screen.findByText('Repair or replace the dishwasher')).toBeTruthy();
+    expect(screen.getByText('Budget')).toBeTruthy();
+    expect(screen.getByText(/owner-entered/i)).toBeTruthy();
+    await noAxeViolations(container);
+  });
+
+  it('private display masks amounts and names on cards', async () => {
+    render(
+      <WithThread privateDisplay>
+        <CardView part={card({ template: 'item', cardType: 'offer', ref: { kind: 'offer', id: OFFER_ID } })} />
+      </WithThread>,
+    );
+    await screen.findByText('Open listing');
+    expect(document.body.textContent).not.toContain('Appliance Mart');
+    expect(document.body.textContent).not.toContain('42,000');
+  });
+
+  it('a card whose record moved on says "Updated since this message"', async () => {
+    render(
+      <WithThread>
+        <CardView part={card({ revisionAtPost: 1 })} />
+      </WithThread>,
+    );
+    expect(await screen.findByText('Updated since this message')).toBeTruthy();
+  });
+
+  it('a card that cannot load says so and offers Try again', async () => {
+    render(
+      <WithThread routes={{ [`/v1/cases/${CASE_ID}`]: { success: false, data: null, error: { code: 'INTERNAL', message: 'store unavailable' }, meta: {} } }}>
+        <CardView part={card({})} />
+      </WithThread>,
+    );
+    expect(await screen.findByText('Could not load this card.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('the sealed Decide card saves only through its own button', async () => {
+    const calls: Call[] = [];
+    const user = userEvent.setup();
+    const payload = casePayload({ quote: { id: id('quote', '1'), caseId: CASE_ID, amount: { amountMinor: 1000000, currency: 'INR' }, includes: [], validUntil: '2027-01-30', revision: 1 } as never });
+    const { container } = render(
+      <WithThread calls={calls} routes={{ [`/v1/cases/${CASE_ID}`]: envelope(payload) }}>
+        <CardView part={card({ template: 'sealed', cardType: 'decide' })} />
+      </WithThread>,
+    );
+    const form = await screen.findByRole('form', { name: 'Decide' });
+    expect(form.closest('[data-sealed]')).not.toBeNull();
+    await user.click(within(form).getByRole('button', { name: 'Save decision' }));
+    expect(await within(form).findByRole('alert')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await noAxeViolations(container);
+  });
+
+  it('the plan-impact board computes in the page and opens the board on its tab', async () => {
+    const opened: (string | undefined)[] = [];
+    render(
+      <WithThread openBoard={(t) => opened.push(t)}>
+        <CardView part={card({ template: 'board', cardType: 'plan_impact' })} />
+      </WithThread>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Open board/ }));
+    expect(opened).toEqual(['plan']);
+  });
+
+  it('the consent card sends nothing until Look up prices is pressed', async () => {
+    const calls: Call[] = [];
+    render(
+      <WithThread calls={calls}>
+        <CardView part={card({ template: 'status', cardType: 'consent_lookup' })} />
+      </WithThread>,
+    );
+    expect(await screen.findByText(/Sends: model number, market/)).toBeTruthy();
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Look up prices' }));
+    await waitFor(() => expect(calls.some((c) => c.path === `/v1/cases/${CASE_ID}/lookups/price`)).toBe(true));
+  });
+});
+
+describe('sidebar', () => {
+  function setup() {
+    const onUpdate = vi.fn(async () => null);
+    const onNew = vi.fn();
+    const threads = [
+      thread({ id: id('thr', 'A'), title: 'Dishwasher repair', unreadAppMessages: 1, caseId: CASE_ID }),
+      thread({ id: id('thr', 'B'), title: 'Car insurance renewal', pinned: true }),
+    ];
+    const utils = render(
+      <PrivateDisplayContext.Provider value={false}>
+        <Sidebar threads={threads} workspaces={[workspace()]} unread={{}} caseStates={new Map([[CASE_ID, 'waiting']])} current={id('thr', 'A')} loadError={null} onNewConversation={onNew} onUpdate={onUpdate} />
+      </PrivateDisplayContext.Provider>,
+    );
+    return { ...utils, onUpdate, onNew };
+  }
+
+  it('lists pinned and grouped conversations, marks the current one and unread ones', async () => {
+    const { container } = setup();
+    const current = screen.getByRole('link', { current: 'page' });
+    expect(current.textContent).toContain('Dishwasher repair');
+    expect(current.textContent).toContain('unread');
+    expect(screen.getByText('Pinned')).toBeTruthy();
+    expect(screen.getByText('Home assets')).toBeTruthy();
+    await noAxeViolations(container);
+  });
+
+  it('search filters titles; New conversation starts one', async () => {
+    const user = userEvent.setup();
+    const { onNew } = setup();
+    await user.type(screen.getByRole('searchbox', { name: 'Search conversations' }), 'insurance');
+    expect(screen.getByText('Results')).toBeTruthy();
+    expect(screen.queryByText('Dishwasher repair')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(onNew).toHaveBeenCalled();
+  });
+
+  it('rename edits in place from the row menu with the keyboard', async () => {
+    const user = userEvent.setup();
+    const { onUpdate } = setup();
+    const options = screen.getAllByRole('button', { name: 'Conversation options' });
+    options[0]?.focus();
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const field = await screen.findByRole('textbox', { name: 'Conversation title' });
+    await user.clear(field);
+    await user.type(field, 'Kitchen repair{Enter}');
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Car insurance renewal' }), { title: 'Kitchen repair' }));
+  });
+
+  it('the Library opens the existing pages', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Library' }));
+    const lib = screen.getByRole('navigation', { name: 'Library' });
+    expect(within(lib).getByRole('link', { name: 'Cases' }).getAttribute('href')).toBe('#/cases');
+  });
+});
+
+describe('canvas', () => {
+  function Harness({ mode }: { mode: 'column' | 'overlay' }) {
+    const [tab, setTab] = useState<'compare' | 'plan' | 'receipt'>('compare');
+    const [open, setOpen] = useState(true);
+    return (
+      <WithThread>
+        <CanvasPanel mode={mode} open={open} tab={tab} keepOpen={false} onTab={(t) => setTab(t as typeof tab)} onClose={() => setOpen(false)} onToggleKeepOpen={() => {}} />
+      </WithThread>
+    );
+  }
+
+  it('the column has a keyboard-resizable edge between 480 and 720', async () => {
+    render(<Harness mode="column" />);
+    const handle = await screen.findByRole('separator', { name: 'Resize the board' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('560');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('576');
+    fireEvent.keyDown(handle, { key: 'Home' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('720');
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('480');
+    expect(localStorage.getItem('lifeos.chat.canvasWidth')).toBe('480');
+  });
+
+  it('shows the case board with the existing tabs; Escape closes the overlay', async () => {
+    const { container } = render(<Harness mode="overlay" />);
+    expect(await screen.findByRole('heading', { name: 'Repair or replace the dishwasher' })).toBeTruthy();
+    const tabs = screen.getByRole('tablist', { name: 'Board sections' });
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Capture', 'Compare', 'Plan impact', 'Opinions', 'Decide', 'Receipt', 'Outcome']);
+    await noAxeViolations(container);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+});
+

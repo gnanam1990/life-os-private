@@ -37,13 +37,13 @@ function Column({ name, opinion }: { name: string; opinion: OpinionInput }) {
 
 export function Opinions({ mirror, advisor, challenger }: { mirror: OpinionInput; advisor: OpinionInput; challenger: OpinionInput }) {
   return (
-    <main>
+    <section>
       <h1>Opinions</h1>
       <div className="opinion-columns">
         <Column name="Mirror" opinion={mirror} />
         <Column name="Advisor" opinion={advisor} />
         <Column name="Challenger" opinion={challenger} />
       </div>
-    </main>
+    </section>
   );
 }

@@ -28,15 +28,15 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
 
   if (saved) {
     return (
-      <main>
+      <section>
         <h1>Decide</h1>
         <p>Decision saved. Nothing was sent or bought.</p>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main>
+    <section>
       <h1>Decide</h1>
       <fieldset>
         <legend>Option</legend>
@@ -81,6 +81,6 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
           Create a draft quote request
         </button>
       ) : null}
-    </main>
+    </section>
   );
 }

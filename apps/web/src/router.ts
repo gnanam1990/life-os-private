@@ -8,6 +8,8 @@ export const DECISION_TABS = ['records', 'memory', 'scorecard'] as const;
 export type DecisionTab = (typeof DECISION_TABS)[number];
 
 export type Route =
+  | { name: 'new' }
+  | { name: 'thread'; id: string; board: CaseTab | null }
   | { name: 'today' | 'cases' | 'open-case' | 'plans' | 'watchlist' | 'vaults' | 'approvals' | 'settings' | 'recovery' | 'voice' | 'workspaces' | 'workspace-new' | 'standard' }
   | { name: 'case'; id: string; tab: CaseTab }
   | { name: 'decisions'; tab: DecisionTab }
@@ -25,6 +27,11 @@ export function parseRoute(hash: string, fallback: Route = { name: 'today' }): R
   const parts = hash.replace(/^#\/?/, '').split('/').filter((p) => p.length > 0);
   const [head, second, third] = parts;
   if (head === undefined) return fallback;
+  if (head === 'new') return { name: 'new' };
+  if (head === 't' && second !== undefined && /^thr_[0-9A-HJKMNP-TV-Z]{26}$/.test(second)) {
+    const tab = parts[3];
+    return { name: 'thread', id: second, board: third === 'board' ? (isOneOf(CASE_TABS, tab) ? tab : 'compare') : null };
+  }
   if (head === 'cases' && second !== undefined && ID.test(second)) {
     return { name: 'case', id: second, tab: isOneOf(CASE_TABS, third) ? third : 'capture' };
   }
@@ -38,6 +45,10 @@ export function parseRoute(hash: string, fallback: Route = { name: 'today' }): R
 
 export function routeHref(route: Route): string {
   switch (route.name) {
+    case 'new':
+      return '#/new';
+    case 'thread':
+      return route.board === null ? `#/t/${route.id}` : `#/t/${route.id}/board/${route.board}`;
     case 'case':
       return `#/cases/${route.id}/${route.tab}`;
     case 'decisions':

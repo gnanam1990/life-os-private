@@ -157,7 +157,7 @@ describe('T08/T17: compare rules', () => {
   it('a failed parse shows the standard view, never blank', () => {
     render(<Compare offers={offers} program={'x = Broken("zzz")\n'} parseFailed={true} />);
     expect(screen.getByText('Standard view')).toBeTruthy();
-    expect(screen.getByRole('main').textContent?.length).toBeGreaterThan(0);
+    expect(screen.getByText('Standard view').closest('section')?.textContent?.length).toBeGreaterThan(0);
   });
 });
 

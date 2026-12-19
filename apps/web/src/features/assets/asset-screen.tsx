@@ -114,21 +114,21 @@ function AssetRecords({ asset, actions }: { asset: AssetViewData; actions: Asset
 
 function StandardAssetView({ asset, actions }: { asset: AssetViewData | undefined; actions: AssetActionProps }) {
   return (
-    <main>
+    <section>
       <h1>Standard view</h1>
       <p>The generated asset view could not be used. This fixed view shows the asset.</p>
       {asset !== undefined ? <h2>{asset.asset.brand} {asset.asset.modelNumber}</h2> : null}
       {asset !== undefined ? <AssetRecords asset={asset} actions={actions} /> : null}
-    </main>
+    </section>
   );
 }
 
 function AssetSuccess({ asset, actions }: { asset: AssetViewData; actions: AssetActionProps }) {
   return (
-    <main>
+    <section>
       <h1>{asset.asset.brand} {asset.asset.modelNumber}</h1>
       <AssetRecords asset={asset} actions={actions} />
-    </main>
+    </section>
   );
 }
 
@@ -140,18 +140,18 @@ export function AssetScreen(props: AssetScreenProps) {
   };
   if (props.status === 'empty') {
     return (
-      <main>
+      <section>
         <h1>Asset</h1>
         <p>No assets yet. Add an invoice to register one.</p>
-      </main>
+      </section>
     );
   }
   if (props.status === 'loading') {
     return (
-      <main>
+      <section>
         <h1>Asset</h1>
         <p>Preparing this view…</p>
-      </main>
+      </section>
     );
   }
   if (props.status === 'error') return <StandardAssetView asset={props.asset} actions={actions} />;
