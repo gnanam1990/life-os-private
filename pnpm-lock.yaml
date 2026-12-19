@@ -225,7 +225,11 @@ importers:
 
   packages/model: {}
 
-  packages/monid: {}
+  packages/monid:
+    dependencies:
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/monitors: {}
 
