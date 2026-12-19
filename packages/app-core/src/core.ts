@@ -15,6 +15,7 @@ import {
   DecisionSchema,
   OfferSchema,
   OutboundCallSchema,
+  MoneySchema,
   QuoteSchema,
   ScenarioSchema,
   SettingsSchema,
@@ -24,7 +25,7 @@ import {
 import { openVault, Repository, type OpenedVault } from '@lifeos/store';
 import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
-import { buildScenarios, type EngineInput } from '@lifeos/core';
+import { buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
 
 type ErrorCode =
   | 'VALIDATION_FAILED'
@@ -223,12 +224,33 @@ export function createLifeOs(ports: Ports): LifeOs {
     const found = await repos.offers.findById(req.context.vaultId, offerId);
     if (!found) return fail('NOT_FOUND', 'no such offer');
     if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
-    const body = (req.body ?? {}) as { excluded?: boolean };
+    const body = (req.body ?? {}) as {
+      excluded?: boolean;
+      delivery?: unknown;
+      installation?: unknown;
+      discount?: unknown;
+    };
+    // The owner may enter costs a listing does not carry; they are labelled
+    // owner-entered so the engine can complete the comparison honestly.
+    const stamp = nowIso();
+    const ownerEntered = (raw: unknown) => {
+      if (raw === undefined) return undefined;
+      const parsed = MoneySchema.safeParse(raw);
+      if (!parsed.success) return null;
+      return labeled(parsed.data, 'owner_entered', stamp);
+    };
+    const entries: Record<string, LabeledMoney | undefined> = {};
+    for (const field of ['delivery', 'installation', 'discount'] as const) {
+      const v = ownerEntered(body[field]);
+      if (v === null) return fail('VALIDATION_FAILED', `${field} must be money in minor units`);
+      if (v !== undefined) entries[field] = v;
+    }
     const next = {
       ...found,
       ...(body.excluded !== undefined ? { excluded: body.excluded } : {}),
+      ...entries,
       revision: found.revision + 1,
-      updatedAt: nowIso(),
+      updatedAt: stamp,
     };
     const parsed = OfferSchema.safeParse(next);
     if (!parsed.success) return fail('VALIDATION_FAILED', 'offer update failed validation');

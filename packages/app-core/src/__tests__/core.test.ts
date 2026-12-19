@@ -111,7 +111,7 @@ describe('case lifecycle', () => {
         context: { expectedRevision: 1, requestId: 'req-patch-1' },
       }),
     );
-    expect(patched.success).toBe(true);
+    if (!patched.success) throw new Error('patch failed: ' + JSON.stringify(patched.error));
     expect((patched.data as { revision: number }).revision).toBe(2);
 
     const replay = await core.handle(
@@ -263,6 +263,54 @@ describe('screen and imports without ports', () => {
 });
 
 describe('lookups', () => {
+
+  it('owner-entered delivery completes a buy comparison in the preview', async () => {
+    const { core, dir, ports } = await newCore();
+    ports.lookupBroker = {
+      async run() {
+        return {
+          status: 'ok',
+          items: [
+            { title: 'washer X200', url: 'https://shop.example/x200', price: 640.0, seller: 'shop' },
+          ],
+          observedAt: '2026-12-19T00:00:00.000Z',
+          fromCache: false,
+        };
+      },
+    };
+    const caseId = await createCase(core);
+    const lookup = await core.handle(
+      req({ method: 'POST', path: `/v1/cases/${caseId}/lookups/price`, body: { requestId: 'r1' } }),
+    );
+    expect(lookup.success).toBe(true);
+    const detail = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
+    const offers = (detail.data as { offers: { id: string; revision: number }[] }).offers;
+    expect(offers).toHaveLength(1);
+    const offer = offers[0]!;
+    const patched = await core.handle(
+      req({
+        method: 'PATCH',
+        path: `/v1/cases/${caseId}/offers/${offer.id}`,
+        body: { delivery: { amountMinor: 6000, currency: 'USD' } },
+        context: { expectedRevision: offer.revision },
+      }),
+    );
+    if (!patched.success) throw new Error('patch failed: ' + JSON.stringify(patched.error));
+    const after = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
+    const afterOffers = (after.data as { offers: { delivery: { label: string } }[] }).offers;
+    expect(afterOffers[0]!.delivery.label).toBe('owner_entered');
+    const preview = await core.handle(
+      req({ method: 'POST', path: `/v1/cases/${caseId}/preview`, body: { scenarios: [] } }),
+    );
+    expect(preview.success).toBe(true);
+    const scenarios = preview.data as { optionId: string; state: string }[];
+    const replace = scenarios.find((s) => s.optionId === 'replace');
+    expect(replace).toBeDefined();
+    expect(replace!.state).not.toBe('incomplete');
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+
   it('price lookup without a broker is NOT_SET_UP', async () => {
     const { core, dir } = await newCore();
     const caseId = await createCase(core);
