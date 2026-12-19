@@ -30,4 +30,17 @@ export const LEGACY_BODY = cn(
   // A screen's own skip link stays for keyboards but shows only on focus (the shell has one).
   '[&_a[href^="#"]:not([href^="#/"]):not(:focus)]:sr-only',
   '[&_section]:my-4 [&_nav_ul]:flex-row [&_nav_ul]:flex-wrap',
+  // Section tabs (case steps, decision sections): pill tabs, the current one raised on a card.
+  '[&_nav_ul]:gap-1 [&_nav_a]:inline-flex [&_nav_a]:h-9 [&_nav_a]:items-center [&_nav_a]:rounded-pill [&_nav_a]:border [&_nav_a]:border-transparent [&_nav_a]:px-3.5',
+  '[&_nav_a]:text-small [&_nav_a]:font-medium [&_nav_a]:text-ink-2 [&_nav_a]:no-underline [&_nav_a]:transition-colors [&_nav_a]:duration-(--lo-dur-2) [&_nav_a]:ease-(--lo-ease-out)',
+  '[&_nav_a:hover]:bg-raised [&_nav_a:hover]:text-ink',
+  '[&_nav_a[aria-current=page]]:border-line [&_nav_a[aria-current=page]]:bg-card [&_nav_a[aria-current=page]]:text-ink [&_nav_a[aria-current=page]]:shadow-card',
+  // A plain record (a <dl> with no classes): label column and value column, like a ledger line.
+  '[&_dl:not([class])]:my-3 [&_dl:not([class])]:grid [&_dl:not([class])]:grid-cols-[minmax(8rem,12rem)_1fr] [&_dl:not([class])]:gap-x-4 [&_dl:not([class])]:gap-y-2',
+  '[&_dl:not([class])_dt]:text-small [&_dl:not([class])_dt]:text-ink-2 [&_dl:not([class])_dd]:min-w-0 [&_dl:not([class])_dd]:text-small [&_dl:not([class])_dd]:text-ink',
+  // File pickers and checkboxes in the kit's look.
+  '[&_input[type=file]]:text-small [&_input[type=file]]:text-ink-2 [&_input[type=checkbox]]:size-4.5 [&_input[type=checkbox]]:accent-ink [&_input[type=radio]]:accent-ink',
+  '[&_input[type=file]::file-selector-button]:mr-3 [&_input[type=file]::file-selector-button]:h-9 [&_input[type=file]::file-selector-button]:cursor-pointer [&_input[type=file]::file-selector-button]:rounded-pill',
+  '[&_input[type=file]::file-selector-button]:border [&_input[type=file]::file-selector-button]:border-secondary-border [&_input[type=file]::file-selector-button]:bg-secondary [&_input[type=file]::file-selector-button]:px-4',
+  '[&_input[type=file]::file-selector-button]:text-small [&_input[type=file]::file-selector-button]:font-medium [&_input[type=file]::file-selector-button]:text-secondary-ink',
 );

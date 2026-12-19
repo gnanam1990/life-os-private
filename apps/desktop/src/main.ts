@@ -5,11 +5,21 @@ process.env['DO_NOT_TRACK'] = '1';
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.
 
-import { app, BrowserWindow, ipcMain, Notification, Tray, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, nativeImage, nativeTheme, screen, shell } from 'electron';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { composeDesktop } from './compose.js';
-import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
+import {
+  appMenuTemplate,
+  BackgroundTrigger,
+  buildNotificationPayload,
+  macChromeCss,
+  restoreBounds,
+  splitInvokeParams,
+  windowOptions,
+  type WindowBounds,
+} from '@lifeos/platform-desktop/electron';
 import { PosixAutostart, secretStoreFor } from '@lifeos/platform-desktop/node';
 
 const AUTOSTART_LABEL = 'ai.lifeos.app';
@@ -20,8 +30,19 @@ function showNotification(payload: { title: string; body: string }, onClick: () 
   notification.show();
 }
 
+function trayImage(): Electron.NativeImage {
+  if (process.platform === 'darwin') {
+    // A template image: macOS tints it for a light or dark menu bar.
+    const image = nativeImage.createFromPath(join(__dirname, '..', 'trayTemplate.png'));
+    image.setTemplateImage(true);
+    return image;
+  }
+  return nativeImage.createFromPath(join(__dirname, '..', 'tray-icon.png'));
+}
+
 function createTray(openToday: () => void): Tray {
-  const tray = new Tray(join(__dirname, '..', 'tray-icon.png'));
+  const tray = new Tray(trayImage());
+  tray.setToolTip('Life OS');
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open Today', click: openToday },
@@ -48,6 +69,63 @@ function syncAutostart(): void {
   }
 }
 
+// Window size and place survive a restart. The file holds four numbers only.
+function windowStatePath(): string {
+  return join(app.getPath('userData'), 'window-state.json');
+}
+
+function readWindowBounds(): WindowBounds | null {
+  try {
+    const saved: unknown = JSON.parse(readFileSync(windowStatePath(), 'utf8'));
+    return restoreBounds(saved, screen.getAllDisplays().map((d) => d.workArea));
+  } catch {
+    return null;
+  }
+}
+
+function saveWindowBounds(window: BrowserWindow): void {
+  if (window.isDestroyed() || window.isFullScreen() || window.isMinimized()) return;
+  try {
+    const { x, y, width, height } = window.getNormalBounds();
+    writeFileSync(windowStatePath(), JSON.stringify({ x, y, width, height }));
+  } catch {
+    // Not saving the window place is harmless.
+  }
+}
+
+// The page is a local file: it never navigates away or opens a window. An
+// https link the owner clicks opens in the default browser.
+function lockDownNavigation(window: BrowserWindow): void {
+  const contents = window.webContents;
+  contents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  contents.on('will-navigate', (event, url) => {
+    if (url.startsWith('file://') && url.split('#')[0] === contents.getURL().split('#')[0]) return;
+    event.preventDefault();
+    if (url.startsWith('https://')) void shell.openExternal(url);
+  });
+}
+
+// macOS: the inset title bar puts the page under the traffic lights; the
+// chrome sheet makes room for them and adds the drag regions.
+function applyMacChrome(window: BrowserWindow): void {
+  let key: string | null = null;
+  const apply = async (): Promise<void> => {
+    const contents = window.webContents;
+    const previous = key;
+    key = await contents.insertCSS(macChromeCss({ fullScreen: window.isFullScreen() }));
+    if (previous !== null) await contents.removeInsertedCSS(previous);
+  };
+  window.webContents.on('dom-ready', () => {
+    key = null;
+    void apply();
+  });
+  window.on('enter-full-screen', () => void apply());
+  window.on('leave-full-screen', () => void apply());
+}
+
 function main(): void {
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) {
@@ -63,16 +141,71 @@ function main(): void {
   }
 
   let window: BrowserWindow | null = null;
+  let quitting = false;
+  app.on('before-quit', () => {
+    quitting = true;
+  });
   const openToday = (): void => {
     if (window === null) {
-      window = new BrowserWindow(windowOptions(join(__dirname, 'preload.cjs')));
-      window.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
-      window.on('closed', () => {
+      const created = new BrowserWindow(
+        windowOptions(join(__dirname, 'preload.cjs'), {
+          platform: process.platform,
+          dark: nativeTheme.shouldUseDarkColors,
+          bounds: readWindowBounds(),
+        }),
+      );
+      window = created;
+      lockDownNavigation(created);
+      if (process.platform === 'darwin') applyMacChrome(created);
+      // Shown once painted, so the window never flashes an empty frame.
+      created.once('ready-to-show', () => {
+        created.show();
+        created.focus();
+      });
+      void created.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
+      let saveTimer: ReturnType<typeof setTimeout> | null = null;
+      const saveSoon = (): void => {
+        if (saveTimer !== null) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => saveWindowBounds(created), 400);
+      };
+      created.on('resize', saveSoon);
+      created.on('move', saveSoon);
+      created.on('close', (event) => {
+        saveWindowBounds(created);
+        // macOS: the red button hides the window, as native apps do, so the
+        // dock icon and the tray bring it back at once with its state.
+        if (process.platform === 'darwin' && !quitting) {
+          event.preventDefault();
+          if (created.isFullScreen()) {
+            created.once('leave-full-screen', () => created.hide());
+            created.setFullScreen(false);
+          } else {
+            created.hide();
+          }
+        }
+      });
+      created.on('closed', () => {
         window = null; // closing the window keeps the app in the tray
       });
+      return;
     }
+    if (window.isMinimized()) window.restore();
     window.show();
     window.focus();
+  };
+
+  // Menu actions run in the page through its own routes and controls.
+  const inPage = (script: string): void => {
+    openToday();
+    void window?.webContents.executeJavaScript(script, true).catch(() => undefined);
+  };
+  const go = (hash: string): void => inPage(`location.hash = ${JSON.stringify(hash)};`);
+  const menuActions = {
+    openSettings: () => go('#/settings'),
+    newConversation: () => go('#/new'),
+    openToday: () => go('#/today'),
+    openReceipt: () => go('#/receipt'),
+    lock: () => inPage(`document.querySelector('header button[aria-label="Lock"]')?.click();`),
   };
 
   let composed: ReturnType<typeof composeDesktop> | null = null;
@@ -89,25 +222,18 @@ function main(): void {
       if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(httpMethod) || !path.startsWith('/v1/')) {
         return { ok: false, error: 'MAIN_PROCESS_ERROR' };
       }
-      const vaultParam =
-        params !== null && typeof params === 'object' && typeof (params as { vaultId?: unknown }).vaultId === 'string'
-          ? (params as { vaultId: string }).vaultId
-          : undefined;
+      const { body, vaultId, requestId } = splitInvokeParams(params);
       composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
       const envelope = await composed.handle({
         method: httpMethod,
         path,
-        body: params,
+        body,
         query: {},
         context: {
           actorId: 'owner',
-          vaultId: vaultParam !== undefined && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultParam) ? vaultParam : '',
+          vaultId,
           // A page-chosen request id makes a retried write replay instead of running twice.
-          requestId:
-            params !== null && typeof params === 'object' && typeof (params as { requestId?: unknown }).requestId === 'string' &&
-            /^[A-Za-z0-9:_-]{8,128}$/.test((params as { requestId: string }).requestId)
-              ? (params as { requestId: string }).requestId
-              : randomUUID(),
+          requestId: requestId ?? randomUUID(),
         },
       });
       return { ok: true, value: envelope };
@@ -154,7 +280,17 @@ function main(): void {
   // and notifications must keep running.
   app.on('window-all-closed', () => {});
 
+  // macOS: clicking the dock icon brings the window back.
+  app.on('activate', () => openToday());
+  app.on('second-instance', () => openToday());
+
   app.whenReady().then(() => {
+    app.setAboutPanelOptions({
+      applicationName: 'Life OS',
+      applicationVersion: app.getVersion(),
+      copyright: 'Local-first. Your data stays on this computer.',
+    });
+    Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(process.platform, menuActions, { developer: !app.isPackaged }) as Electron.MenuItemConstructorOptions[]));
     const trigger = new BackgroundTrigger(() => {
       showNotification(buildNotificationPayload({ kind: 'watch-updated' }), openToday);
     });

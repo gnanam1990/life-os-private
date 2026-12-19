@@ -2,10 +2,14 @@ appId: ai.lifeos.app
 productName: Life OS
 directories:
   output: dist-installers
+  buildResources: build
 files:
-  - dist/**
+  - dist/main.cjs
+  - dist/preload.cjs
   - renderer/**
   - tray-icon.png
+  - trayTemplate.png
+  - trayTemplate@2x.png
   - package.json
 asar: true
 win:
@@ -19,6 +23,35 @@ linux:
     - deb
   category: Utility
 mac:
-  target: dmg
-  category: public.app-category.utilities
+  # build/icon.png (1024px) becomes the .icns at packaging time.
+  icon: build/icon.png
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  darkModeSupport: true
+  minimumSystemVersion: '12.0'
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSHumanReadableCopyright: Local-first. Your data stays on this computer.
+    LSApplicationCategoryType: public.app-category.productivity
+    NSMicrophoneUsageDescription: Life OS uses the microphone only while you are asking a spoken question, to turn it into text.
+dmg:
+  title: Life OS
+  iconSize: 96
+  window:
+    width: 540
+    height: 380
+  contents:
+    - x: 140
+      y: 190
+    - x: 400
+      y: 190
+      type: link
+      path: /Applications
 # Signing is a HUMAN step in M37; CI builds unsigned installers.
