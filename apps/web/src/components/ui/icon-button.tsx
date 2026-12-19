@@ -50,6 +50,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       aria-disabled={disabled === true || undefined}
       onClick={disabled === true ? (e) => e.preventDefault() : onClick}
+      data-kit=""
       className={cn(iconButtonVariants({ size, tone }), className)}
       {...props}
     >

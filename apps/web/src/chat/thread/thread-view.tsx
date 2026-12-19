@@ -1,0 +1,159 @@
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDownIcon } from '@phosphor-icons/react';
+import type { Message, Workspace } from '@lifeos/contracts';
+import { Button } from '../../components/ui/button.js';
+import { StatusCard } from '../../components/ui/card-templates.js';
+import type { Transport } from '../../transport.js';
+import { Composer, type ComposerHandle } from '../composer/composer.js';
+import { filesFromTransfer } from '../composer/paste-files.js';
+import type { UseThread } from '../data/use-thread.js';
+import { runningReply } from '../data/thread-state.js';
+import { dayKey } from '../sidebar/group-threads.js';
+import { deviceTimeZone, longDate } from '../format.js';
+import { takeFirstMessage } from '../handoff.js';
+import { ERRORS, lookup } from '../copy.js';
+import { AppMessage, OwnerMessage, PendingMessage } from './messages.js';
+import { useStickToBottom } from './use-stick-to-bottom.js';
+
+// The thread column: older-messages button, messages with date dividers, the pending owner
+// bubbles, "Jump to latest", and the composer docked at the bottom.
+
+export interface ThreadViewProps {
+  transport: Transport;
+  thread: UseThread;
+  workspace: Workspace | null;
+  disabledReason: string | null;
+}
+
+function DateDivider({ iso }: { iso: string }) {
+  return (
+    <div role="separator" aria-label={longDate(iso)} className="flex justify-center pt-4">
+      <span className="text-caption text-ink-3">{longDate(iso)}</span>
+    </div>
+  );
+}
+
+export function ThreadView({ transport, thread, workspace, disabledReason }: ThreadViewProps) {
+  const { data, load, running } = thread;
+  const composer = useRef<ComposerHandle | null>(null);
+  const [sends, setSends] = useState(0);
+  const [olderBusy, setOlderBusy] = useState(false);
+  const threadId = data.thread?.id ?? null;
+  const last = data.messages[data.messages.length - 1];
+  const contentKey = `${data.messages.length}:${last?.parts.length ?? 0}:${last?.status ?? ''}:${data.pending.length}`;
+  const { containerRef, showJumpToLatest, scrollToBottom } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
+  const reply = runningReply(data.messages);
+  const tz = useMemo(deviceTimeZone, []);
+  const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;
+
+  const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
+    setSends((n) => n + 1);
+    return thread.send(input);
+  };
+
+  // A new conversation hands over its first message once the thread has loaded.
+  useEffect(() => {
+    if (load.state !== 'ready' || threadId === null) return;
+    const first = takeFirstMessage(threadId);
+    if (first !== null) void send(first);
+  }, [load.state, threadId]);
+
+  if (load.state === 'loading' && data.thread === null) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <p role="status" className="text-body text-ink-2">
+          Loading
+        </p>
+      </div>
+    );
+  }
+  if (load.state === 'error' && data.thread === null) {
+    return (
+      <div className="mx-auto w-full max-w-180 p-6">
+        <StatusCard
+          kind="error"
+          sentence={load.code === 'NOT_FOUND' ? 'This conversation is not there. It may have been archived in another window, or it was never saved.' : lookup(ERRORS, load.code)}
+          action={
+            <Button size="sm" onClick={thread.reload}>
+              Try again
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const rows: readonly Message[] = data.messages;
+  return (
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      onDragOver={(e) => {
+        if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const files = filesFromTransfer(e.dataTransfer);
+        if (files.length > 0) {
+          e.preventDefault();
+          composer.current?.attach(files);
+        }
+      }}
+    >
+      <div ref={containerRef} className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
+        <div className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-6 pb-8 md:px-6">
+          {data.hasMore ? (
+            <Button
+              size="sm"
+              className="self-center"
+              disabled={olderBusy}
+              onClick={() => {
+                setOlderBusy(true);
+                void thread.loadOlder().finally(() => setOlderBusy(false));
+              }}
+            >
+              Show earlier messages
+            </Button>
+          ) : null}
+          {rows.length === 0 && data.pending.length === 0 ? <p className="text-body text-ink-2">No messages yet. Describe a decision, or add an invoice.</p> : null}
+          {rows.map((m, i) => {
+            const prev = rows[i - 1];
+            const newDay = prev === undefined || dayKey(prev.createdAt, tz) !== dayKey(m.createdAt, tz);
+            return (
+              <Fragment key={m.id}>
+                {newDay ? <DateDivider iso={m.createdAt} /> : null}
+                {m.role === 'owner' ? (
+                  <OwnerMessage message={m} />
+                ) : (
+                  <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} onChoose={thread.choose} onRetry={thread.retryPart} />
+                )}
+              </Fragment>
+            );
+          })}
+          {data.pending.map((p) => (
+            <PendingMessage key={p.localId} pending={p} onResend={(rid) => void thread.resend(rid)} />
+          ))}
+        </div>
+      </div>
+      <div className="relative mx-auto w-full max-w-180 px-4 pb-4 md:px-6 pb-safe">
+        {showJumpToLatest ? (
+          <button
+            type="button"
+            onClick={() => scrollToBottom()}
+            className="absolute -top-12 left-1/2 flex h-9 -translate-x-1/2 animate-fade-in items-center gap-1.5 rounded-pill border border-line bg-card px-3 text-small text-ink shadow-float transition-colors duration-(--lo-dur-2) hover:bg-raised motion-reduce:animate-none"
+          >
+            <ArrowDownIcon aria-hidden="true" className="size-4" />
+            Jump to latest
+          </button>
+        ) : null}
+        <Composer
+          ref={composer}
+          transport={transport}
+          workspace={workspace}
+          disabledReason={disabledReason ?? (data.thread?.archivedAt != null ? 'This conversation is archived. Restore it from the sidebar to send.' : null)}
+          running={running}
+          onSend={send}
+          onStop={reply !== null ? () => void thread.stop(reply.id) : undefined}
+        />
+      </div>
+    </div>
+  );
+}

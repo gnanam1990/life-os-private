@@ -198,7 +198,7 @@ describe('approval inbox actions', () => {
     );
 
     expect(await screen.findByText('This approval has expired.')).toBeTruthy();
-    expect(screen.getByText('Already used.')).toBeTruthy();
+    expect(await screen.findByText('Already used.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });

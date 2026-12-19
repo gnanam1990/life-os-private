@@ -61,11 +61,11 @@ function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA
 
 function StandardCompare(props: CompareProps & { cheapest: Offer | null }) {
   return (
-    <main>
+    <section>
       <h1>Standard view</h1>
       <p>The generated layout could not be validated. This fixed view shows the same facts.</p>
       <OfferTable {...props} conflicts={props.conflicts ?? []} />
-    </main>
+    </section>
   );
 }
 
@@ -81,7 +81,7 @@ export function Compare(props: CompareProps) {
     const verdict = validateProgram(filtered, new Set(offers.map((o) => o.id)), {});
     if (!verdict.ok) return <StandardCompare {...props} cheapest={cheapest} />;
     return (
-      <main>
+      <section>
         <div data-testid="openui-renderer">
           <Renderer
             library={library}
@@ -91,14 +91,14 @@ export function Compare(props: CompareProps) {
             }}
           />
         </div>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main>
+    <section>
       <OfferTable {...props} cheapest={cheapest} conflicts={conflicts} />
-    </main>
+    </section>
   );
 }
 

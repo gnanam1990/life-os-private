@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../app.js';
@@ -72,7 +72,7 @@ describe('Today', () => {
   });
 
   it('private display renders Today without leaking amounts or names (T26)', async () => {
-    render(<App transport={fakeTransport(CASE_WITH_AMOUNTS)} privateDisplay={true} />);
+    render(<App transport={fakeTransport(CASE_WITH_AMOUNTS)} initialView="today" privateDisplay={true} />);
     await screen.findByText('Repair or replace the washer');
     const main = screen.getByRole('main');
     expect(main.querySelector('[data-testid="row-amount"]')).toBeNull();
@@ -82,6 +82,7 @@ describe('Today', () => {
   it('a waiting case appears under Waiting with its last change time', async () => {
     render(
       <App
+        initialView="today"
         transport={fakeTransport({
           '/v1/cases': envelope({
             cases: [{ ...CASE_FIXTURE, state: 'waiting', objective: 'Refund for the mixer', updatedAt: '2026-12-18T19:00:00Z' }],
@@ -173,15 +174,33 @@ describe('accessibility and layout', () => {
     }
   });
 
-  it('navigation is always reachable and phone width shows the bottom bar', async () => {
+  it('navigation is always reachable: conversations, the Library pages and the top-bar controls', async () => {
     render(<App transport={fakeTransport()} />);
     await screen.findByRole('main');
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    for (const name of ['Today', 'Cases', 'Plans', 'Watchlist', 'Decisions', 'Vaults']) {
-      expect(within(nav).getByText(name)).toBeTruthy();
+    const sidebar = screen.getByRole('complementary', { name: 'Sidebar' });
+    expect(within(sidebar).getByRole('button', { name: 'New conversation' })).toBeTruthy();
+    expect(within(sidebar).getByRole('searchbox', { name: 'Search conversations' })).toBeTruthy();
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Library' }));
+    const library = within(sidebar).getByRole('navigation', { name: 'Library' });
+    for (const name of ['Today', 'Cases', 'Plans', 'Watchlist', 'Decisions', 'Vaults', 'Workspaces', 'Receipt']) {
+      expect(within(library).getByText(name)).toBeTruthy();
     }
-    // Approvals is one of the four top-bar controls (04-UIUX-SPEC 4.3).
+    // The four always-reachable controls (04-UIUX-SPEC 4.3), and the phone menu button.
     expect(screen.getByRole('button', { name: /^Approvals/ })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Private display' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lock' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open conversations' })).toBeTruthy();
+    // The 80 rail (medium widths) reaches the same places.
+    const rail = screen.getByRole('navigation', { name: 'Rail' });
+    expect(within(rail).getByRole('button', { name: 'Start a new conversation' })).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Show conversations and the Library' })).toBeTruthy();
+  });
+
+  it('a new conversation has the composer; Library pages do not', async () => {
+    render(<App transport={fakeTransport()} />);
+    await screen.findByRole('main');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeTruthy();
+    expect(screen.getByText('No open decisions. Add one.')).toBeTruthy();
   });
 });
 

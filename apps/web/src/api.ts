@@ -1,4 +1,4 @@
-import type { Transport } from './transport.js';
+import type { Transport, WriteOptions } from './transport.js';
 
 // Typed calls over any Transport. Every reply is an ApiEnvelope; a refusal
 // keeps its code so a screen can say why (NOT_SET_UP, LOCKED, ...).
@@ -41,12 +41,12 @@ export function hasList(key: string): (data: unknown) => boolean {
   return (data) => typeof data === 'object' && data !== null && Array.isArray((data as Record<string, unknown>)[key]);
 }
 
-export async function apiPost<T>(transport: Transport, path: string, body: unknown): Promise<ApiResult<T>> {
-  return fromRaw<T>(await transport.post(path, body));
+export async function apiPost<T>(transport: Transport, path: string, body: unknown, options?: WriteOptions): Promise<ApiResult<T>> {
+  return fromRaw<T>(options === undefined ? await transport.post(path, body) : await transport.post(path, body, options));
 }
 
-export async function apiPatch<T>(transport: Transport, path: string, body: unknown): Promise<ApiResult<T>> {
-  return fromRaw<T>(await transport.patch(path, body));
+export async function apiPatch<T>(transport: Transport, path: string, body: unknown, options?: WriteOptions): Promise<ApiResult<T>> {
+  return fromRaw<T>(options === undefined ? await transport.patch(path, body) : await transport.patch(path, body, options));
 }
 
 export async function apiPut<T>(transport: Transport, path: string, body: unknown): Promise<ApiResult<T>> {

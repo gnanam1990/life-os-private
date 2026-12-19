@@ -106,33 +106,33 @@ export function DecisionsScreen({
 
   if (status === 'empty') {
     return (
-      <main>
+      <section>
         <h1>Decisions</h1>
         <p>No decisions yet. A saved decision appears here.</p>
-      </main>
+      </section>
     );
   }
   if (status === 'loading') {
     return (
-      <main>
+      <section>
         <h1>Decisions</h1>
         <p>Loading decisions</p>
-      </main>
+      </section>
     );
   }
   if (status === 'error') {
     return (
-      <main>
+      <section>
         <h1>Decisions</h1>
         <p>Could not load your decisions. Your data is still on this device.</p>
         <button type="button" onClick={onRetry}>Try again</button>
-      </main>
+      </section>
     );
   }
 
   const selected = decisions.find((decision) => decision.id === selectedId) ?? decisions[0];
   return (
-    <main>
+    <section>
       <h1>Decisions</h1>
       {selected === undefined ? (
         <p>No decisions yet. A saved decision appears here.</p>
@@ -157,6 +157,6 @@ export function DecisionsScreen({
           />
         </div>
       )}
-    </main>
+    </section>
   );
 }

@@ -47,7 +47,7 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
   const sliderMax = observedPrice !== null ? Math.round(observedPrice * 1.5) : 0;
 
   return (
-    <main>
+    <section>
       <h1>Plan impact</h1>
       {rows.length === 0 && (
         <p>
@@ -107,6 +107,6 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
         Undo
       </button>
       <output hidden>{saved.length}</output>
-    </main>
+    </section>
   );
 }

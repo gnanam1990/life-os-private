@@ -27,7 +27,11 @@ function lockSucceeded(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { locked?: unknown }).locked === true;
 }
 
-export function RecoveryShell({ transport, children }: { transport: Transport; children: ReactNode }) {
+/**
+ * Holds the lock state for everything inside it. `bar` false leaves the controls to the host
+ * (the chat top bar shows Lock and the locked banner); the default keeps the standalone bar.
+ */
+export function RecoveryShell({ transport, children, bar = true }: { transport: Transport; children: ReactNode; bar?: boolean }) {
   // A screen may mount its own shell inside the app's: the outer one already shows the lock.
   const outer = useContext(RecoveryLockContext);
   const [locked, setLocked] = useState(false);
@@ -73,6 +77,15 @@ export function RecoveryShell({ transport, children }: { transport: Transport; c
   }), [busy, error, locked, transport]);
 
   if (outer !== null) return <>{children}</>;
+  if (!bar) {
+    return (
+      <RecoveryLockContext.Provider value={state}>
+        <div data-testid="recovery-shell" data-locked={locked}>
+          {children}
+        </div>
+      </RecoveryLockContext.Provider>
+    );
+  }
   return (
     <RecoveryLockContext.Provider value={state}>
       <div data-testid="recovery-shell" data-locked={locked} className="min-h-screen">

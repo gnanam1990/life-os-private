@@ -48,7 +48,7 @@ function StandardView({
   correction: CorrectionProps | undefined;
 }) {
   return (
-    <main>
+    <section>
       <h1>Standard view</h1>
       <h2>{title}</h2>
       <p>{reason === 'invalid_twice' ? 'The reply could not be used.' : 'The generated view is unavailable.'}</p>
@@ -61,7 +61,7 @@ function StandardView({
           </ul>
         </section>
       ) : null}
-    </main>
+    </section>
   );
 }
 
@@ -153,18 +153,18 @@ export function GeneratedCaseScreen({
   );
   if (status === 'empty') {
     return (
-      <main>
+      <section>
         <h1>{title}</h1>
         <p>This case has no evidence yet. Add a file or a figure.</p>
-      </main>
+      </section>
     );
   }
   if (status === 'loading') {
     return (
-      <main>
+      <section>
         <h1>{title}</h1>
         <p>Preparing this view…</p>
-      </main>
+      </section>
     );
   }
   if (status === 'error') return renderFallback(fallbackReason);

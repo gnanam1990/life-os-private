@@ -87,7 +87,7 @@ function DayCard({
 
 function StandardPlannerView({ days, changeHistory }: { days: readonly PlannerDay[]; changeHistory: readonly string[] }) {
   return (
-    <main>
+    <section>
       <h1>Standard view</h1>
       <p>The generated planner could not be used. This fixed view shows the plan.</p>
       <section aria-label="Plan days">
@@ -103,7 +103,7 @@ function StandardPlannerView({ days, changeHistory }: { days: readonly PlannerDa
           ))}
         </ul>
       </section>
-    </main>
+    </section>
   );
 }
 
@@ -115,18 +115,18 @@ export function PlannerScreen({ status, days = [], generatedMoves = [], changeHi
 
   if (status === 'empty') {
     return (
-      <main>
+      <section>
         <h1>Planner</h1>
         <p>No plan yet. Add dates to a case to start one.</p>
-      </main>
+      </section>
     );
   }
   if (status === 'loading') {
     return (
-      <main>
+      <section>
         <h1>Planner</h1>
         <p>Loading planner</p>
-      </main>
+      </section>
     );
   }
   if (status === 'error') return <StandardPlannerView days={placed.days} changeHistory={changeHistory} />;
@@ -150,7 +150,7 @@ export function PlannerScreen({ status, days = [], generatedMoves = [], changeHi
   };
 
   return (
-    <main>
+    <section>
       <h1>Planner</h1>
       {placed.rejectedLockedIds.length > 0 && <p>A locked day was not moved by a suggestion.</p>}
       {lockedMessage && <p>This day is locked. Unlock it first.</p>}
@@ -174,6 +174,6 @@ export function PlannerScreen({ status, days = [], generatedMoves = [], changeHi
           ))}
         </ul>
       </section>
-    </main>
+    </section>
   );
 }
