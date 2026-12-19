@@ -16,6 +16,7 @@ import {
   ObservationSchema,
   WatchSchema,
   WorkspaceSchema,
+  ActionSchema,
   DecisionSchema,
   OfferSchema,
   OutboundCallSchema,
@@ -35,6 +36,7 @@ import { parseStatementCsv } from '@lifeos/importers';
 import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './routes/watches.js';
 import { createWorkspace, listWorkspaces, type WorkspaceRouteDeps } from './routes/workspaces.js';
 import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.js';
+import { approveAction, handoffAction, prepareAction, rejectAction, type ActionRouteDeps } from './routes/actions.js';
 
 export type ErrorCode =
   | 'VALIDATION_FAILED'
@@ -55,6 +57,7 @@ export interface CoreRequest {
   method: string;
   path: string;
   body?: unknown;
+  query?: Record<string, string>;
   context: {
     actorId: string;
     vaultId: string;
@@ -96,6 +99,7 @@ interface VaultRepos {
   observations: Repository<import('@lifeos/contracts').Observation>;
   workspaces: Repository<import('@lifeos/contracts').Workspace>;
   grants: Repository<import('@lifeos/contracts').Grant>;
+  actions: Repository<import('@lifeos/contracts').Action>;
 }
 
 const MIGRATIONS = [...ledgerMigrations];
@@ -131,6 +135,7 @@ export function createLifeOs(ports: Ports): LifeOs {
         observations: new Repository(db, ObservationSchema, 'observation', key),
         workspaces: new Repository(db, WorkspaceSchema, 'workspace', key),
         grants: new Repository(db, GrantSchema, 'grant', key),
+        actions: new Repository(db, ActionSchema, 'action', key),
       };
     })();
     vaults.set(vaultId, pending);
@@ -183,6 +188,18 @@ export function createLifeOs(ports: Ports): LifeOs {
         return ids.every((id) => have.has(id));
       },
       derivedFor: async () => [],
+      nowIso,
+      newId,
+    };
+  }
+
+  function actionDeps(repos: VaultRepos): ActionRouteDeps {
+    return {
+      actions: repos.actions,
+      profileFor: async (actorId) =>
+        actorId === 'prof_actor' || actorId.startsWith('prof_')
+          ? { id: actorId, displayName: 'actor', role: actorId.endsWith('_viewer') ? 'viewer' : 'owner', isChild: false }
+          : null,
       nowIso,
       newId,
     };
@@ -769,6 +786,47 @@ export function createLifeOs(ports: Ports): LifeOs {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
       return deleteGrant(req, params['id'] as string, grantDeps(repos));
+    }
+    if (method === 'POST' && path === '/v1/actions/prepare') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return prepareAction(req, req.context.workspaceId ?? `ws_${'0'.repeat(25)}1`, actionDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/actions/{id}/approve', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return approveAction(req, params['id'] as string, actionDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/actions/{id}/reject', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return rejectAction(req, params['id'] as string, actionDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/actions/{id}/handoff', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return handoffAction(req, params['id'] as string, actionDeps(repos));
+    }
+    if (method === 'GET' && (params = matchPath('/v1/actions/{id}', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      const found = await repos.actions.findById(req.context.vaultId, params['id'] as string);
+      if (!found) return fail('NOT_FOUND', 'action not found');
+      return ok(found);
+    }
+    if (method === 'GET' && path === '/v1/actions') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      // The approval inbox: everything still waiting on a person.
+      let all = await repos.actions.findAll(req.context.vaultId);
+      const stateFilter = req.query?.['state'];
+      if (typeof stateFilter === 'string' && stateFilter.length > 0) {
+        if (!ActionSchema.shape.state.safeParse(stateFilter).success) {
+          return fail('VALIDATION_FAILED', 'unknown action state filter');
+        }
+        all = all.filter((a) => a.state === stateFilter);
+      }
+      return ok({ actions: all, inbox: all.filter((a) => a.state === 'awaiting_approval') });
     }
     if (method === 'POST' && path === '/v1/watches') {
       const repos = await reposFor(req.context.vaultId);
