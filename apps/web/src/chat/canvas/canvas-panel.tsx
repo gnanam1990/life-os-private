@@ -112,7 +112,6 @@ function CanvasBody({ tab, onTab }: { tab: CaseTab; onTab: (t: CaseTab) => void 
         value={tab}
         onValueChange={(v) => onTab(v as CaseTab)}
         items={CASE_TABS.map((t) => ({ value: t, label: CANVAS_TAB_LABELS[t] }))}
-        className="[&>[role=tablist]]:max-w-full [&>[role=tablist]]:overflow-x-auto [&>[role=tablist]]:[scrollbar-width:none]"
       >
         {CASE_TABS.map((t) => (
           <TabPanel key={t} value={t}>
@@ -235,7 +234,7 @@ export function CanvasPanel({
           onTab={onTab}
           titleId={titleId}
         />
-        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]">
           <CanvasBody tab={tab} onTab={onTab} />
         </div>
       </section>

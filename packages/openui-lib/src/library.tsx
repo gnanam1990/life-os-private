@@ -18,6 +18,7 @@ import {
   WatchCardProps,
 } from './schemas.js';
 import { moneyText, type DataClient } from './data-client.js';
+import { kitButton, ui } from './ui.js';
 
 export const DataClientContext = createContext<DataClient | null>(null);
 
@@ -52,9 +53,9 @@ function useLoaded<T>(load: (client: DataClient) => Promise<T>): LoadState<T> & 
 
 function LoadFailed({ retry }: { retry: () => void }) {
   return (
-    <div role="alert">
+    <div role="alert" className={ui.alert}>
       <span>Could not load this card.</span>
-      <button type="button" onClick={retry}>
+      <button type="button" {...kitButton} className={ui.button} onClick={retry}>
         Try again
       </button>
     </div>
@@ -62,13 +63,17 @@ function LoadFailed({ retry }: { retry: () => void }) {
 }
 
 function Loading() {
-  return <span aria-hidden="true">Loading</span>;
+  return <div aria-hidden="true" data-loading="" className={ui.skeleton} />;
 }
 
 type In<P> = ComponentRenderProps<P, ReactNode>;
 
 function nodes(input: In<unknown>, values: unknown[]): ReactNode {
-  return values.map((v, i) => <span key={i}>{input.renderNode(v)}</span>);
+  return values.map((v, i) => (
+    <div key={i} className="min-w-0">
+      {input.renderNode(v)}
+    </div>
+  ));
 }
 
 const Screen = defineComponent({
@@ -76,9 +81,9 @@ const Screen = defineComponent({
   props: ScreenProps,
   description: 'The page frame: heading, label legend and the ordered blocks of the screen.',
   component: (input: In<{ title: string; blocks: unknown[] }>) => (
-    <main aria-label={input.props.title}>
-      <h1>{input.props.title}</h1>
-      {nodes(input, input.props.blocks)}
+    <main aria-label={input.props.title} data-generated="" className={ui.screen}>
+      <h1 className={ui.screenTitle}>{input.props.title}</h1>
+      <div className={ui.stack}>{nodes(input, input.props.blocks)}</div>
     </main>
   ),
 });
@@ -88,10 +93,10 @@ const OpinionColumns = defineComponent({
   props: OpinionColumnsProps,
   description: 'Three fixed columns headed Mirror, Advisor and Challenger, one column on a phone.',
   component: (input: In<{ mirror: unknown; advisor: unknown; challenger: unknown }>) => (
-    <section aria-label="Opinions">
+    <section aria-label="Opinions" className={ui.columns}>
       {(['mirror', 'advisor', 'challenger'] as const).map((col) => (
-        <div key={col} aria-label={col}>
-          <h2>{col[0]?.toUpperCase() + col.slice(1)}</h2>
+        <div key={col} aria-label={col} className="flex min-w-0 flex-col gap-2">
+          <h2 className="m-0 text-small font-medium text-ink-2">{col[0]?.toUpperCase() + col.slice(1)}</h2>
           {input.renderNode(input.props[col])}
         </div>
       ))}
@@ -114,14 +119,17 @@ const STANCE_WORDS: Readonly<Record<string, string>> = {
 const Opinion = defineComponent({
   name: 'Opinion',
   props: OpinionProps,
-  description:
-    'One opinion: its stance, at most three short reason labels, and the evidence it rests on.',
+  description: 'One opinion: its stance, at most three short reason labels, and the evidence it rests on.',
   component: (input: In<{ stance: string; reasons: string[]; evidenceIds: string[] }>) => (
-    <article data-stance={input.props.stance}>
-      <p>{STANCE_WORDS[input.props.stance] ?? input.props.stance.replace(/_/g, ' ')}</p>
-      <ul>
+    <article data-stance={input.props.stance} data-size="compact" className={ui.tile}>
+      <p className={ui.tileTitle}>
+        {STANCE_WORDS[input.props.stance] ?? input.props.stance.replace(/_/g, ' ')}
+      </p>
+      <ul className={ui.list}>
         {input.props.reasons.map((reason) => (
-          <li key={reason}>{reason}</li>
+          <li key={reason} className={ui.row}>
+            {reason}
+          </li>
         ))}
       </ul>
     </article>
@@ -136,10 +144,16 @@ const EvidenceChip = defineComponent({
     const loaded = useLoaded((c) => c.evidence(input.props.sourceId));
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
-    if (loaded.value === null) return <span>{input.props.label}</span>;
+    if (loaded.value === null) return <span className={ui.tag}>{input.props.label}</span>;
     return (
-      <button type="button" data-evidence-id={input.props.sourceId} data-kind={loaded.value.kind}>
-        {loaded.value.kind}: {input.props.label}
+      <button
+        type="button"
+        {...kitButton}
+        data-evidence-id={input.props.sourceId}
+        data-kind={loaded.value.kind}
+        className="inline-flex h-7 items-center gap-1 rounded-chip bg-chip px-3 text-small text-ink transition-colors duration-(--lo-dur-2) hover:bg-raised"
+      >
+        <span className="text-ink-2">{loaded.value.kind}:</span> {input.props.label}
       </button>
     );
   },
@@ -154,11 +168,18 @@ const DecisionBar = defineComponent({
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
     return (
-      <div role="group" aria-label="Decide">
+      <div role="group" aria-label="Decide" className={ui.actions}>
         {loaded.value
           .filter((o) => input.props.optionIds.includes(o.id))
           .map((o) => (
-            <button key={o.id} type="button" disabled={!o.valid} title={o.invalidReason}>
+            <button
+              key={o.id}
+              type="button"
+              {...kitButton}
+              className={ui.button}
+              disabled={!o.valid}
+              title={o.invalidReason}
+            >
               {o.label}
             </button>
           ))}
@@ -175,12 +196,13 @@ const Timeline = defineComponent({
     const loaded = useLoaded((c) => c.timelineEvents(input.props.caseId));
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
-    if (loaded.value.length === 0) return <p>Nothing has happened yet.</p>;
+    if (loaded.value.length === 0) return <p className={ui.meta}>Nothing has happened yet.</p>;
     return (
-      <ol>
+      <ol className={ui.list}>
         {loaded.value.map((e) => (
-          <li key={e.id} data-evidence-id={e.evidenceId}>
-            {e.date}: {e.label}
+          <li key={e.id} data-evidence-id={e.evidenceId} className={ui.row}>
+            <span>{e.label}</span>
+            <span className="text-ink-2">{e.date}</span>
           </li>
         ))}
       </ol>
@@ -193,7 +215,12 @@ const OpenQuestion = defineComponent({
   props: OpenQuestionProps,
   description: 'An unverified concern, always phrased as a question.',
   component: (input: In<{ label: string; evidenceIds: string[] }>) => (
-    <p data-evidence-ids={input.props.evidenceIds.join(',')}>{input.props.label}</p>
+    <p
+      data-evidence-ids={input.props.evidenceIds.join(',')}
+      className="m-0 rounded-input bg-muted px-4 py-3 text-small text-ink"
+    >
+      {input.props.label}
+    </p>
   ),
 });
 
@@ -206,11 +233,14 @@ const BudgetEnvelope = defineComponent({
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
     return (
-      <ul aria-label="Budget envelope">
+      <ul aria-label="Budget envelope" className={ui.list}>
         {loaded.value.map((s) => (
-          <li key={s.id} data-state={s.state}>
-            {s.label}: {s.state}
-            {s.withdrawnReason !== undefined ? ` (${s.withdrawnReason})` : ''}
+          <li key={s.id} data-state={s.state} className={ui.row}>
+            <span>{s.label}</span>
+            <span className="text-ink-2">
+              {s.state}
+              {s.withdrawnReason !== undefined ? ` (${s.withdrawnReason})` : ''}
+            </span>
           </li>
         ))}
       </ul>
@@ -226,16 +256,30 @@ const OfferCard = defineComponent({
     const loaded = useLoaded((c) => c.offer(input.props.offerId));
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
-    if (loaded.value === null) return <span>Incomplete</span>;
+    if (loaded.value === null) return <span className={ui.tag}>Incomplete</span>;
     const o = loaded.value;
     return (
-      <article data-offer-id={input.props.offerId} data-excluded={o.excluded}>
-        <p>
-          {o.store}, {o.condition}
-        </p>
-        {o.incomplete ? <span>Incomplete. Not ranked.</span> : <p className="figures">{moneyText({ amountMinor: o.amountMinor, currency: o.currency })}</p>}
-        {o.excluded ? <span>Excluded</span> : null}
-        {o.possibleVariantMatch ? <span>Different variant</span> : null}
+      <article
+        data-offer-id={input.props.offerId}
+        data-excluded={o.excluded}
+        data-size="compact"
+        className={ui.tile}
+      >
+        <div className="flex min-w-0 items-baseline justify-between gap-3">
+          <p className="m-0 min-w-0 truncate text-small text-ink-2">
+            {o.store}, {o.condition}
+          </p>
+          {o.incomplete ? null : (
+            <p className={ui.figure}>{moneyText({ amountMinor: o.amountMinor, currency: o.currency })}</p>
+          )}
+        </div>
+        {o.incomplete || o.excluded || o.possibleVariantMatch ? (
+          <div className={ui.actions}>
+            {o.incomplete ? <span className={ui.tag}>Incomplete. Not ranked.</span> : null}
+            {o.excluded ? <span className={ui.tag}>Excluded</span> : null}
+            {o.possibleVariantMatch ? <span className={ui.tag}>Different variant</span> : null}
+          </div>
+        ) : null}
       </article>
     );
   },
@@ -249,11 +293,11 @@ const RepairShopCard = defineComponent({
     const loaded = useLoaded((c) => c.repairShop(input.props.shopId));
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
-    if (loaded.value === null) return <span>Incomplete</span>;
+    if (loaded.value === null) return <span className={ui.tag}>Incomplete</span>;
     return (
-      <article data-shop-id={input.props.shopId}>
-        <p>{loaded.value.name}</p>
-        <small>A rating is not a quote.</small>
+      <article data-shop-id={input.props.shopId} data-size="compact" className={ui.tile}>
+        <p className={ui.tileTitle}>{loaded.value.name}</p>
+        <small className={ui.meta}>A rating is not a quote.</small>
       </article>
     );
   },
@@ -268,10 +312,11 @@ const TripCostCard = defineComponent({
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
     return (
-      <ul aria-label="Trip cost">
+      <ul aria-label="Trip cost" className={ui.list}>
         {loaded.value.map((t) => (
-          <li key={t.id}>
-            {t.label}: {t.locked ? 'Locked' : 'Optional'}
+          <li key={t.id} className={ui.row}>
+            <span>{t.label}</span>
+            <span className="text-ink-2">{t.locked ? 'Locked' : 'Optional'}</span>
           </li>
         ))}
       </ul>
@@ -282,21 +327,28 @@ const TripCostCard = defineComponent({
 const TripMap = defineComponent({
   name: 'TripMap',
   props: TripMapProps,
-  description:
-    'The route and repair shops. Tile loading is opt-in: loading the map sends tile coordinates.',
+  description: 'The route and repair shops. Tile loading is opt-in: loading the map sends tile coordinates.',
   component: (input: In<{ caseId: string }>) => {
     const [consented, setConsented] = useState(false);
     if (!consented) {
       return (
-        <div>
-          <p>Loading the map sends tile coordinates.</p>
-          <button type="button" onClick={() => setConsented(true)}>
-            Load map
-          </button>
+        <div data-size="compact" className={ui.tile}>
+          <p className={ui.meta}>Loading the map sends tile coordinates.</p>
+          <div className={ui.actions}>
+            <button type="button" {...kitButton} className={ui.button} onClick={() => setConsented(true)}>
+              Load map
+            </button>
+          </div>
         </div>
       );
     }
-    return <div data-trip-map={input.props.caseId} aria-label="Map" />;
+    return (
+      <div
+        data-trip-map={input.props.caseId}
+        aria-label="Map"
+        className="h-64 w-full rounded-input border border-line bg-muted"
+      />
+    );
   },
 });
 
@@ -308,13 +360,17 @@ const WatchCard = defineComponent({
     const loaded = useLoaded((c) => c.watch(input.props.watchId));
     if (loaded.state === 'loading') return <Loading />;
     if (loaded.state === 'error') return <LoadFailed retry={loaded.retry} />;
-    if (loaded.value === null) return <span>Incomplete</span>;
+    if (loaded.value === null) return <span className={ui.tag}>Incomplete</span>;
     const w = loaded.value;
     return (
-      <article data-watch-id={input.props.watchId} data-state={w.state}>
-        <p>
-          {w.subject} — tracking since {w.trackingSince}
-        </p>
+      <article
+        data-watch-id={input.props.watchId}
+        data-state={w.state}
+        data-size="compact"
+        className={ui.tile}
+      >
+        <p className={ui.tileTitle}>{w.subject}</p>
+        <p className={ui.meta}>Tracking since {w.trackingSince}</p>
       </article>
     );
   },

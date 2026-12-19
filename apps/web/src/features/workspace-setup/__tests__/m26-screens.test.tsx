@@ -19,27 +19,56 @@ import { WorkspaceSetupScreen } from '../workspace-setup-screen.js';
 afterEach(cleanup);
 
 const usd = (amountMinor: number) => ({ amountMinor, currency: 'USD' });
-const fileMonitor = { name: 'workspace-file-import', lastImportAt: '2026-12-19T08:00:00.000Z', intervalDays: 7, nowIso: '2026-12-19T12:00:00.000Z' };
+const fileMonitor = {
+  name: 'workspace-file-import',
+  lastImportAt: '2026-12-19T08:00:00.000Z',
+  intervalDays: 7,
+  nowIso: '2026-12-19T12:00:00.000Z',
+};
 type Status = 'loading' | 'error' | 'empty' | 'success';
 
 const screensUnderTest: { name: string; renderScreen: (status: Status) => void }[] = [
   {
     name: 'Personal and documents',
-    renderScreen: (status) => render(<PersonalWorkspaceScreen monitor={fileMonitor} status={status} documents={[]} />),
+    renderScreen: (status) =>
+      render(<PersonalWorkspaceScreen monitor={fileMonitor} status={status} documents={[]} />),
   },
   {
     name: 'Office',
-    renderScreen: (status) => render(<OfficeWorkspaceScreen monitor={fileMonitor} status={status} busyBlocks={[]} meetings={[]} reimbursements={[]} nowIso="2026-12-19T00:00:00.000Z" />),
+    renderScreen: (status) =>
+      render(
+        <OfficeWorkspaceScreen
+          monitor={fileMonitor}
+          status={status}
+          busyBlocks={[]}
+          meetings={[]}
+          reimbursements={[]}
+          nowIso="2026-12-19T00:00:00.000Z"
+        />,
+      ),
   },
   {
     name: 'Startup and founder',
-    renderScreen: (status) => render(<StartupWorkspaceScreen monitor={fileMonitor} status={status} postedBalance={usd(0)} committed={[]} invoices={[]} payroll={[]} runwayRows={[]} nowIso="2026-12-19" />),
+    renderScreen: (status) =>
+      render(
+        <StartupWorkspaceScreen
+          monitor={fileMonitor}
+          status={status}
+          postedBalance={usd(0)}
+          committed={[]}
+          invoices={[]}
+          payroll={[]}
+          runwayRows={[]}
+          nowIso="2026-12-19"
+        />,
+      ),
   },
   {
     name: 'Industry',
     renderScreen: (status) =>
       render(
-        <IndustryWorkspaceScreen monitor={fileMonitor}
+        <IndustryWorkspaceScreen
+          monitor={fileMonitor}
           status={status}
           parts={[]}
           lossPerDay={null}
@@ -54,17 +83,37 @@ const screensUnderTest: { name: string; renderScreen: (status: Status) => void }
   },
   {
     name: 'Trading and investments',
-    renderScreen: (status) => render(<TradingWorkspaceScreen monitor={fileMonitor} status={status} totalValue={usd(0)} holdings={[]} journal={[]} alerts={[]} />),
+    renderScreen: (status) =>
+      render(
+        <TradingWorkspaceScreen
+          monitor={fileMonitor}
+          status={status}
+          totalValue={usd(0)}
+          holdings={[]}
+          journal={[]}
+          alerts={[]}
+        />,
+      ),
   },
   {
     name: 'Property',
-    renderScreen: (status) => render(<PropertyWorkspaceScreen monitor={fileMonitor} status={status} calendar={[]} rentRows={[]} repairs={[]} />),
+    renderScreen: (status) =>
+      render(
+        <PropertyWorkspaceScreen
+          monitor={fileMonitor}
+          status={status}
+          calendar={[]}
+          rentRows={[]}
+          repairs={[]}
+        />,
+      ),
   },
   {
     name: 'Vehicles',
     renderScreen: (status) =>
       render(
-        <VehiclesWorkspaceScreen monitor={fileMonitor}
+        <VehiclesWorkspaceScreen
+          monitor={fileMonitor}
           status={status}
           fuel={null}
           service={null}
@@ -79,27 +128,71 @@ const screensUnderTest: { name: string; renderScreen: (status: Status) => void }
   },
   {
     name: 'Health',
-    renderScreen: (status) => render(<HealthWorkspaceScreen status={status} appointments={[]} documents={[]} reminders={[]} />),
+    renderScreen: (status) =>
+      render(<HealthWorkspaceScreen status={status} appointments={[]} documents={[]} reminders={[]} />),
   },
   {
     name: 'Education',
-    renderScreen: (status) => render(<EducationWorkspaceScreen monitor={fileMonitor} status={status} dates={[]} studyBlocks={[]} courses={[]} fundingTarget={usd(0)} fundingSaved={usd(0)} feeReceiptAttached={false} />),
+    renderScreen: (status) =>
+      render(
+        <EducationWorkspaceScreen
+          monitor={fileMonitor}
+          status={status}
+          dates={[]}
+          studyBlocks={[]}
+          courses={[]}
+          fundingTarget={usd(0)}
+          fundingSaved={usd(0)}
+          feeReceiptAttached={false}
+        />,
+      ),
   },
   {
     name: 'Events and long-term plans',
-    renderScreen: (status) => render(<EventsWorkspaceScreen monitor={fileMonitor} status={status} milestones={[]} vendorQuotes={[]} budget={usd(0)} dependencies={[]} scenarios={[]} nowIso="2026-12-19" />),
+    renderScreen: (status) =>
+      render(
+        <EventsWorkspaceScreen
+          monitor={fileMonitor}
+          status={status}
+          milestones={[]}
+          vendorQuotes={[]}
+          budget={usd(0)}
+          dependencies={[]}
+          scenarios={[]}
+          nowIso="2026-12-19"
+        />,
+      ),
   },
   {
     name: 'Developer and research',
-    renderScreen: (status) => render(<DeveloperWorkspaceScreen status={status} repositoryChosen={false} diffFiles={[]} proposal={null} contradictions={[]} verdict={null} outcomeChecked={false} />),
+    renderScreen: (status) =>
+      render(
+        <DeveloperWorkspaceScreen
+          status={status}
+          repositoryChosen={false}
+          diffFiles={[]}
+          proposal={null}
+          contradictions={[]}
+          verdict={null}
+          outcomeChecked={false}
+        />,
+      ),
   },
   {
     name: 'Vaults',
-    renderScreen: (status) => render(<VaultsScreen status={status} vaults={[]} onRevokeGrant={async () => ({ invalidated: [], copiesLeft: [] })} />),
+    renderScreen: (status) =>
+      render(
+        <VaultsScreen
+          status={status}
+          vaults={[]}
+          onRevokeGrant={async () => ({ invalidated: [], copiesLeft: [] })}
+        />,
+      ),
   },
   {
     name: 'Workspace setup',
-    renderScreen: (status) => render(<WorkspaceSetupScreen status={status} onCreate={async () => undefined} />),
+    renderScreen: (status) =>
+      render(<WorkspaceSetupScreen status={status} onCreate={async () => undefined} />),
   },
 ];
 
@@ -122,7 +215,11 @@ describe('M26 screen states, accessibility and narrow layout', () => {
       cleanup();
       item.renderScreen('success');
       expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
-      expect(document.body.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')?.textContent).toBe('Skip to content');
+      expect(
+        document.body.querySelector(
+          'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        )?.textContent,
+      ).toBe('Skip to content');
     }
   });
 
@@ -143,7 +240,9 @@ describe('M26 screen states, accessibility and narrow layout', () => {
         cleanup();
         item.renderScreen('success');
         const focusable = Array.from(
-          document.body.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+          document.body.querySelectorAll(
+            'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          ),
         ).map((el) => el.textContent?.trim() ?? el.getAttribute('aria-label') ?? '');
         orders.push(JSON.stringify(focusable));
       }
@@ -156,7 +255,12 @@ describe('workspace-specific rules', () => {
   it('a stale file-based monitor asks for a newer file and never claims all clear', () => {
     render(
       <IndustryWorkspaceScreen
-        monitor={{ name: 'factory-import', lastImportAt: '2026-12-01T08:00:00.000Z', intervalDays: 7, nowIso: '2026-12-19T12:00:00.000Z' }}
+        monitor={{
+          name: 'factory-import',
+          lastImportAt: '2026-12-01T08:00:00.000Z',
+          intervalDays: 7,
+          nowIso: '2026-12-19T12:00:00.000Z',
+        }}
         status="success"
         parts={[]}
         lossPerDay={null}
@@ -170,13 +274,16 @@ describe('workspace-specific rules', () => {
     );
 
     expect(screen.getByText(/Last import: 2026-12-01/)).toBeTruthy();
-    expect(screen.getByText(/This import is from 2026-12-01\. Add a newer file to check again\./)).toBeTruthy();
+    expect(
+      screen.getByText(/This import is from 2026-12-01\. Add a newer file to check again\./),
+    ).toBeTruthy();
     expect(screen.queryByText(/all clear/i)).toBeNull();
   });
 
   it('personal masks identity numbers and always references the original renewal page state', () => {
     render(
-      <PersonalWorkspaceScreen monitor={fileMonitor}
+      <PersonalWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         documents={[
           {
@@ -201,14 +308,17 @@ describe('workspace-specific rules', () => {
 
   it('office shares busy times only and hands off rather than sends drafts', () => {
     render(
-      <OfficeWorkspaceScreen monitor={fileMonitor}
+      <OfficeWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         busyBlocks={[{ start: '2026-12-20T10:00:00.000Z', end: '2026-12-20T11:00:00.000Z' }]}
         meetings={[
           { id: 'm1', title: 'One', start: '2026-12-20T10:00:00.000Z', end: '2026-12-20T10:30:00.000Z' },
           { id: 'm2', title: 'Two', start: '2026-12-20T10:15:00.000Z', end: '2026-12-20T11:00:00.000Z' },
         ]}
-        reimbursements={[{ id: 'claim-1', claimDate: '2026-11-01', amount: usd(50000), matchedPaymentRowId: null }]}
+        reimbursements={[
+          { id: 'claim-1', claimDate: '2026-11-01', amount: usd(50000), matchedPaymentRowId: null },
+        ]}
         nowIso="2026-12-19T00:00:00.000Z"
       />,
     );
@@ -221,7 +331,8 @@ describe('workspace-specific rules', () => {
 
   it('startup keeps outstanding invoices out of cash and shows the runway period rows', () => {
     render(
-      <StartupWorkspaceScreen monitor={fileMonitor}
+      <StartupWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         postedBalance={usd(100000)}
         committed={[usd(20000)]}
@@ -239,7 +350,8 @@ describe('workspace-specific rules', () => {
 
   it('industry shows downtime low/base/high, unknown fit and no machine command control', () => {
     render(
-      <IndustryWorkspaceScreen monitor={fileMonitor}
+      <IndustryWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         parts={[{ id: 'part-1', name: 'Pump coupling', specification: '30 mm bore' }]}
         lossPerDay={usd(100000)}
@@ -262,10 +374,19 @@ describe('workspace-specific rules', () => {
 
   it('property keeps rent received apart and does not judge a tenant', () => {
     render(
-      <PropertyWorkspaceScreen monitor={fileMonitor}
+      <PropertyWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         calendar={[{ id: 'cal-1', label: 'Lease renewal', date: '2027-01-01' }]}
-        rentRows={[{ id: 'rent-1', month: '2026-12', due: usd(100000), received: usd(60000), matchedStatementRowId: null }]}
+        rentRows={[
+          {
+            id: 'rent-1',
+            month: '2026-12',
+            due: usd(100000),
+            received: usd(60000),
+            matchedStatementRowId: null,
+          },
+        ]}
         repairs={[{ id: 'repair-1', title: 'Kitchen tap', state: 'open' }]}
       />,
     );
@@ -276,14 +397,17 @@ describe('workspace-specific rules', () => {
 
   it('vehicles computes running cost only after actual mileage is confirmed', () => {
     render(
-      <VehiclesWorkspaceScreen monitor={fileMonitor}
+      <VehiclesWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         fuel={usd(100000)}
         service={usd(50000)}
         insurance={usd(50000)}
         distance={20000}
         odometerConfirmed={true}
-        serviceOptions={[{ id: 'svc-1', provider: 'Service centre', amount: usd(50000), terms: 'Parts extra' }]}
+        serviceOptions={[
+          { id: 'svc-1', provider: 'Service centre', amount: usd(50000), terms: 'Parts extra' },
+        ]}
         providerTerms="Provider terms from the insurance document"
         reminders={[{ id: 'veh-rem-1', label: 'Insurance renewal', date: '2027-01-01' }]}
       />,
@@ -295,7 +419,8 @@ describe('workspace-specific rules', () => {
 
   it('education shows the funding gap and tells the owner to confirm dates with the source', () => {
     render(
-      <EducationWorkspaceScreen monitor={fileMonitor}
+      <EducationWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         dates={[{ id: 'edu-date-1', label: 'Exam', date: '2027-02-01', source: 'Official exam page' }]}
         studyBlocks={[{ id: 'study-1', label: 'Revision', start: '2027-01-10', end: '2027-01-20' }]}
@@ -312,12 +437,25 @@ describe('workspace-specific rules', () => {
 
   it('events keeps estimates and contracts apart and keeps locked commitments', () => {
     render(
-      <EventsWorkspaceScreen monitor={fileMonitor}
+      <EventsWorkspaceScreen
+        monitor={fileMonitor}
         status="success"
         milestones={[{ id: 'mile-1', label: 'Venue deposit', date: '2027-01-05', locked: true }]}
         vendorQuotes={[
-          { id: 'quote-estimate', vendor: 'Vendor A', amount: usd(100000), validUntil: '2027-01-01', isContract: false },
-          { id: 'quote-contract', vendor: 'Vendor B', amount: usd(120000), validUntil: null, isContract: true },
+          {
+            id: 'quote-estimate',
+            vendor: 'Vendor A',
+            amount: usd(100000),
+            validUntil: '2027-01-01',
+            isContract: false,
+          },
+          {
+            id: 'quote-contract',
+            vendor: 'Vendor B',
+            amount: usd(120000),
+            validUntil: null,
+            isContract: true,
+          },
         ]}
         budget={usd(500000)}
         dependencies={[{ id: 'dep-1', label: 'Venue before catering' }]}
@@ -337,7 +475,11 @@ describe('workspace-specific rules', () => {
         status="success"
         repositoryChosen={true}
         diffFiles={['packages/core/src/calc/calc.ts']}
-        proposal={{ text: 'Use the existing calculation', capturedAt: '2026-12-19T09:00:00.000Z', verdictRecordedAt: null }}
+        proposal={{
+          text: 'Use the existing calculation',
+          capturedAt: '2026-12-19T09:00:00.000Z',
+          verdictRecordedAt: null,
+        }}
         contradictions={[{ id: 'contra-1', label: 'Two evidence notes disagree' }]}
         verdict={null}
         outcomeChecked={false}
@@ -356,8 +498,24 @@ describe('Vaults', () => {
       <VaultsScreen
         status="success"
         vaults={[
-          { id: 'vault-1', name: 'Owner vault', reviewPassedAt: null, storedFields: [], grants: [], connectors: [], lastSuccessfulCheck: null },
-          { id: 'vault-2', name: 'Work vault', reviewPassedAt: '2026-12-01', storedFields: ['office'], grants: [], connectors: [], lastSuccessfulCheck: '2026-12-19T08:00:00.000Z' },
+          {
+            id: 'vault-1',
+            name: 'Owner vault',
+            reviewPassedAt: null,
+            storedFields: [],
+            grants: [],
+            connectors: [],
+            lastSuccessfulCheck: null,
+          },
+          {
+            id: 'vault-2',
+            name: 'Work vault',
+            reviewPassedAt: '2026-12-01',
+            storedFields: ['office'],
+            grants: [],
+            connectors: [],
+            lastSuccessfulCheck: '2026-12-19T08:00:00.000Z',
+          },
         ]}
         onRevokeGrant={async () => ({ invalidated: [], copiesLeft: [] })}
       />,
@@ -370,7 +528,10 @@ describe('Vaults', () => {
   });
 
   it('revoke asks once, reports invalidations and lists copies that already left the device', async () => {
-    const onRevokeGrant = vi.fn(async () => ({ invalidated: ['plan-1', 'alert-1'], copiesLeft: ['handoff-1'] }));
+    const onRevokeGrant = vi.fn(async () => ({
+      invalidated: ['plan-1', 'alert-1'],
+      copiesLeft: ['handoff-1'],
+    }));
     render(
       <VaultsScreen
         status="success"
@@ -397,9 +558,13 @@ describe('Vaults', () => {
     );
 
     expect(screen.getByText('No connectors. Your own files are the working path.')).toBeTruthy();
-    expect(screen.getByText('Vault review: not passed yet. Do not add real family, finance or health records.')).toBeTruthy();
+    expect(
+      screen.getByText('Vault review: not passed yet. Do not add real family, finance or health records.'),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
-    expect(screen.getByText('Revoke this grant? Plans and alerts that used it will be marked invalid.')).toBeTruthy();
+    expect(
+      screen.getByText('Revoke this grant? Plans and alerts that used it will be marked invalid.'),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     await screen.findByText('Revoked. 2 plans and alerts were marked invalid.');
     expect(screen.getByText('plan-1')).toBeTruthy();
@@ -439,5 +604,24 @@ describe('Vaults', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     expect(await screen.findByText('Could not revoke this grant. Nothing was changed.')).toBeTruthy();
+  });
+});
+
+describe('Workspace setup words', () => {
+  it('names every template in title case and shows the proposal on kit cards', () => {
+    render(<WorkspaceSetupScreen onCreate={() => undefined} />);
+    const options = Array.from(screen.getByRole('combobox').querySelectorAll('option')).map(
+      (o) => o.textContent,
+    );
+    expect(options).toContain('Personal');
+    expect(options).toContain('Custom');
+    expect(options.every((word) => word !== null && /^[A-Z]/.test(word))).toBe(true);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Workspace name' }), { target: { value: 'Home' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare proposal' }));
+    const schema = screen.getByRole('region', { name: 'Proposed schema' });
+    expect(schema.className).toContain('lo-card');
+    expect(schema.getAttribute('style')).toBeNull();
+    expect(screen.getByText('Due dates')).toBeTruthy();
+    expect(screen.getByText('Custom record freshness')).toBeTruthy();
   });
 });
