@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, request as playwrightRequest } from 'playwright';
 import { devCommands } from '../tools/dev-commands.mjs';
+import { caseJourney, navJourney } from './journeys.js';
 
 // M16 end-to-end journeys. Everything here runs against the real service
 // process and the real web bundle — no recorded mode anywhere. Journeys that
@@ -190,6 +191,11 @@ async function main(): Promise<void> {
   } else {
     const browser = await chromium.launch();
     const page = await browser.newPage();
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (error) => consoleErrors.push(error.message));
     await page.addInitScript((t: string) => {
       (globalThis as { __LIFEOS_SESSION_TOKEN__?: string }).__LIFEOS_SESSION_TOKEN__ = t;
     }, token);
@@ -205,6 +211,10 @@ async function main(): Promise<void> {
       'T12 no chat input exists anywhere in the shell',
       !/(send message|type a message|chat)/i.test(bodyText),
     );
+    await navJourney(page, check);
+    await page.goto(WEB_BASE);
+    await caseJourney(page, check);
+    check('T23 no console errors in any journey', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
     await browser.close();
   }
 

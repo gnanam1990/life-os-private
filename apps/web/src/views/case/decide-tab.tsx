@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { Decide, type DecideOption } from '../../features/first-case/decide.js';
+import { DraftStudio } from '../../features/drafts/draft-studio.js';
+import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
+import { routeHref } from '../../router.js';
+import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
+import { scenariosFor } from './judgement-tabs.js';
+
+const LABELS: Record<string, string> = { repair: 'Repair', replace: 'Replace', buy: 'Buy now', wait: 'Wait' };
+
+export function decideOptions(data: CasePayload): DecideOption[] {
+  const scenarios = CALCULATED_TEMPLATES.has(data.case.template) ? scenariosFor(data, engineInputFor(data)) : [];
+  const seen = new Set<string>();
+  const options: DecideOption[] = [];
+  for (const s of scenarios) {
+    if (seen.has(s.optionId) || s.optionId === 'wait') continue;
+    seen.add(s.optionId);
+    const invalid = s.state === 'incomplete' || s.state === 'stale';
+    options.push({ id: s.optionId, label: LABELS[s.optionId] ?? s.optionId, valid: !invalid, ...(invalid ? { invalidReason: `the figures for ${s.optionId} are ${s.state}` } : {}) });
+  }
+  options.push({ id: 'wait', label: 'Wait', valid: true });
+  return options;
+}
+
+function Decided({ transport, data }: CaseTabProps) {
+  const [drafting, setDrafting] = useState(false);
+  const decision = data.decision;
+  if (decision === null) return null;
+  return (
+    <section aria-label="Decision">
+      <h1>Decide</h1>
+      <p>
+        You chose <strong>{LABELS[decision.choice] ?? decision.choice}</strong> on {decision.decidedAt.slice(0, 10)}. Check in on {decision.checkInDate}.
+      </p>
+      {decision.reason.length > 0 ? <p>Reason: {decision.reason}</p> : null}
+      <p>Nothing was sent or bought.</p>
+      <p>
+        <a href={routeHref({ name: 'case', id: data.case.id, tab: 'outcome' })}>Record the outcome</a>
+      </p>
+      <button type="button" aria-expanded={drafting} onClick={() => setDrafting((d) => !d)}>
+        Create a draft quote request
+      </button>
+      {drafting ? <DraftStudio transport={transport} caseId={data.case.id} endpoints={{}} approverId="owner" initialSourceText={data.case.objective} /> : null}
+    </section>
+  );
+}
+
+export function DecideTab(props: CaseTabProps) {
+  const { transport, data, reload } = props;
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [drafting, setDrafting] = useState(false);
+  if (data.decision !== null) return <Decided {...props} />;
+
+  const save = async (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }): Promise<void> => {
+    setError(null);
+    const res = await apiPost(transport, `/v1/cases/${data.case.id}/decision`, { choice: choice.optionId, reason: choice.reason, checkInDate: choice.checkIn, isException: false });
+    if (!res.ok) {
+      setError(`The decision was not saved. ${describeFailure(res)}`);
+      setAttempt((a) => a + 1);
+      return;
+    }
+    if (choice.watch !== 'keep') {
+      const state = choice.watch === 'pause' ? 'paused' : 'stopped';
+      for (const w of data.watches.filter((x) => x.state === 'active')) {
+        const changed = await apiPatch(transport, withRevision(`/v1/watches/${w.id}`, w.revision), { state });
+        if (!changed.ok) setError(`The decision is saved, but the watch on ${w.subject.modelNumber} did not change. ${describeFailure(changed)}`);
+      }
+    }
+    reload();
+  };
+  return (
+    <div className="lo-case-tab">
+      {error !== null ? <p role="alert">{error}</p> : null}
+      <Decide key={attempt} options={decideOptions(data)} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
+      {drafting ? <DraftStudio transport={transport} caseId={data.case.id} endpoints={{}} approverId="owner" initialSourceText={data.case.objective} /> : null}
+    </div>
+  );
+}

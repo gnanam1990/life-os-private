@@ -32,6 +32,8 @@ const CompletionSchema = z.object({
 export interface DraftEndpointConfig {
   baseUrl: string;
   model: string;
+  /** Sent as reasoning_effort; 'none' lets local reasoning models (Ollama) answer promptly. */
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
 }
 
 export interface DraftingClientOptions {
@@ -126,7 +128,12 @@ export class DraftingClient implements DraftWriter {
       method: 'POST',
       url: endpoint,
       headers,
-      body: JSON.stringify({ model: selection.config.model, messages, temperature: 0 }),
+      body: JSON.stringify({
+        model: selection.config.model,
+        messages,
+        temperature: 0,
+        ...(selection.config.reasoningEffort !== undefined ? { reasoning_effort: selection.config.reasoningEffort } : {}),
+      }),
       timeoutMs: this.timeoutMs,
     });
     const latencyMs = Date.now() - started;

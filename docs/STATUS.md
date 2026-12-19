@@ -56,3 +56,20 @@ Known gaps (not fixed, recorded honestly):
 - The Python speech-worker tests were not re-run in this takeover, because pytest is not installed on this PC.
 - Owner steps unchanged: HUMAN-11 (phone), HUMAN-12 (draft route), HUMAN-13 (speech measurement), plus the M18 submission steps.
 - Local model kit (feat/local-model-kit): Ollama models lifeos-screen and lifeos-draft (gemma4:12b, num_ctx 8192) plus gemma4:e4b and qwen3-embedding:0.6b; ModelClient gains an opt-in reasoningEffort (OPENAI_REASONING_EFFORT=none) because Gemma 4 thinks by default; tools/local-model holds the M31-aware dataset exporter, 4-bit QLoRA trainer, GGUF merge and Ollama import, and held-out evaluation. Smoke run passed end to end; no owner adapter trained yet.
+
+## Screen wiring (Claude, 2026-12-19)
+
+PR #42 (app-core routes, single core, drafts) and the web wiring PR close the takeover gaps listed above:
+- Every nav screen loads real data from the service: Today (workspace names), Cases (open or archive a case), Plans, Watchlist, Decisions (records, Memory, Scorecard), Workspaces (list, setup, each workspace's template screen), Vaults (grants can be revoked), Approvals (top bar), Receipt, Ask about a document, Settings (keys and preferences: market, currency, Monid spend cap) and Recovery. None shows "Could not load" against the real service.
+- A case has its own address per step (`#/cases/{id}/{capture|compare|plan|opinions|decide|receipt|outcome}`). Capture stores budget, quote and commitments; an invoice file or phone camera photo goes to `/v1/imports`, which runs the OCR client or answers NOT_SET_UP. Compare runs the Monid lookup (NOT_SET_UP without a key), takes manual offers, excludes offers and starts capped price watches. Plan impact and the opinions are computed in the page from `@lifeos/core`. Decide saves the record and pauses or stops watches; Outcome closes the case; the case Receipt shows agent progress and the outside calls.
+- `POST /v1/drafts` is served on the service and desktop hosts, and both pass OPENAI_REASONING_EFFORT through for local models. The root `tsc` covers `.tsx`. The service builds one core. Drafts import through `@lifeos/model/drafts`.
+- The panic lock is mounted around every screen.
+- `pnpm verify` e2e now also clicks every nav screen and runs the whole first-case journey in the browser with no console errors (T13-T23).
+
+Still open, recorded honestly:
+- The mirror opinion always reports insufficient history: no band data is stored yet.
+- Workspace template screens mount in their empty state, because there is no template-specific record store yet. Cases in a workspace are listed above its screen.
+- Voice needs a speech worker (VITE_SPEECH_WORKER_URL), otherwise NOT_SET_UP; a typed question works and the refusal says what can be asked.
+- A generated layout needs a market (Settings, Preferences) and a model key or local model; without them Compare says why and shows the standard table.
+- Several feature components nest their own `<main>` inside the shell's; the restyle stage should flatten them.
+- `packages/app-core/src/core.ts` is about 1260 lines, over the 800-line soft limit.

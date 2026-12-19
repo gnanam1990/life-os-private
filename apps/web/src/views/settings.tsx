@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react';
 import type { Transport } from '../transport.js';
+import { PreferencesForm } from './preferences-form.js';
 
 function KeyField({
   transport,
@@ -57,6 +58,12 @@ export function Settings({ transport }: { transport: Transport }) {
       <h2>Connections</h2>
       <KeyField transport={transport} service="OPENAI_API_KEY" label="OpenAI-compatible model key" buttonLabel="Save model key" />
       <KeyField transport={transport} service="MONID_API_KEY" label="Monid key" buttonLabel="Save Monid key" />
+      <h2>Preferences</h2>
+      <PreferencesForm transport={transport} />
+      <h2>Recovery</h2>
+      <p>
+        <a href="#/recovery">Panic lock, backup and restore</a>
+      </p>
     </div>
   );
 }

@@ -35,4 +35,4 @@ export function createNativeMobilePorts(): Ports {
   };
 }
 
-export { Camera, Script };
+export { Camera, Filesystem, Script };

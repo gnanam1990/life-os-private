@@ -202,12 +202,13 @@ ports.ocrClient = ocr;
 // Drafts use the hosted endpoint by default; a self-hosted endpoint is used
 // only when the owner configured LOCAL_MODEL_BASE_URL (route `local`).
 const LOCAL_MODEL_BASE_URL = process.env['LOCAL_MODEL_BASE_URL'];
+const draftEffort = MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {};
 ports.draftWriter = new DraftingClient({
   httpClient: ports.httpClient,
   secretStore: ports.secretStore,
-  hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME },
+  hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME, ...draftEffort },
   ...(LOCAL_MODEL_BASE_URL !== undefined
-    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME } }
+    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...draftEffort } }
     : {}),
 });
 

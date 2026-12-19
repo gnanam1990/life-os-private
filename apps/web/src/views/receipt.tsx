@@ -3,7 +3,7 @@ import type { Transport } from '../transport.js';
 import { unwrapData } from './envelope.js';
 import { usePrivateDisplay } from '../private-display.js';
 
-interface ReceiptCall {
+export interface ReceiptCall {
   id: string;
   destination: string;
   provider: string;
@@ -21,12 +21,12 @@ interface ReceiptData {
   notSent: string[];
 }
 
-export function Receipt({ transport }: { transport: Transport }) {
+export function Receipt({ transport, caseId = null }: { transport: Transport; caseId?: string | null }) {
   const privateDisplay = usePrivateDisplay();
   const [data, setData] = useState<ReceiptData | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    transport.get('/v1/receipts').then((res) => {
+    transport.get(caseId === null ? '/v1/receipts' : `/v1/receipts?case=${encodeURIComponent(caseId)}`).then((res) => {
       if (!res.ok) {
         setFailed(true);
         return;
@@ -39,7 +39,7 @@ export function Receipt({ transport }: { transport: Transport }) {
       const calls = data as ReceiptCall[];
       setData({ calls, notSent: [...new Set(calls.flatMap((c) => c.notSent))] });
     });
-  }, [transport]);
+  }, [transport, caseId]);
 
   if (failed) return <p role="alert">Could not load the receipt.</p>;
   if (data === null) return <p>Loading</p>;

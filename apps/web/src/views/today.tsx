@@ -12,16 +12,24 @@ interface ServiceCase {
   updatedAt: string;
 }
 
+// What waiting means and what comes next, by the case's stored state.
+const NEXT_STEP: Record<ServiceCase['state'], { waitingConsequence: string; nextAction: string }> = {
+  open: { waitingConsequence: 'nothing is sent or bought while you wait', nextAction: 'compare and decide' },
+  waiting: { waitingConsequence: 'the decision is saved; nothing is sent or bought', nextAction: 'record the outcome on the check-in date' },
+  watching: { waitingConsequence: 'the price watch runs only within its caps', nextAction: 'decide when the watch reports' },
+  done: { waitingConsequence: 'nothing; the case is closed', nextAction: 'none' },
+};
+
 // Today is built from real cases only: open cases are decisions to make,
 // waiting and watching keep their state, done shows what closed.
-function todayFromCases(cases: readonly ServiceCase[]): TodayData {
+function todayFromCases(cases: readonly ServiceCase[], workspaceNames: ReadonlyMap<string, string> = new Map()): TodayData {
   const row = (c: ServiceCase): TodayRow => ({
-    workspace: c.workspaceId,
+    workspace: workspaceNames.get(c.workspaceId) ?? 'No workspace',
+    caseId: c.id,
     title: c.objective,
     deadline: null,
     lastCheck: c.updatedAt,
-    waitingConsequence: 'nothing is sent or bought while you wait',
-    nextAction: 'open the case',
+    ...NEXT_STEP[c.state],
   });
   return {
     decisions: cases.filter((c) => c.state === 'open').map(row),
@@ -33,6 +41,7 @@ function todayFromCases(cases: readonly ServiceCase[]): TodayData {
 
 export interface TodayRow {
   workspace: string;
+  caseId?: string;
   title: string;
   deadline: string | null;
   lastCheck: string | null;
@@ -57,7 +66,8 @@ function Row({ row }: { row: TodayRow }) {
   const privateDisplay = usePrivateDisplay();
   return (
     <li className={`lo-row lo-row-${row.state ?? 'normal'}`}>
-      <span>{row.workspace}</span> <strong>{row.title}</strong>
+      <span>{row.workspace}</span>{' '}
+      {row.caseId !== undefined ? <a href={`#/cases/${row.caseId}/capture`}><strong>{row.title}</strong></a> : <strong>{row.title}</strong>}
       {row.deadline !== null ? <span> — due {row.deadline}</span> : null}
       {row.state === 'stale' ? (
         <span>
@@ -86,7 +96,7 @@ export function Today({ transport }: { transport: Transport }) {
   const [data, setData] = useState<TodayData | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    transport.get('/v1/cases').then((res) => {
+    Promise.all([transport.get('/v1/cases'), transport.get('/v1/workspaces')]).then(([res, wsRes]) => {
       if (!res.ok) {
         setFailed(true);
         return;
@@ -96,7 +106,10 @@ export function Today({ transport }: { transport: Transport }) {
         setFailed(true);
         return;
       }
-      setData(todayFromCases(data.cases));
+      // Names come from the workspace list; a row never shows a raw id.
+      const workspaces = wsRes.ok ? unwrapData(wsRes.value) : null;
+      const names = new Map<string, string>(Array.isArray(workspaces) ? (workspaces as { id: string; name: string }[]).map((w) => [w.id, w.name]) : []);
+      setData(todayFromCases(data.cases, names));
     });
   }, [transport]);
 

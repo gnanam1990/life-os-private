@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Transport } from '../transport.js';
+import { go } from '../router.js';
 
 // Opening a case is a real write to the service. Everything on this screen is
 // owner-entered and labelled as such; nothing here calls a model.
@@ -28,14 +29,15 @@ export function OpenCase({ transport }: { transport: Transport }) {
         setPhase('error');
         return;
       }
-      const body = res.value as { success: boolean; data: { id: string } | null; error?: { message: string } };
+      const body = res.value as { success: boolean; data: { caseId: string } | null; error?: { message: string } };
       if (!body.success || body.data === null) {
         setError(body.error?.message ?? 'the service refused the write');
         setPhase('error');
         return;
       }
-      setOpened({ id: body.data.id, objective });
+      setOpened({ id: body.data.caseId, objective });
       setPhase('opened');
+      go({ name: 'case', id: body.data.caseId, tab: 'capture' });
     });
   };
 

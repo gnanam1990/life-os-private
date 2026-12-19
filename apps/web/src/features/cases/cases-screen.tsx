@@ -5,6 +5,8 @@ export type CaseState = 'open' | 'waiting' | 'done';
 export interface CaseListItem {
   id: string;
   workspaceId: string;
+  /** Shown in place of the id when the host knows the workspace's name. */
+  workspaceName?: string;
   role: string;
   state: CaseState;
   title: string;
@@ -165,7 +167,7 @@ export function CasesScreen({ loadCases, visibleWorkspaceIds, onOpenCase, onArch
             {filtered.map((item) => (
               <tr key={item.id}>
                 <td>{item.title}</td>
-                <td>{item.workspaceId}</td>
+                <td>{item.workspaceName ?? item.workspaceId}</td>
                 <td>{item.state}</td>
                 <td>{item.deadline ?? 'No deadline'}</td>
                 <td>{item.updatedAt}</td>
