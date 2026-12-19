@@ -153,6 +153,58 @@ describe('revisions and idempotent writes', () => {
     expect((await repo.findById(VAULT_A, CASE_ID))?.state).toBe('waiting');
     await open.value.db.close();
   });
+
+  it('every accepted edit advances the revision, so an edit from an old snapshot is rejected', async () => {
+    const factory = new MemoryDbFactory();
+    const key = crypto.getRandomValues(new Uint8Array(32));
+    const open = await openVault(factory, VAULT_A, key, MIGRATIONS);
+    if (!open.ok) return;
+    const repo = new Repository(open.value.db, CaseSchema, 'case', open.value.key);
+    const first = await repo.create(sampleCase(CASE_ID, VAULT_A), { requestId: 'req-c2' });
+    if (!first.ok) return;
+    // Even a caller that forgets to bump the revision cannot leave it unchanged.
+    const edit = await repo.update({ ...first.value, state: 'waiting' }, { requestId: 'req-u2', expectedRevision: 1 });
+    expect(edit.ok).toBe(true);
+    if (edit.ok) expect(edit.value.revision).toBe(2);
+    const replayOld = await repo.update({ ...first.value, state: 'done' }, { requestId: 'req-u3', expectedRevision: 1 });
+    expect(replayOld.ok).toBe(false);
+    await open.value.db.close();
+  });
+
+  it('a repeated successful delete replays its original success', async () => {
+    const factory = new MemoryDbFactory();
+    const key = crypto.getRandomValues(new Uint8Array(32));
+    const open = await openVault(factory, VAULT_A, key, MIGRATIONS);
+    if (!open.ok) return;
+    const repo = new Repository(open.value.db, CaseSchema, 'case', open.value.key);
+    await repo.create(sampleCase(CASE_ID, VAULT_A), { requestId: 'req-c3' });
+    const first = await repo.delete(CASE_ID, { requestId: 'req-d3', expectedRevision: 1 });
+    expect(first.ok).toBe(true);
+    const again = await repo.delete(CASE_ID, { requestId: 'req-d3', expectedRevision: 1 });
+    expect(again.ok).toBe(true);
+    await open.value.db.close();
+  });
+
+  it('a payload copied from another record of the same type fails authentication', async () => {
+    const factory = new MemoryDbFactory();
+    const key = crypto.getRandomValues(new Uint8Array(32));
+    const open = await openVault(factory, VAULT_A, key, MIGRATIONS);
+    if (!open.ok) return;
+    const repo = new Repository(open.value.db, CaseSchema, 'case', open.value.key);
+    const OTHER = `case_${'0'.repeat(24)}C2`;
+    await repo.create(sampleCase(CASE_ID, VAULT_A), { requestId: 'req-c4' });
+    await repo.create({ ...sampleCase(OTHER, VAULT_A), objective: 'substituted' }, { requestId: 'req-c5' });
+    // A local actor copies one row's ciphertext over the other's.
+    const rows = await open.value.db.query<{ id: string; payload: Uint8Array }>('SELECT id, payload FROM records_case ORDER BY id');
+    const a = rows.find((r) => r.id === CASE_ID);
+    const b = rows.find((r) => r.id === OTHER);
+    if (!a || !b) throw new Error('rows missing');
+    await open.value.db.execute('UPDATE records_case SET payload = ? WHERE id = ?', [b.payload, CASE_ID]);
+    // The substituted row no longer authenticates: it is absent, never wrong.
+    expect(await repo.findById(VAULT_A, CASE_ID)).toBeNull();
+    expect((await repo.findById(VAULT_A, OTHER))?.objective).toBe('substituted');
+    await open.value.db.close();
+  });
 });
 
 describe('migrations', () => {
