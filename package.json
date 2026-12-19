@@ -17,6 +17,7 @@
     "check:isomorphic": "node tools/check-isomorphic.mjs"
   },
   "devDependencies": {
+    "tsx": "4.20.6",
     "@types/node": "^22.10.0",
     "esbuild": "^0.24.0",
     "eslint": "^9.17.0",
