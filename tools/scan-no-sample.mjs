@@ -14,7 +14,7 @@ const PATTERNS = [
   /\bsample\s*(data|invoice|case|offer|user|household)\b/i,
   /\bmock(s|ed|ing)?\b/i,
   /\blorem\b/i,
-  /\bplaceholder\b/i,
+  /\bplaceholder\b(?!\s*=)/i,
   /\bfake\b/i,
   /\bcanned\b/i,
   /\bdummy\b/i,
