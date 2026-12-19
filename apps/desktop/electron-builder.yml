@@ -1,0 +1,22 @@
+appId: ai.lifeos.app
+productName: Life OS
+directories:
+  output: dist-installers
+files:
+  - src/**
+  - package.json
+asar: true
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
+mac:
+  target: dmg
+  category: public.app-category.utilities
+# Signing is a HUMAN step in M37; CI builds unsigned installers.
