@@ -110,16 +110,20 @@ function opinionsIn(value: unknown): ElementNode[] {
 
 function checkStances(elements: ElementNode[], expected: ColumnStances): string[] {
   const problems: string[] = [];
+  const columnOpinions = new Set<ElementNode>();
   for (const columns of elements.filter((el) => el.typeName === 'OpinionColumns')) {
     for (const column of ['mirror', 'advisor', 'challenger'] as const) {
-      const want = expected[column];
-      if (want === undefined) continue;
       for (const opinion of opinionsIn(columns.props[column])) {
-        if (opinion.props['stance'] !== want) {
+        columnOpinions.add(opinion);
+        const want = expected[column];
+        if (want !== undefined && opinion.props['stance'] !== want) {
           problems.push(`stance mismatch in ${column} opinion`);
         }
       }
     }
+  }
+  for (const opinion of elements.filter((el) => el.typeName === 'Opinion')) {
+    if (!columnOpinions.has(opinion)) problems.push('standalone opinion cannot be checked against a computed column stance');
   }
   return problems;
 }
