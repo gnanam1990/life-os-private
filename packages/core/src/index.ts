@@ -3,3 +3,5 @@ export const packageName = '@lifeos/core' as const;
 export * from './money/money.js';
 export * from './labels/labels.js';
 export * from './engine/engine.js';
+export * from './opinions/opinions.js';
+export * from './case-description/case-description.js';
