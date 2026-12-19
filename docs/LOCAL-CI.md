@@ -12,6 +12,8 @@ pnpm verify --no-e2e   # skip e2e (it starts a real service and web server)
 
 It works on Windows, macOS and Linux with Node 22.13+ and pnpm 12. The first e2e run needs the Playwright Chromium browser: `pnpm exec playwright install chromium`.
 
+e2e starts the service on port 8899 and the web shell on 5174. When another checkout already holds those ports (two worktrees at once), set `E2E_PORT` and `E2E_WEB_PORT` to free ones; otherwise the journeys would run against the other checkout's server. `E2E_VERBOSE=1` shows both servers' output.
+
 ## Steps
 
 | Step | Command | What it proves |
