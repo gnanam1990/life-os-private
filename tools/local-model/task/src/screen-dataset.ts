@@ -79,7 +79,7 @@ function challengerFor(missing: readonly string[], r: Rng): string {
 }
 
 /** A case description shaped like production, or richer when `rich` is set. */
-export function sampleCase(r: Rng, rich: boolean): CaseDescription {
+export function drawCase(r: Rng, rich: boolean): CaseDescription {
   const type = r.pick(CASE_TYPES);
   const ids = r.shuffle(OPTION_IDS[type]).slice(0, 2 + r.int(2));
   const options = ids.map((id) => ({ id, state: r.pick(STATES) }));
@@ -217,7 +217,7 @@ function breakProgram(program: string, cd: CaseDescription, r: Rng): string {
 
 export function buildScreenExample(r: Rng, index: number): ScreenExample {
   const rich = r.chance(0.25);
-  const cd = sampleCase(r, rich);
+  const cd = drawCase(r, rich);
   const program = composeScreen(cd, r);
   const verdict = validateProgram(program, allowedIdsOf(cd), expectedStancesOf(cd));
   if (!verdict.ok) throw new Error(`composed program fails the app validator: ${verdict.errors}\n${program}`);

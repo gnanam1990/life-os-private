@@ -42,7 +42,7 @@ export function fillTemplate(template: Template, r: Rng): Filled {
   const roles: { role: string; value: string }[] = [];
   const text = template.text.replace(/\{(\w+)\}/g, (_m, key: string) => {
     const filler = FILLERS[key];
-    if (filler === undefined) throw new Error(`unknown placeholder {${key}} in ${template.id}`);
+    if (filler === undefined) throw new Error(`unknown template field {${key}} in ${template.id}`);
     const value = filler(r);
     const role = ROLE_OF[key];
     if (role !== undefined) roles.push({ role, value });
