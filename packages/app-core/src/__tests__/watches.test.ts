@@ -62,7 +62,7 @@ function brokerReturning(priceMinor: number) {
   return { run: async () => result };
 }
 
-function req(method: string, path: string, body: unknown): CoreRequest {
+function req(method: string, path: string, body: unknown, expectedRevision?: number): CoreRequest {
   return {
     method,
     path,
@@ -71,6 +71,7 @@ function req(method: string, path: string, body: unknown): CoreRequest {
       actorId: 'actor1',
       vaultId: VAULT,
       requestId: `req-${Math.random().toString(36).slice(2)}`,
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
     },
   };
 }
@@ -111,12 +112,12 @@ describe('watch routes', () => {
     const created = await core.handle(req('POST', '/v1/watches', CREATE_BODY));
     const id = (created.data as { id: string }).id;
     const patched = await core.handle(
-      req('PATCH', `/v1/watches/${id}`, { target: { amountMinor: 55000, currency: 'USD' }, expectedRevision: 1 }),
+      req('PATCH', `/v1/watches/${id}`, { target: { amountMinor: 55000, currency: 'USD' } }, 1),
     );
     expect(patched.success).toBe(true);
     expect((patched.data as { target: { amountMinor: number } }).target.amountMinor).toBe(55000);
     const stale = await core.handle(
-      req('PATCH', `/v1/watches/${id}`, { target: { amountMinor: 50000, currency: 'USD' }, expectedRevision: 1 }),
+      req('PATCH', `/v1/watches/${id}`, { target: { amountMinor: 50000, currency: 'USD' } }, 1),
     );
     expect(stale.success).toBe(false);
     expect((stale.error as { code: string }).code).toBe('CONFLICT_STALE_REVISION');
@@ -156,7 +157,7 @@ describe('watch routes', () => {
     const shared = await newShared();
     const core = createLifeOs(makePorts(shared));
     const missing = await core.handle(
-      req('PATCH', `/v1/watches/watch_${'9'.repeat(26)}`, { expectedRevision: 1 }),
+      req('PATCH', `/v1/watches/watch_${'9'.repeat(26)}`, { state: 'paused' }, 1),
     );
     expect(missing.success).toBe(false);
     expect((missing.error as { code: string }).code).toBe('NOT_FOUND');

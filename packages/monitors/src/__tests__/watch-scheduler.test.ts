@@ -61,6 +61,7 @@ function depsFor(priceMinor: number | null, status: LookupResult['status'] = 'ok
     spentUsd: 0,
     idempotencyKey: `idem_${'0'.repeat(20)}`,
     runId: `run_${'0'.repeat(20)}`,
+    history: [],
     receiptCostUsd: () => 0.0021,
   };
 }

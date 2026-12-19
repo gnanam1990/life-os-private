@@ -156,7 +156,7 @@ export function createLifeOs(ports: Ports): LifeOs {
       nowIso,
       newId,
       ...(ports.lookupBroker !== undefined ? { lookupBroker: ports.lookupBroker } : {}),
-      receiptCostUsd: () => 0,
+      receipts: repos.receipts,
     };
   }
 

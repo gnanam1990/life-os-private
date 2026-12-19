@@ -24,6 +24,9 @@ export interface CheckDeps {
   spentUsd: number;
   idempotencyKey: string;
   runId: string;
+  // Every earlier observation of this watch, oldest first. The crossing event
+  // version counts improvements across the whole history, not just this run.
+  history: readonly Observation[];
   // Billed cost lives on the outbound-call receipt, not on the lookup result.
   receiptCostUsd: (receiptId: string) => number;
 }
@@ -94,7 +97,7 @@ export async function runCheck(watch: Watch, now: Date, deps: CheckDeps): Promis
   };
   let alertFingerprint: string | null = watch.alertFingerprint;
   if (observation !== null && isTargetMet(observation.price, watch.target)) {
-    const version = crossingEventVersion([observation], watch.target);
+    const version = crossingEventVersion([...deps.history, observation], watch.target);
     const subjectKey = `${watch.subject.modelNumber}:${watch.subject.market}`;
     alertFingerprint = fingerprintFor(watch.vaultId, subjectKey, version, CROSSING_RULE);
     next = { ...next, alertFingerprint };

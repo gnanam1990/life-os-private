@@ -4,6 +4,7 @@ import {
   WatchSchema,
   type ApiEnvelope,
   type Observation,
+  type OutboundCall,
   type Watch,
 } from '@lifeos/contracts';
 import { z } from 'zod';
@@ -18,7 +19,7 @@ export interface WatchRouteDeps {
   nowIso: () => string;
   newId: (prefix: string) => string;
   lookupBroker?: import('@lifeos/contracts').LookupBroker;
-  receiptCostUsd: (receiptId: string) => number;
+  receipts: Repository<OutboundCall>;
 }
 
 export const CreateWatchBodySchema = z.strictObject({
@@ -37,10 +38,10 @@ export const CreateWatchBodySchema = z.strictObject({
   }),
 });
 
+// The revision travels in the request context (x-expected-revision), not the body.
 export const PatchWatchBodySchema = z.strictObject({
   target: MoneySchema.optional(),
   state: z.enum(['active', 'paused', 'stopped']).optional(),
-  expectedRevision: z.number().int().min(1),
 });
 
 function ok(data: unknown): ApiEnvelope {
@@ -88,9 +89,12 @@ export async function patchWatch(req: CoreRequest, id: string, deps: WatchRouteD
     ...(parsed.data.state !== undefined ? { state: parsed.data.state } : {}),
     updatedAt: now,
   };
+  if (req.context.expectedRevision === undefined) {
+    return fail('VALIDATION_FAILED', 'x-expected-revision is required');
+  }
   const stored = await deps.watches.update(next, {
     requestId: req.context.requestId,
-    expectedRevision: parsed.data.expectedRevision,
+    expectedRevision: req.context.expectedRevision,
   });
   if (!stored.ok) return fail('CONFLICT_STALE_REVISION', stored.error ?? 'stale revision');
   return ok(stored.value);
@@ -100,13 +104,38 @@ export async function checkWatch(req: CoreRequest, id: string, deps: WatchRouteD
   if (deps.lookupBroker === undefined) return fail('NOT_SET_UP', 'lookup broker not configured');
   const existing = await deps.watches.findById(req.context.vaultId, id);
   if (!existing) return fail('NOT_FOUND', 'watch not found');
+  // Caps are enforced against what the receipts actually record, never reset.
+  const receipts = await deps.receipts.findAll(req.context.vaultId);
+  const costByReceiptId = new Map<string, number>();
+  let spentUsd = 0;
+  let callsToday = 0;
+  const today = deps.nowIso().slice(0, 10);
+  for (const receipt of receipts) {
+    if (receipt.caseId !== existing.caseId) continue;
+    const billed = receipt.billedCostUsd ?? 0;
+    costByReceiptId.set(receipt.id, billed);
+    spentUsd += billed;
+    if (receipt.at.slice(0, 10) === today) callsToday += 1;
+  }
+  const history = (await deps.observations.findAll(req.context.vaultId))
+    .filter((o) => o.watchId === id)
+    .sort((a, b) => a.observedAt.localeCompare(b.observedAt))
+    .map((o) => ({
+      watchId: o.watchId,
+      price: o.price,
+      at: o.observedAt,
+      sourceEndpoint: o.sourceEndpoint,
+      costUsd: o.costUsd,
+      runId: o.runId,
+    }));
   const outcome = await runCheck(existing, new Date(deps.nowIso()), {
     broker: deps.lookupBroker,
-    callsToday: 0,
-    spentUsd: 0,
+    callsToday,
+    spentUsd,
     idempotencyKey: req.context.requestId,
     runId: deps.newId('run'),
-    receiptCostUsd: deps.receiptCostUsd,
+    history,
+    receiptCostUsd: (receiptId) => costByReceiptId.get(receiptId) ?? 0,
   });
   const stored = await deps.watches.update(outcome.watch, {
     requestId: `${req.context.requestId}:watch`,
