@@ -94,6 +94,7 @@ export function createServiceApp(options: ServiceOptions): Hono {
       method: c.req.method,
       path: c.req.path,
       body,
+      query: c.req.query(),
       context: {
         actorId,
         vaultId,
