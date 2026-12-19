@@ -278,6 +278,7 @@ function ApprovalCard({
   const [hashChecked, setHashChecked] = useState(false);
   const [editing, setEditing] = useState(false);
   const [rejecting, setRejecting] = useState(false);
+  const [rejected, setRejected] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -341,6 +342,8 @@ function ApprovalCard({
       return;
     }
     setNotice(`Approved. This approval can be used once and expires at ${action.expiresAt}.`);
+    // Reload so the card shows the new state and the used approval cannot be pressed again.
+    onChanged();
   }
 
   async function reject(reason: string) {
@@ -352,6 +355,8 @@ function ApprovalCard({
     }
     setNotice('Rejected. Nothing was sent.');
     setRejecting(false);
+    // Keep the card (and this notice) on screen, but nothing on it can be pressed again.
+    setRejected(true);
   }
 
   async function prepareEdited(details: ExactActionDetails) {
@@ -391,7 +396,7 @@ function ApprovalCard({
   }
 
   const used = USED_ACTION_STATES.includes(action.state);
-  const editable = action.state === 'awaiting_approval';
+  const editable = action.state === 'awaiting_approval' && !rejected;
 
   return (
     <article
@@ -405,7 +410,7 @@ function ApprovalCard({
       {changed ? <ChangedPreview preview={preview} /> : <DetailRows details={preview.current} />}
       {notice !== null ? <p role="status">{notice}</p> : null}
       {error !== null ? <p role="alert">{error}</p> : null}
-      {!changed && action.state === 'awaiting_approval' ? (
+      {!changed && editable ? (
         <div className="mt-4 flex gap-2">
           <button
             type="button"

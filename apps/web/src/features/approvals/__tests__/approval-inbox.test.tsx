@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Action } from '@lifeos/contracts';
 import { prepare } from '@lifeos/core';
@@ -213,6 +213,34 @@ describe('approval inbox actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm rejection' }));
     expect(await screen.findByText('Rejected. Nothing was sent.')).toBeTruthy();
     expect(posts[0]?.body).toEqual({ reason: 'The price is wrong' });
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('after approving, the inbox reloads and the approval cannot be pressed again', async () => {
+    const details = exactDetails();
+    const action = await actionFor(details, 'awaiting_approval');
+    const posts: { path: string; body: unknown }[] = [];
+    let current: Action[] = [action];
+    const base = transportWithActions([action], posts);
+    const transport: Transport = {
+      ...base,
+      async get(path: string) {
+        if (path === '/v1/actions') return { ok: true, value: envelope({ actions: current, inbox: [] }) };
+        return base.get(path);
+      },
+      async post(path: string, body: unknown) {
+        const res = await base.post(path, body);
+        if (path.endsWith('/approve')) current = [{ ...action, state: 'authorized', revision: 2 }];
+        return res;
+      },
+    };
+    render(<ApprovalInbox transport={transport} approverId={ACTOR} previews={[{ actionId: action.id, approved: details, current: details }]} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await screen.findByText(`Approved. This approval can be used once and expires at ${action.expiresAt}.`);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull());
+    expect(posts.filter((p) => p.path.endsWith('/approve'))).toHaveLength(1);
   });
 });
 
