@@ -20,7 +20,11 @@ function scenarioRows(input: EngineInput, whatIfPriceMinor: number | null, keepU
   if (!keepUpgrade) {
     const variant = rows.find((r) => r.optionId === 'replace' && r.removedComponentIds.length > 0);
     if (variant !== undefined) {
-      return rows.map((r) => (r.optionId === 'replace' && r.removedComponentIds.length === 0 ? { ...variant, removedComponentIds: [] } : r));
+      // The replace bar becomes the refund-adjusted scenario; the duplicate
+      // removal row is dropped so the two never show the same balance.
+      return rows
+        .filter((r) => !(r.optionId === 'replace' && r.removedComponentIds.length > 0))
+        .map((r) => (r.optionId === 'replace' ? { ...variant, removedComponentIds: [] } : r));
     }
   }
   return rows;

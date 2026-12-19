@@ -8,9 +8,10 @@ export interface DecideOption {
 }
 
 // Fixed screen: never generated, contains no Renderer.
-export function Decide({ options, onSave }: { options: readonly DecideOption[]; onSave: (choice: { optionId: string; reason: string; checkIn: string }) => void }) {
+export function Decide({ options, onSave }: { options: readonly DecideOption[]; onSave: (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }) => void }) {
   const [choice, setChoice] = useState<string | null>(null);
   const [checkIn, setCheckIn] = useState('');
+  const [reason, setReason] = useState('');
   const [error, setError] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   const [watch, setWatch] = useState<'pause' | 'keep' | 'stop'>('keep');
@@ -21,7 +22,7 @@ export function Decide({ options, onSave }: { options: readonly DecideOption[]; 
     if (checkIn === '') errs.push('Pick a check-in date.');
     setError(errs);
     if (errs.length > 0) return;
-    onSave({ optionId: choice!, reason: '', checkIn });
+    onSave({ optionId: choice!, reason, checkIn, watch });
     setSaved(true);
   }
 
@@ -53,7 +54,7 @@ export function Decide({ options, onSave }: { options: readonly DecideOption[]; 
         ))}
       </fieldset>
       <label>
-        Reason <textarea aria-label="Reason" />
+        Reason <textarea aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
       <label>
         Check-in date <input type="date" aria-label="Check-in date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
