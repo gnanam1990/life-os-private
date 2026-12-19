@@ -6,10 +6,12 @@ import { Receipt } from './views/receipt.js';
 import { StandardView } from './views/standard.js';
 import { Settings } from './views/settings.js';
 import { SimpleList } from './views/simple-list.js';
+import { OpenCase } from './views/open-case.js';
 
 export type View =
   | 'today'
   | 'cases'
+  | 'open-case'
   | 'plans'
   | 'watchlist'
   | 'decisions'
@@ -61,10 +63,12 @@ export function App({
           </button>
           <button type="button" onClick={() => setView('receipt')}>Receipt</button>
           <button type="button" onClick={() => setView('settings')}>Settings</button>
+          <button type="button" onClick={() => setView('open-case')}>Open a case</button>
         </header>
         <main>
           {view === 'today' ? <Today transport={transport} /> : null}
           {view === 'cases' ? <SimpleList transport={transport} path="/v1/cases" title="Cases" /> : null}
+          {view === 'open-case' ? <OpenCase transport={transport} /> : null}
           {view === 'plans' ? <SimpleList transport={transport} path="/v1/plans" title="Plans" /> : null}
           {view === 'watchlist' ? <SimpleList transport={transport} path="/v1/watches" title="Watchlist" /> : null}
           {view === 'decisions' ? <SimpleList transport={transport} path="/v1/decisions" title="Decisions" /> : null}

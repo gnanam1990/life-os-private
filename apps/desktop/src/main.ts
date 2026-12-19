@@ -1,11 +1,16 @@
+// Telemetry opt-out is set in-process so no launcher can forget it.
+process.env['DO_NOT_TRACK'] = '1';
+
 // Electron main process: single instance, tray-resident, key store backed
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.
 
 import { app, BrowserWindow, ipcMain, Notification, Tray, Menu } from 'electron';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { composeDesktop } from './compose.js';
 import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
-import { KeyProvider, PosixAutostart, secretStoreFor } from '@lifeos/platform-desktop/node';
+import { PosixAutostart, secretStoreFor } from '@lifeos/platform-desktop/node';
 
 const AUTOSTART_LABEL = 'ai.lifeos.app';
 
@@ -56,7 +61,6 @@ function main(): void {
     // passphrase at first run instead of storing a key in plain text.
     process.stderr.write('lifeos: no operating-system secret service found; passphrase mode required\n');
   }
-  const keyProvider = store === null ? null : new KeyProvider(store);
 
   let window: BrowserWindow | null = null;
   const openToday = (): void => {
@@ -71,13 +75,40 @@ function main(): void {
     window.focus();
   };
 
-  ipcMain.handle('lifeos:invoke', (_event, method: string, params: unknown) => {
-    // The app-core host is composed in M16; the bridge is wired here so the
-    // page can already reach the main process without Node integration.
-    void method;
-    void params;
-    void keyProvider;
-    return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+  let composed: ReturnType<typeof composeDesktop> | null = null;
+  ipcMain.handle('lifeos:invoke', async (_event, method: unknown, params: unknown) => {
+    // The page reaches the composed app-core over this bridge; no network
+    // port is opened and the page never sees a credential. Renderer input is
+    // untrusted: validate before anything is dereferenced.
+    try {
+      if (typeof method !== 'string') return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      const space = method.indexOf(' ');
+      if (space <= 0) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      const httpMethod = method.slice(0, space);
+      const path = method.slice(space + 1);
+      if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(httpMethod) || !path.startsWith('/v1/')) {
+        return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      }
+      const vaultParam =
+        params !== null && typeof params === 'object' && typeof (params as { vaultId?: unknown }).vaultId === 'string'
+          ? (params as { vaultId: string }).vaultId
+          : undefined;
+      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
+      const envelope = await composed.handle({
+        method: httpMethod,
+        path,
+        body: params,
+        query: {},
+        context: {
+          actorId: 'owner',
+          vaultId: vaultParam !== undefined && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultParam) ? vaultParam : '',
+          requestId: randomUUID(),
+        },
+      });
+      return { ok: true, value: envelope };
+    } catch {
+      return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+    }
   });
 
   // Closing every window keeps the tray process alive: background checks

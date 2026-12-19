@@ -7,3 +7,4 @@ allowBuilds:
   esbuild: true
   '@openuidev/lang-core': true
   electron: true
+  playwright: true

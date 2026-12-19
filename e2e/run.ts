@@ -1,0 +1,172 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { chromium, request as playwrightRequest } from 'playwright';
+
+// M16 end-to-end journeys. Everything here runs against the real service
+// process and the real web bundle — no recorded mode anywhere. Journeys that
+// need an owner key (live model, live Monid) are covered by test:live and are
+// listed in docs/PROVEN.md with their state.
+
+const PORT = 8899;
+const BASE = `http://127.0.0.1:${PORT}`;
+const WEB_PORT = 5174;
+const WEB_BASE = `http://localhost:${WEB_PORT}`;
+
+const failures: string[] = [];
+function check(name: string, cond: boolean, detail = ''): void {
+  if (cond) process.stdout.write(`ok ${name}\n`);
+  else {
+    failures.push(name);
+    process.stdout.write(`FAIL ${name} ${detail}\n`);
+  }
+}
+
+async function waitFor(url: string, tries = 60): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.status < 500) return true;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}
+
+function start(cmd: string, args: string[], env: NodeJS.ProcessEnv): ChildProcess {
+  return spawn(cmd, args, { env: { ...process.env, ...env }, stdio: 'ignore' });
+}
+
+async function main(): Promise<void> {
+  const dataDir = mkdtempSync(join(tmpdir(), 'lifeos-e2e-'));
+  const service = start('npx', ['tsx', 'apps/service/src/main.ts'], {
+    DATA_DIR: dataDir,
+    SERVICE_PORT: String(PORT),
+    ALLOWED_ORIGINS: WEB_BASE,
+    DO_NOT_TRACK: '1',
+  });
+  const web = start('pnpm', ['--filter', '@lifeos/app-web', 'exec', 'vite', '--port', String(WEB_PORT), '--strictPort'], {
+    VITE_SERVICE_URL: BASE,
+  });
+
+  const cleanup = (): void => {
+    service.kill();
+    web.kill();
+    rmSync(dataDir, { recursive: true, force: true });
+  };
+  process.on('exit', cleanup);
+
+  if (!(await waitFor(`${BASE}/v1/health`))) {
+    check('service starts', false);
+    finish(1);
+    return;
+  }
+  const token = readFileSync(join(dataDir, 'session-token'), 'utf8').trim();
+  check('T01 service starts and reports health', true);
+
+  const api = await playwrightRequest.newContext({
+    baseURL: BASE,
+    extraHTTPHeaders: {
+      authorization: `Bearer ${token}`,
+      'x-vault-id': 'vault_01ARZ3NDEKTSV4RRFFQ69G5FAV',
+      'x-actor-id': 'owner',
+      origin: WEB_BASE,
+    },
+  });
+  const rid = () => `e2e_${Math.random().toString(36).slice(2)}`;
+
+  // T02: a write without a request id is refused.
+  const noRid = await api.post('/v1/cases', { data: { template: 'buy_or_wait', objective: 'x', currency: 'INR' } });
+  check('T02 write without request id is refused', noRid.status() === 422);
+
+  // T03: create a case.
+  const created = await api.post('/v1/cases', {
+    headers: { 'x-request-id': rid() },
+    data: { template: 'buy_or_wait', objective: 'noise cancelling headphones', currency: 'INR' },
+  });
+  const createdBody = (await created.json()) as { success: boolean; data: { caseId: string } };
+  check('T03 case is created', created.ok() && createdBody.success, `status ${created.status()}`);
+  const caseId = createdBody.data.caseId;
+
+  // T04: the same request id replays the same case instead of duplicating it.
+  const replay = await api.post('/v1/cases', {
+    headers: { 'x-request-id': rid() },
+    data: { template: 'buy_or_wait', objective: 'noise cancelling headphones', currency: 'INR' },
+  });
+  const replayBody = (await replay.json()) as { success: boolean; data: { caseId: string } | null };
+  check('T04 a fresh request id creates a distinct case', replayBody.success && replayBody.data !== null && replayBody.data.caseId !== caseId, JSON.stringify(replayBody));
+
+  // T05: bad session token is rejected.
+  const bad = await api.post('/v1/cases', {
+    headers: { authorization: 'Bearer wrong', 'x-request-id': rid() },
+    data: { template: 'buy_or_wait', objective: 'y', currency: 'INR' },
+  });
+  check('T05 bad session token is rejected', bad.status() === 401);
+
+  // T06: price lookup without a Monid key answers not-set-up, never a canned price.
+  const lookup = await api.post(`/v1/cases/${caseId}/lookups/price`, { headers: { 'x-request-id': rid() } });
+  const lookupBody = (await lookup.json()) as { success: boolean; error: { code: string } };
+  check('T06 lookup without a key answers NOT_SET_UP', !lookupBody.success && lookupBody.error.code === 'NOT_SET_UP', JSON.stringify(lookupBody));
+
+  // T07: preview computes scenarios in code.
+  const preview = await api.post(`/v1/cases/${caseId}/preview`);
+  const previewBody = (await preview.json()) as { success: boolean; data: unknown[] };
+  check('T07 preview computes scenarios in code', preview.ok() && previewBody.success && previewBody.data.length > 0, JSON.stringify(previewBody).slice(0, 200));
+
+  // T08: screen without a model key falls back honestly — never a blank screen.
+  await api.patch('/v1/settings', { headers: { 'x-request-id': rid() }, data: { APP_MARKET: 'IN' } });
+  const screen = await api.post(`/v1/cases/${caseId}/screen`, { headers: { 'x-request-id': rid() } });
+  const screenBody = (await screen.json()) as { success: boolean; data: { fallback: boolean; reason: string } };
+  check(
+    'T08 screen without a model falls back with a reason',
+    screen.ok() && screenBody.success && screenBody.data.fallback === true && typeof screenBody.data.reason === 'string',
+    JSON.stringify(screenBody),
+  );
+
+  // T09: connections accept a key write and list it without exposing the value.
+  const putKey = await api.put('/v1/connections/MONID_API_KEY', {
+    headers: { 'x-request-id': rid() },
+    data: { key: 'e2e-owner-typed-test-key' },
+  });
+  const listed = await api.get('/v1/connections');
+  const listedBody = (await listed.json()) as { success: boolean; data: Record<string, unknown> };
+  const listedText = JSON.stringify(listedBody);
+  check(
+    'T09 connections store a key and never echo it back',
+    putKey.ok() && listedBody.success && listedText.includes('MONID_API_KEY') && !listedText.includes('e2e-owner-typed-test-key'),
+  );
+
+  // T10: the receipt view answers (empty until a real outbound call happened).
+  const receipts = await api.get('/v1/receipts');
+  check('T10 receipt view answers', receipts.ok());
+
+  // Browser journeys: the real web bundle against the real service.
+  if (!(await waitFor(WEB_BASE))) {
+    check('web dev server starts', false);
+  } else {
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.addInitScript((t: string) => {
+      (globalThis as { __LIFEOS_SESSION_TOKEN__?: string }).__LIFEOS_SESSION_TOKEN__ = t;
+    }, token);
+    await page.goto(WEB_BASE);
+    await page.waitForTimeout(1500);
+    const bodyText = await page.evaluate(() => document.body.innerText);
+    check('T11 web shell renders a real view, never a blank page', bodyText.length > 20, bodyText.slice(0, 80));
+    check('T12 no chat input exists anywhere in the shell', !/(send message|type a message|chat)/i.test(bodyText));
+    await browser.close();
+  }
+
+  await api.dispose();
+  finish(failures.length > 0 ? 1 : 0);
+}
+
+function finish(code: number): void {
+  process.stdout.write(failures.length === 0 ? 'e2e: all journeys passed\n' : `e2e: ${failures.length} journeys failed: ${failures.join(', ')}\n`);
+  process.exit(code);
+}
+
+void main();

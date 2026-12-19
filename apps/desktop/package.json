@@ -5,18 +5,26 @@
   "type": "module",
   "main": "dist/main.cjs",
   "types": "src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "prepack": "node scripts/prepare-renderer.mjs",
-    "pack": "electron-builder"
+    "pack": "electron-builder",
+    "start": "node scripts/prepare-renderer.mjs && electron dist/main.cjs"
   },
   "dependencies": {
     "@lifeos/app-core": "workspace:*",
     "@lifeos/contracts": "workspace:*",
+    "@lifeos/model": "workspace:*",
+    "@lifeos/monid": "workspace:*",
+    "@lifeos/ocr-client": "workspace:*",
     "@lifeos/platform-desktop": "workspace:*",
-    "@lifeos/store": "workspace:*"
+    "@lifeos/store": "workspace:*",
+    "better-sqlite3": "13.2.0"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
     "electron": "^39.2.0",
     "electron-builder": "^26.0.12"
   }

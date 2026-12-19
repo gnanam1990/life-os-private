@@ -120,9 +120,11 @@ describe('IpcTransport', () => {
         return { ok: true as const, value: { success: true, data: { cases: [] } } };
       },
     };
-    const transport = new IpcTransport(bridge);
+    const transport = new IpcTransport(bridge, 'vault_test');
     const result = await transport.request('GET', '/v1/cases');
-    expect(calls).toEqual([{ method: 'GET /v1/cases', params: undefined }]);
+    // The vault token travels with every call so the main process can scope
+    // the request without the page holding anything secret.
+    expect(calls).toEqual([{ method: 'GET /v1/cases', params: { vaultId: 'vault_test' } }]);
     expect(result.ok).toBe(true);
   });
 

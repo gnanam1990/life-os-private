@@ -13,7 +13,30 @@ const baseUrl = (import.meta.env['VITE_SERVICE_URL'] as string | undefined) ?? '
 const bridge = (globalThis as { lifeosBridge?: IpcBridge }).lifeosBridge;
 const injected = (globalThis as { __LIFEOS_SESSION_TOKEN__?: string }).__LIFEOS_SESSION_TOKEN__;
 const sessionToken = injected ?? (import.meta.env.DEV ? (import.meta.env['VITE_SESSION_TOKEN'] as string | undefined) : undefined);
-const transport: Transport = bridge !== undefined ? new IpcTransport(bridge) : new HttpTransport(baseUrl, sessionToken);
+
+// The owner has exactly one local vault on a device. Its id is generated once
+// and kept in localStorage; the vault itself is created by the service on
+// first write. The id is a random token, not a credential.
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function newUlid(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  let bits = '';
+  for (const b of bytes) bits += b.toString(2).padStart(8, '0');
+  let out = '';
+  for (let i = 0; i < 26; i++) out += CROCKFORD[Number.parseInt(bits.slice(i * 5, i * 5 + 5), 2)];
+  return out;
+}
+function ownerVaultId(): string {
+  const stored = localStorage.getItem('lifeos.vaultId');
+  if (stored !== null && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(stored)) return stored;
+  const fresh = `vault_${newUlid()}`;
+  localStorage.setItem('lifeos.vaultId', fresh);
+  return fresh;
+}
+const vaultId = ownerVaultId();
+
+const transport: Transport =
+  bridge !== undefined ? new IpcTransport(bridge, vaultId) : new HttpTransport(baseUrl, sessionToken, vaultId);
 const rootEl = document.getElementById('root');
 if (rootEl !== null) {
   createRoot(rootEl).render(<App transport={transport} />);
