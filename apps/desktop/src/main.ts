@@ -5,7 +5,7 @@ process.env['DO_NOT_TRACK'] = '1';
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.
 
-import { app, BrowserWindow, ipcMain, nativeTheme, Notification, Tray, Menu, safeStorage, shell, type WebContents } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, safeStorage, shell, type WebContents } from 'electron';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { composeDesktop } from './compose.js';
@@ -101,7 +101,7 @@ function main(): void {
       return window;
     }
     const created = new BrowserWindow(
-      windowOptions(join(__dirname, 'preload.cjs'), { platform: process.platform, dark: nativeTheme.shouldUseDarkColors }),
+      windowOptions(join(__dirname, 'preload.cjs'), { platform: process.platform }),
     );
     window = created;
     if (IS_MAC) {

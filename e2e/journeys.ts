@@ -222,7 +222,9 @@ async function sendFromNewChat(page: Page, text: string): Promise<void> {
   await page.goto(new URL('#/new', page.url()).toString());
   await settle(page);
   // A fresh vault has no workspace: the owner creates one from the prompt, as on first run.
-  const createWorkspace = page.getByRole('link', { name: 'Create a workspace' }).or(page.getByRole('button', { name: 'Create a workspace' }));
+  const createWorkspace = page
+    .getByRole('link', { name: 'Create a workspace' })
+    .or(page.getByRole('button', { name: 'Create a workspace' }));
   if (await createWorkspace.first().isVisible()) {
     await createWorkspace.first().click();
     await settle(page);

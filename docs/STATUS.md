@@ -92,3 +92,9 @@ Still open, recorded honestly:
 - OCR worker setup on this PC (owner step, above). The mirror opinion still has no band history. Workspace template screens still mount empty.
 - Voice needs the speech worker (HUMAN-13). Phone run on a device (HUMAN-11). The M18 submission steps.
 - The draft studio inside a thread card keeps its older light styling, with low-contrast text on the dark theme. That is left for the UI polish lane.
+
+## Desktop reconcile (Claude, 2026-12-19)
+
+- One change lands PR #52 (macos-desktop-polish: IPC body fix, resent-request ids, Keychain via `security -i`, untracked renderer build, scan exclusion, macOS window, menu, Dock, tray and sidebar material) and PR #49 (entitlements, navigation lock-down, second-instance focus, mac packaging). No app icon files were taken from either; the brand icon belongs to the UI lane.
+- Windows desktop now composes: keys go to a `safeStorage`-encrypted file (D-win-keystore). The dev build and the installed NSIS build both pass the smoke in PROVEN.
+- Conversation: a case opened from a message binds the header, board and composer without a reload on every transport; "Open a case: ..." always opens one; cards opened from the chip fill in from the owner's words (D-explicit-open-case). New e2e journeys T32 to T34.
