@@ -23,11 +23,12 @@ const READING = {
 describe('OcrClient', () => {
   let server: ReturnType<typeof createServer>;
   let baseUrl = '';
-  let mode: 'ok' | 'bad' | 'hang' = 'ok';
+  let mode: 'ok' | 'bad' = 'ok';
+  let lastAuth: string | null = null;
 
   beforeAll(async () => {
     server = createServer((req, res) => {
-      if (mode === 'hang') return; // never answers: the client must time out
+      lastAuth = req.headers['authorization'] ?? null;
       if (mode === 'bad') {
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ wrong: true }));
@@ -45,25 +46,26 @@ describe('OcrClient', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  it('returns a validated reading from the worker', async () => {
+  it('returns a validated reading and sends the worker token', async () => {
     mode = 'ok';
-    const client = new OcrClient(baseUrl);
-    const result = await client.readInvoice('/tmp/invoice.pdf');
+    const client = new OcrClient(baseUrl, 'test-token');
+    const result = await client.read(new Uint8Array([1, 2, 3]), 'application/pdf');
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.reading.fields.modelNumber?.text).toBe('WX-1000-AB');
+    if (result.ok) expect(result.value.fields.modelNumber?.text).toBe('WX-1000-AB');
+    expect(lastAuth).toBe('Bearer test-token');
   });
 
   it('worker down gives NOT_SET_UP and typed entry stays available', async () => {
-    const client = new OcrClient('http://127.0.0.1:1');
-    const result = await client.readInvoice('/tmp/invoice.pdf');
-    expect(result).toEqual({ ok: false, reason: 'NOT_SET_UP' });
+    const client = new OcrClient('http://127.0.0.1:1', 'test-token');
+    const result = await client.read(new Uint8Array([1]), 'application/pdf');
+    expect(result).toEqual({ ok: false, error: 'NOT_SET_UP' });
   });
 
   it('an invalid payload is UNREADABLE, never partially trusted', async () => {
     mode = 'bad';
-    const client = new OcrClient(baseUrl);
-    const result = await client.readInvoice('/tmp/invoice.pdf');
-    expect(result).toEqual({ ok: false, reason: 'UNREADABLE' });
+    const client = new OcrClient(baseUrl, 'test-token');
+    const result = await client.read(new Uint8Array([1]), 'application/pdf');
+    expect(result).toEqual({ ok: false, error: 'UNREADABLE' });
     mode = 'ok';
   });
 });

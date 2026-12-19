@@ -8,7 +8,7 @@ import socket
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
-from ocr_worker.extract import extract_from_lines, read_invoice
+from ocr_worker.extract import extract_from_lines, read_invoice_bytes
 
 INVOICE_LINES = [
     "Brand: brandx appliances",
@@ -18,7 +18,7 @@ INVOICE_LINES = [
 ]
 
 
-def render_invoice(lines: list[str], blur_span: tuple[int, int] | None = None) -> str:
+def render_invoice(lines: list[str], blur_span: tuple[int, int] | None = None) -> bytes:
     img = Image.new("RGB", (900, 40 * len(lines) + 40), "white")
     draw = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
@@ -29,9 +29,11 @@ def render_invoice(lines: list[str], blur_span: tuple[int, int] | None = None) -
         box = (blur_span[0], top, blur_span[1], top + 40)
         region = img.crop(box).filter(ImageFilter.GaussianBlur(6))
         img.paste(region, box)
-    path = "/tmp/invoice_test.png"
-    img.save(path)
-    return path
+    import io
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def test_text_lines_yield_all_four_fields() -> None:
@@ -68,8 +70,8 @@ def test_pdf_text_layer_first() -> None:
 
 @pytest.mark.slow
 def test_ocr_generated_image_finds_fields_and_flags_blurred_digit() -> None:
-    path = render_invoice(INVOICE_LINES, blur_span=(620, 760))
-    out = read_invoice(path)
+    content = render_invoice(INVOICE_LINES, blur_span=(620, 760))
+    out = read_invoice_bytes(content, "image/png")
     fields = out["fields"]
     assert "modelNumber" in fields or "amountPaid" in fields
     # The blurred amount line must come back low-confidence somewhere.
@@ -83,5 +85,5 @@ def test_reading_makes_no_network_request(monkeypatch: pytest.MonkeyPatch) -> No
         raise AssertionError("worker attempted a network connection")
 
     monkeypatch.setattr(socket.socket, "connect", no_network)
-    path = render_invoice(INVOICE_LINES)
-    read_invoice(path)
+    content = render_invoice(INVOICE_LINES)
+    read_invoice_bytes(content, "image/png")

@@ -46,28 +46,40 @@ def _field(text: str, line_index: int, confidence: float, per_char: list[float] 
     )
 
 
-def extract_from_lines(lines: list[str], confidences: list[float] | None = None) -> dict:
+def extract_from_lines(
+    lines: list[str],
+    confidences: list[float] | None = None,
+    boxes: list[dict] | None = None,
+) -> dict:
     """Find the four fields in reading-order lines. confidences aligns with lines
-    for OCR input; None means a text layer (confidence 1.0)."""
+    for OCR input; None means a text layer (confidence 1.0). boxes carries the
+    real OCR bounding boxes so highlights land on the source text."""
     fields: dict[str, dict] = {}
     for i, line in enumerate(lines):
         conf = 1.0 if confidences is None else confidences[i]
+        def put(name: str, text: str) -> None:
+            f = _field(text, i, conf)
+            if boxes is not None and i < len(boxes):
+                b = boxes[i]
+                f.region = {"page": 1, "x": b["x"], "y": b["y"], "w": b["w"], "h": b["h"]}
+            fields[name] = f.as_dict()
+
         if "brand" not in fields:
             m = BRAND_RE.search(line)
             if m:
-                fields["brand"] = _field(m.group(1).strip(), i, conf).as_dict()
+                put("brand", m.group(1).strip())
         if "modelNumber" not in fields:
             m = MODEL_RE.search(line)
             if m:
-                fields["modelNumber"] = _field(m.group(1).strip(), i, conf).as_dict()
+                put("modelNumber", m.group(1).strip())
         if "purchaseDate" not in fields:
             m = DATE_RE.search(line)
             if m:
-                fields["purchaseDate"] = _field(m.group(1), i, conf).as_dict()
+                put("purchaseDate", m.group(1))
         if "amountPaid" not in fields:
             m = AMOUNT_RE.search(line)
             if m:
-                fields["amountPaid"] = _field(m.group(1).replace(",", ""), i, conf).as_dict()
+                put("amountPaid", m.group(1).replace(",", ""))
     return {"fields": fields}
 
 
@@ -82,39 +94,70 @@ def read_pdf_text_layer(path: str) -> list[str]:
     return lines
 
 
-def read_image(path: str) -> tuple[list[str], list[float]]:
+def read_image(path: str) -> tuple[list[str], list[float], list[dict]]:
     """OCR an image with PP-OCRv5. Models must already be present locally;
-    this function never downloads anything."""
+    this function never downloads anything. Returns lines, scores and boxes."""
     from paddleocr import PaddleOCR
 
     ocr = PaddleOCR(use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=False)
     result = ocr.predict(path)
     lines: list[str] = []
     confidences: list[float] = []
+    boxes: list[dict] = []
     for page in result:
         texts = page.get("rec_texts", [])
         scores = page.get("rec_scores", [])
-        for text, score in zip(texts, scores):
+        polys = page.get("rec_polys", [])
+        for text, score, poly in zip(texts, scores, polys):
+            xs = [float(p[0]) for p in poly]
+            ys = [float(p[1]) for p in poly]
             lines.append(text)
             confidences.append(float(score))
-    return lines, confidences
+            boxes.append({"x": min(xs), "y": min(ys), "w": max(xs) - min(xs), "h": max(ys) - min(ys)})
+    return lines, confidences, boxes
 
 
-def read_invoice(path: str) -> dict:
-    lower = path.lower()
-    if lower.endswith(".pdf"):
-        lines = read_pdf_text_layer(path)
-        if any(ln.strip() for ln in lines):
-            return extract_from_lines(lines)
-        # A scanned PDF has no text layer: rasterise and OCR it.
-        import pypdfium2 as pdfium
+def read_invoice_bytes(content: bytes, mime: str) -> dict:
+    import tempfile
 
-        pdf = pdfium.PdfDocument(path)
-        page = pdf[0]
-        bitmap = page.render(scale=2).to_pil()
-        tmp = f"{path}.page1.png"
-        bitmap.save(tmp)
-        lines, confidences = read_image(tmp)
-        return extract_from_lines(lines, confidences)
-    lines, confidences = read_image(path)
-    return extract_from_lines(lines, confidences)
+    if mime == "application/pdf":
+        from pypdf import PdfReader
+        import io
+
+        reader = PdfReader(io.BytesIO(content))
+        lines: list[str] = []
+        confidences: list[float] = []
+        boxes: list[dict] = []
+        for page_index, page in enumerate(reader.pages):
+            text = page.extract_text() or ""
+            text_lines = [ln for ln in text.splitlines() if ln.strip()]
+            if text_lines:
+                # Text layer present: exact read.
+                for ln in text_lines:
+                    lines.append(ln)
+                    confidences.append(1.0)
+            else:
+                # A scanned page inside any PDF is rasterised and OCR'd, even
+                # when other pages carry a text layer.
+                import pypdfium2 as pdfium
+
+                pdf = pdfium.PdfDocument(io.BytesIO(content))
+                bitmap = pdf[page_index].render(scale=2).to_pil()
+                with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+                    bitmap.save(tmp.name)
+                    ocr_lines, ocr_confs, ocr_boxes = read_image(tmp.name)
+                for ln, cf, bx in zip(ocr_lines, ocr_confs, ocr_boxes):
+                    lines.append(ln)
+                    confidences.append(cf)
+                    boxes.append(bx)
+        any_ocr = any(c < 1.0 for c in confidences)
+        if any_ocr:
+            # boxes align with OCR lines only; rebuild per-line box list.
+            ocr_boxes_iter = iter(boxes)
+            per_line_boxes = [next(ocr_boxes_iter) if c < 1.0 else {"x": 0.0, "y": float(i), "w": float(len(ln)), "h": 1.0} for i, (ln, c) in enumerate(zip(lines, confidences))]
+            return extract_from_lines(lines, confidences, per_line_boxes)
+        return extract_from_lines(lines)
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+        tmp.write(content)
+        img_lines, img_confs, img_boxes = read_image(tmp.name)
+    return extract_from_lines(img_lines, img_confs, img_boxes)
