@@ -323,6 +323,7 @@ async function exerciseVaultForReview({ dataDir, vaultId, workspace, nowIso }) {
     const planted = await plantReviewData(call, workspace, nowIso, runId);
     await plantAttachment({ dataDir, vaultId, keyProvider, runId });
     await call('POST', `/v1/cases/${planted.caseId}/lookups/price`, {});
+    await call('POST', `/v1/cases/${planted.caseId}/screen`, { group: 'decide' });
     const receiptRows = requireSuccess(await call('GET', '/v1/receipts'), 'receipt rows');
     const backup = requireSuccess(await call('POST', '/v1/backup', {}), 'backup');
     return { planted, backup, requests: inspector.requests, receiptRowsInVault: receiptRows.length };
@@ -358,7 +359,7 @@ export async function runVaultReview({ dataDir, vaultId, workspace, nowIso = new
     ...outboundScan,
     passed: outboundScan.passed && exercise.receiptRowsInVault > 0,
     requests: exercise.requests.map((request) => ({ method: request.method, host: request.host, path: request.path.split('?')[0] })),
-    detail: 'the lookup journey crossed the local outbound inspector; marker scan covers request line, headers and body',
+    detail: 'lookup and screen-generation probes ran under the local outbound inspector; marker scan covers request line, headers and body',
     receiptRowsInVault: exercise.receiptRowsInVault,
   };
   const checks = [

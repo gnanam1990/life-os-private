@@ -71,6 +71,7 @@ describe('vault review on the real storage and service path', () => {
     const health = await runVaultReview({ ...base, workspace: 'health' });
     expect(family.passed, JSON.stringify(family, null, 2)).toBe(true);
     expect(health.passed, JSON.stringify(health, null, 2)).toBe(true);
+    expect(health.outbound.modelRequests).toEqual([]);
   }, 30000);
 
   it('can be run again against the same named vault after a storage, access, backup or broker change', async () => {
