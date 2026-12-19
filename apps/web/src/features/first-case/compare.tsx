@@ -28,8 +28,12 @@ export interface CompareProps {
   conflicts?: readonly { offerA: string; offerB: string }[];
 }
 
-function cheapestRankable(offers: readonly Offer[]): Offer | null {
-  const rankable = offers.filter((o) => !o.incomplete && !o.excluded && !o.possibleVariantMatch);
+function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA: string; offerB: string }[]): Offer | null {
+  // Disputed prices are never preferred, and only like-for-like new offers rank.
+  const disputed = new Set(conflicts.flatMap((c) => [c.offerA, c.offerB]));
+  const rankable = offers.filter(
+    (o) => !o.incomplete && !o.excluded && !o.possibleVariantMatch && !disputed.has(o.id) && o.condition === 'new',
+  );
   if (rankable.length === 0) return null;
   let best = rankable[0]!;
   for (const o of rankable) if (o.amountMinor < best.amountMinor) best = o;
@@ -37,7 +41,7 @@ function cheapestRankable(offers: readonly Offer[]): Offer | null {
 }
 
 export function Compare({ offers, program, parseFailed = false, conflicts = [] }: CompareProps) {
-  const cheapest = cheapestRankable(offers);
+  const cheapest = cheapestRankable(offers, conflicts);
 
   if (parseFailed || program === null) {
     // A failed parse falls back to the standard view; the screen is never blank.

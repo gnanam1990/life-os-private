@@ -18,11 +18,16 @@ export function TripMap({ tileStyleUrl, onTileRequest }: TripMapProps) {
 
   useEffect(() => {
     if (container.current === null) return;
+    // No receipt sink, no map: every tile request must be recorded.
+    if (onTileRequest === undefined) return;
+    if (!tileStyleUrl.startsWith('https://')) return;
     const map = new maplibregl.Map({
       container: container.current,
       style: tileStyleUrl,
       transformRequest: (url) => {
-        onTileRequest?.({
+        // Only https tile hosts pass; anything else is blocked before it leaves.
+        if (!url.startsWith('https://')) return undefined;
+        onTileRequest({
           endpoint: url,
           fieldsSent: ['tile coordinates'],
           at: new Date().toISOString(),
