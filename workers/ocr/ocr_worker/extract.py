@@ -127,7 +127,11 @@ def read_invoice_bytes(content: bytes, mime: str) -> dict:
         reader = PdfReader(io.BytesIO(content))
         lines: list[str] = []
         confidences: list[float] = []
+        # boxes stays aligned with lines for every line: text-layer lines get
+        # a positional fallback box, OCR lines the real recogniser box. No
+        # confidence heuristic decides alignment.
         boxes: list[dict] = []
+        pdfium_doc = None
         for page_index, page in enumerate(reader.pages):
             text = page.extract_text() or ""
             text_lines = [ln for ln in text.splitlines() if ln.strip()]
@@ -136,28 +140,33 @@ def read_invoice_bytes(content: bytes, mime: str) -> dict:
                 for ln in text_lines:
                     lines.append(ln)
                     confidences.append(1.0)
+                    boxes.append({"x": 0.0, "y": float(len(lines) - 1), "w": float(len(ln)), "h": 1.0})
             else:
                 # A scanned page inside any PDF is rasterised and OCR'd, even
                 # when other pages carry a text layer.
                 import pypdfium2 as pdfium
 
-                pdf = pdfium.PdfDocument(io.BytesIO(content))
-                bitmap = pdf[page_index].render(scale=2).to_pil()
+                if pdfium_doc is None:
+                    pdfium_doc = pdfium.PdfDocument(io.BytesIO(content))
+                bitmap = pdfium_doc[page_index].render(scale=2).to_pil()
+                tmp_path = ""
                 with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-                    bitmap.save(tmp.name)
-                    ocr_lines, ocr_confs, ocr_boxes = read_image(tmp.name)
+                    tmp_path = tmp.name
+                bitmap.save(tmp_path)
+                ocr_lines, ocr_confs, ocr_boxes = read_image(tmp_path)
                 for ln, cf, bx in zip(ocr_lines, ocr_confs, ocr_boxes):
                     lines.append(ln)
                     confidences.append(cf)
                     boxes.append(bx)
-        any_ocr = any(c < 1.0 for c in confidences)
-        if any_ocr:
-            # boxes align with OCR lines only; rebuild per-line box list.
-            ocr_boxes_iter = iter(boxes)
-            per_line_boxes = [next(ocr_boxes_iter) if c < 1.0 else {"x": 0.0, "y": float(i), "w": float(len(ln)), "h": 1.0} for i, (ln, c) in enumerate(zip(lines, confidences))]
-            return extract_from_lines(lines, confidences, per_line_boxes)
+        has_ocr_boxes = any(cf < 1.0 for cf in confidences)
+        if has_ocr_boxes:
+            return extract_from_lines(lines, confidences, boxes)
         return extract_from_lines(lines)
+    tmp_path = ""
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
         tmp.write(content)
-        img_lines, img_confs, img_boxes = read_image(tmp.name)
+        tmp_path = tmp.name
+    # Flush and close before decoding: a small image would otherwise still be
+    # in the write buffer and the decoder would see an empty file.
+    img_lines, img_confs, img_boxes = read_image(tmp_path)
     return extract_from_lines(img_lines, img_confs, img_boxes)

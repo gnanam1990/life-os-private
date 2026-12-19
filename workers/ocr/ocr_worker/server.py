@@ -11,12 +11,41 @@ from __future__ import annotations
 import base64
 import json
 import os
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .extract import read_invoice_bytes
 
 BIND_HOST = "127.0.0.1"
 BIND_PORT = 8791
+MAX_CONNECTIONS = 4
+
+
+class BoundedThreadingHTTPServer(ThreadingHTTPServer):
+    """Thread-per-connection server with a hard cap acquired in the accept
+    loop, before any thread is spawned. Connections past the cap are closed
+    unanswered, so unauthenticated local traffic cannot exhaust capacity."""
+
+    daemon_threads = True
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        self._slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+
+    def process_request(self, request, client_address) -> None:  # type: ignore[no-untyped-def]
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.close()
+            except OSError:
+                pass
+            return
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address) -> None:  # type: ignore[no-untyped-def]
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -55,8 +84,8 @@ class Handler(BaseHTTPRequestHandler):
         return
 
 
-def serve(port: int = BIND_PORT) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer((BIND_HOST, port), Handler)
+def serve(port: int = BIND_PORT) -> BoundedThreadingHTTPServer:
+    server = BoundedThreadingHTTPServer((BIND_HOST, port), Handler)
     server.serve_forever()
     return server
 

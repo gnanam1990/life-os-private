@@ -87,3 +87,53 @@ def test_reading_makes_no_network_request(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(socket.socket, "connect", no_network)
     content = render_invoice(INVOICE_LINES)
     read_invoice_bytes(content, "image/png")
+
+
+def test_small_image_bytes_are_flushed_before_decoding(tmp_path) -> None:
+    # A small PNG fits the write buffer; read_invoice_bytes must flush and
+    # close before the decoder opens the file, or it reads an empty file.
+    import io
+
+    img = Image.new("RGB", (24, 24), "white")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    assert len(buf.getvalue()) < 1024
+    try:
+        read_invoice_bytes(buf.getvalue(), "image/png")
+    except Exception as exc:
+        raise AssertionError(f"small image read crashed: {exc}")
+
+
+def test_box_alignment_is_structural_not_confidence_based() -> None:
+    # Lines at exactly 1.0 confidence still keep their real boxes; alignment
+    # never uses the confidence value to skip a box.
+    lines = ["Brand: acme", "Model number: ZZ-9"]
+    confidences = [1.0, 1.0]
+    boxes = [{"x": 5.0, "y": 5.0, "w": 50.0, "h": 8.0}, {"x": 5.0, "y": 20.0, "w": 80.0, "h": 8.0}]
+    out = extract_from_lines(lines, confidences, boxes)
+    assert out["fields"]["modelNumber"]["region"]["y"] == 20.0
+
+
+def test_server_refuses_connections_past_the_cap() -> None:
+    import threading
+
+    import urllib.request
+
+    from ocr_worker.server import MAX_CONNECTIONS, BoundedThreadingHTTPServer, Handler
+
+    server = BoundedThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    blockers = [socket.create_connection(("127.0.0.1", port)) for _ in range(MAX_CONNECTIONS)]
+    try:
+        extra = socket.create_connection(("127.0.0.1", port))
+        extra.settimeout(2)
+        with pytest.raises((ConnectionResetError, BrokenPipeError, TimeoutError, socket.timeout)):
+            extra.sendall(b"POST /read HTTP/1.1\r\ncontent-length: 2\r\n\r\n{}")
+            extra.recv(1)
+    finally:
+        for s in blockers:
+            s.close()
+        server.shutdown()
+        server.server_close()
