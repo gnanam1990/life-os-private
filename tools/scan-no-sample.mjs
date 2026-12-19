@@ -5,7 +5,18 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const root = process.argv[2] ?? '.';
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.next', 'coverage', '.venv']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.next', 'coverage', '.venv', '.gradle']);
+// Git-ignored copies made by the mobile build: the web bundle copied into the
+// native projects and Capacitor's own runtime files. Their sources are scanned.
+const GENERATED_DIRS = new Set([
+  'apps/mobile/www',
+  'apps/mobile/android/build',
+  'apps/mobile/android/app/build',
+  'apps/mobile/android/app/src/main/assets',
+  'apps/mobile/android/capacitor-cordova-android-plugins',
+  'apps/mobile/ios/App/App/public',
+  'apps/mobile/ios/capacitor-cordova-ios-plugins',
+]);
 const ALLOWED_SEGMENTS = ['__tests__', 'fixtures', 'e2e', 'docs'];
 const SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.py']);
 const SELF = 'tools/scan-no-sample.mjs';
@@ -35,7 +46,7 @@ function walk(dir, out) {
     const full = join(dir, entry);
     const rel = relative(root, full).replaceAll('\\', '/');
     if (statSync(full).isDirectory()) {
-      walk(full, out);
+      if (!GENERATED_DIRS.has(rel)) walk(full, out);
     } else if (SCAN_EXTENSIONS.has(full.slice(full.lastIndexOf('.'))) && rel !== SELF && !isAllowed(rel)) {
       out.push(rel);
     }
