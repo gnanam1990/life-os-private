@@ -29,3 +29,5 @@
 - M12 built: loopback OCR worker (PDF text layer first, PP-OCRv5 for scans) and @lifeos/ocr-client; pytest generates images incl. a blurred digit that returns low-confidence; no-network test passes; worker down returns NOT_SET_UP with typed entry intact.
 | M14 | Desktop shell: Electron tray app, OS key store, autostart, notifications without amounts | merged |
 - M16 built: both lanes wired. `pnpm dev` starts service+web+OCR worker; composition roots compose model client, Monid broker and OCR client against real ports; the screen route runs the case-description pipeline (states, ids, labels only — deepScanForLeaks enforced); receipts persist into the vault repository the Receipt view reads. 12 e2e journeys pass against the real service and the real web bundle.
+
+- M18 prepared: submission materials in docs/submission/ (entry text with claim-by-claim honesty mapping, dry-run checklist, link check passing, clean-clone build verified: 481 tests pass). Owner steps remain: HUMAN-1 repo flip confirmation, HUMAN-9 record/post/submit, HUMAN-10 Monid box.
