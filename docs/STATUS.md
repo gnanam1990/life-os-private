@@ -27,3 +27,4 @@
 - M08 built: web shell (Vite+React+Tailwind v4), product-look tokens light/dark, Today/Receipt/standard fixed views, Settings/Connections key entry, private display, HttpTransport; axe clean, keyboard order stable at 375/768/1440.
 - M10 built: first-case screens (Capture, Compare, Plan impact, Opinions, Decide, Watchlist) and TripMap; 20 component tests covering T03-T09, T17, T18 pass; parse failure falls back to the Standard view; slider arithmetic runs in the page from @lifeos/core.
 - M12 built: loopback OCR worker (PDF text layer first, PP-OCRv5 for scans) and @lifeos/ocr-client; pytest generates images incl. a blurred digit that returns low-confidence; no-network test passes; worker down returns NOT_SET_UP with typed entry intact.
+| M14 | Desktop shell: Electron tray app, OS key store, autostart, notifications without amounts | merged |

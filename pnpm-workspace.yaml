@@ -6,3 +6,4 @@ allowBuilds:
   better-sqlite3: true
   esbuild: true
   '@openuidev/lang-core': true
+  electron: true

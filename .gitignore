@@ -10,3 +10,6 @@ workers/ocr/.venv/
 
 __pycache__/
 *.pyc
+apps/desktop/dist/
+apps/desktop/renderer/
+apps/desktop/dist-installers/
