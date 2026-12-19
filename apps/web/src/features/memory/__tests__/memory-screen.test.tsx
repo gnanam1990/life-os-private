@@ -134,6 +134,18 @@ describe('Memory screen', () => {
     });
   });
 
+  it('keeps an unsaved correction when a permission change saves', async () => {
+    const { transport, patches } = memoryTransport([episode()]);
+    render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
+
+    const field = await screen.findByLabelText('Observed outcome');
+    fireEvent.change(field, { target: { value: 'draft outcome' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Training' }));
+    await waitFor(() => expect(patches.length).toBe(1));
+
+    expect((screen.getByLabelText('Observed outcome') as HTMLTextAreaElement).value).toBe('draft outcome');
+  });
+
   it('corrects an outcome through the memory route and shows the corrected value', async () => {
     const { transport, patches } = memoryTransport([episode()]);
     render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);

@@ -196,6 +196,11 @@ function CorrectionForm({ episode, transport, onReplace, onError }: { episode: E
   const [expectedOutcome, setExpectedOutcome] = useState(episode.expectedOutcome ?? '');
   const [observedOutcome, setObservedOutcome] = useState(episode.observedOutcome ?? '');
 
+  useEffect(() => {
+    setExpectedOutcome(episode.expectedOutcome ?? '');
+    setObservedOutcome(episode.observedOutcome ?? '');
+  }, [episode.expectedOutcome, episode.observedOutcome]);
+
   async function saveCorrection(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const body = correctionBody(episode, expectedOutcome, observedOutcome);
@@ -363,7 +368,7 @@ function MemorySuccessBody({
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="lg:col-span-1"><EpisodeList episodes={episodes} selectedId={selected?.id} onSelect={onSelect} /></div>
           <div className="lg:col-span-2">
-            {selected !== undefined ? <EpisodeDetail key={`${selected.id}:${selected.revision}`} episode={selected} transport={transport} nowIso={nowIso} onReplace={onReplace} onForgotten={onForgotten} /> : null}
+            {selected !== undefined ? <EpisodeDetail key={selected.id} episode={selected} transport={transport} nowIso={nowIso} onReplace={onReplace} onForgotten={onForgotten} /> : null}
           </div>
         </div>
       ) : null}
