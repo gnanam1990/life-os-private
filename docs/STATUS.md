@@ -24,3 +24,4 @@
 | M37 | Devin | upcoming | pending | tag-triggered release matrix, checksum file verified in-job, unsigned labelling without owner secrets, Linux install-and-start check, dry-run tool |
 - M04 merged: OpenUI component library (13 components, 5 actions), spec.json generated, server validator (filterStatements + validateProgram) — 14 tests.
 - M06 built: model client (OpenAI-compatible, no SDK), routes enforced, screen generation with validate+retry+fallback, receipt rows; S4 spike script ready — live run waits on HUMAN-5.
+- M12 built: loopback OCR worker (PDF text layer first, PP-OCRv5 for scans) and @lifeos/ocr-client; pytest generates images incl. a blurred digit that returns low-confidence; no-network test passes; worker down returns NOT_SET_UP with typed entry intact.

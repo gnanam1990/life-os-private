@@ -303,7 +303,11 @@ importers:
         specifier: workspace:*
         version: link:../contracts
 
-  packages/ocr-client: {}
+  packages/ocr-client:
+    dependencies:
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/openui-lib:
     dependencies:
