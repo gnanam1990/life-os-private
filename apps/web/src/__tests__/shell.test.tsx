@@ -197,8 +197,9 @@ describe('Settings, Connections', () => {
     button.click();
     await new Promise((r) => setTimeout(r, 10));
     expect(puts.length).toBe(1);
-    expect(puts[0]?.path).toBe('/v1/connections/model');
+    expect(puts[0]?.path).toBe('/v1/connections/OPENAI_API_KEY');
     expect(puts[0]?.body).toContain('typed-by-owner');
+    expect(puts[0]?.body).toContain('"requestId"');
     expect(document.body.innerHTML).not.toContain('typed-by-owner');
   });
 });

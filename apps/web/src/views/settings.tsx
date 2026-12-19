@@ -31,7 +31,7 @@ function KeyField({
         setStatus('failed');
         return;
       }
-      transport.put(`/v1/connections/${service}`, JSON.stringify({ key: value })).then((res) => {
+      transport.put(`/v1/connections/${service}`, JSON.stringify({ key: value, requestId: crypto.randomUUID() })).then((res) => {
         if (inputRef.current !== null) inputRef.current.value = '';
         setStatus(res.ok ? 'saved' : 'failed');
       });
@@ -55,8 +55,8 @@ export function Settings({ transport }: { transport: Transport }) {
   return (
     <div>
       <h2>Connections</h2>
-      <KeyField transport={transport} service="model" label="OpenAI-compatible model key" buttonLabel="Save model key" />
-      <KeyField transport={transport} service="monid" label="Monid key" buttonLabel="Save Monid key" />
+      <KeyField transport={transport} service="OPENAI_API_KEY" label="OpenAI-compatible model key" buttonLabel="Save model key" />
+      <KeyField transport={transport} service="MONID_API_KEY" label="Monid key" buttonLabel="Save Monid key" />
     </div>
   );
 }
