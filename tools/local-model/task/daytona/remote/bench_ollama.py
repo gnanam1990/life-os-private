@@ -29,9 +29,15 @@ def post(path: str, body: dict, timeout: float = 600) -> dict:
         return json.loads(res.read())
 
 
-def create_model(name: str, gguf: str, ctx: int) -> None:
+def create_model(name: str, gguf: str, ctx: int, template: str | None = None) -> None:
+    """Create the Ollama model. A template Modelfile (with __GGUF__) gives the exact chat prompt;
+    without one Ollama picks the template from the GGUF (Gemma 4 has a built-in renderer)."""
     modelfile = Path(f"/tmp/{name}.Modelfile")
-    modelfile.write_text(f"FROM {Path(gguf).resolve()}\nPARAMETER num_ctx {ctx}\nPARAMETER temperature 0\n")
+    if template:
+        text = Path(template).read_text(encoding="utf-8").replace("__GGUF__", str(Path(gguf).resolve()))
+    else:
+        text = f"FROM {Path(gguf).resolve()}\nPARAMETER num_ctx {ctx}\nPARAMETER temperature 0\n"
+    modelfile.write_text(text)
     subprocess.run(["ollama", "create", name, "-f", str(modelfile)], check=True, capture_output=True)
 
 
@@ -57,6 +63,7 @@ def main() -> None:
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--only-model-messages", action="store_true", help="reader: only rows the code rules cannot read")
     p.add_argument("--ctx", type=int, default=8192)
+    p.add_argument("--modelfile", help="Modelfile template with __GGUF__ (needed for Qwen3.5)")
     a = p.parse_args()
 
     rows = [json.loads(l) for l in Path(a.input).read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -67,9 +74,11 @@ def main() -> None:
         step = max(1, len(rows) // a.limit)
         rows = rows[::step][: a.limit]
     idle = gpu_mib()
-    create_model(a.name, a.gguf, a.ctx)
+    create_model(a.name, a.gguf, a.ctx, a.modelfile)
+    warm_started = time.time()
     post("/v1/chat/completions", {"model": a.name, "messages": [{"role": "user", "content": "ok"}], "max_tokens": 1,
                                   "reasoning_effort": "none"})
+    cold_load_s = round(time.time() - warm_started, 1)
     loaded = gpu_mib()
     out = Path(a.output)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -97,7 +106,7 @@ def main() -> None:
     q = statistics.quantiles(latencies, n=20) if len(latencies) >= 20 else [max(latencies)] * 19
     summary = {"name": a.name, "gguf": Path(a.gguf).name, "ggufMiB": round(Path(a.gguf).stat().st_size / 2**20), "task": a.task,
                "rows": len(rows), "p50ms": round(statistics.median(latencies)), "p95ms": round(q[18]),
-               "maxms": max(latencies), "tokensPerSecond": round(statistics.median(rates), 1) if rates else 0,
+               "maxms": max(latencies), "coldLoadSeconds": cold_load_s, "tokensPerSecond": round(statistics.median(rates), 1) if rates else 0,
                "gpuMiBIdle": idle, "gpuMiBLoaded": loaded, "gpuMiBPeak": peak}
     print("SUMMARY " + json.dumps(summary), flush=True)
     Path(str(out) + ".summary.json").write_text(json.dumps(summary, indent=2))

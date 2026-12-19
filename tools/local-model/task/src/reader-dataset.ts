@@ -11,7 +11,7 @@ import { FILLERS, INJECTIONS, ROLE_OF, TEMPLATES, type Template } from './reader
 import { REPLY_LINES } from './reader-replies.js';
 import type { Rng } from './rng.js';
 
-export const READER_TASK_REVISION = 'lifeos-read-message-r1';
+export const READER_TASK_REVISION = 'lifeos-read-message-r2';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -196,4 +196,21 @@ export function buildOodRows(items: readonly (readonly [ThreadIntent, string])[]
     });
   });
   return rows;
+}
+
+/** Train-only examples from extra templates, skipping any prompt already in `seenPrompts`. */
+export function buildTrainOnly(templates: readonly Template[], r: Rng, perTemplate: number, seenPrompts: Set<string>, startIndex: number): ReaderExample[] {
+  const out: ReaderExample[] = [];
+  let index = startIndex;
+  for (const template of templates) {
+    for (let k = 0; k < perTemplate; k += 1) {
+      const ex = buildExample(template, r, index++);
+      if (ex === null) continue;
+      const key = ex.messages[1]?.content ?? '';
+      if (seenPrompts.has(key)) continue;
+      seenPrompts.add(key);
+      out.push(ex);
+    }
+  }
+  return out;
 }

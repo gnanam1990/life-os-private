@@ -3,6 +3,9 @@
 //       writes draft.judge.jsonl: one judge prompt per draft that passes checkDraft
 //   pnpm exec tsx tools/local-model/task/build-draft-train.ts build <teacher.jsonl> <judge.jsonl> [dataDir]
 //       writes draft.{train,val}.jsonl from drafts that pass checkDraft and the judge said yes to
+//   pnpm exec tsx tools/local-model/task/build-draft-train.ts judge-test <predictions.jsonl> <out.jsonl> [dataDir]
+//       writes judge prompts for a model's drafts on draft.test.jsonl (every row, no rule filter),
+//       so the judge's yes rate can be compared across models
 // Each training row is the app's exact drafting prompt (draft.sources.jsonl) with the teacher's
 // draft as the answer, so the student learns the rules without them being in its prompt.
 
@@ -49,6 +52,18 @@ function passing(sources: Map<string, Row>, preds: Pred[]): { row: Row; draft: s
 
 function main(): void {
   const [mode, teacherPath, third, fourth] = process.argv.slice(2);
+  if (mode === 'judge-test') {
+    if (!teacherPath || !third) throw new Error('judge-test needs <predictions.jsonl> <out.jsonl>');
+    const dir = fourth ?? join(homedir(), '.lifeos', 'task-models', 'data');
+    const tests = new Map(readJsonl<Row>(join(dir, 'draft.test.jsonl')).map((r) => [r.id, r]));
+    const rows = readJsonl<Pred>(teacherPath).flatMap((pred) => {
+      const row = tests.get(pred.id);
+      return row ? [{ id: row.id, messages: judgeMessages(row.meta.purpose, row.meta.source, pred.output.trim()), meta: { task: 'judge' } }] : [];
+    });
+    writeJsonl(third, rows);
+    console.log(JSON.stringify({ judgeRows: rows.length }));
+    return;
+  }
   if ((mode !== 'judge-input' && mode !== 'build') || !teacherPath) {
     throw new Error('usage: build-draft-train.ts judge-input <teacher.jsonl> [dataDir] | build <teacher.jsonl> <judge.jsonl> [dataDir]');
   }

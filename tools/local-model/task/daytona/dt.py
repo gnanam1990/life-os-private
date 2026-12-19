@@ -32,6 +32,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 LEDGER = Path.home() / ".lifeos" / "task-models" / "ledger"
+# On-demand list prices seen in December 2026 (USD per hour; CPU per vCPU, memory per GiB).
+RATES = {"H100": 4.29, "L40S": 1.99, "RTX_4090": 0.99, "RTX-4090": 0.99}
+CPU_RATE = 0.0504
+MEM_RATE = 0.0162
 LABEL = {"project": "lifeos-task-model"}
 
 
@@ -189,6 +193,40 @@ def cmd_get(_cloud, client, a) -> None:
     print(f"downloaded {a.remote} -> {local} ({local.stat().st_size} bytes, sha256 ok)")
 
 
+COPY_PORT = 8471
+
+
+def cmd_copy(_cloud, client, a) -> None:
+    """Copy files from one sandbox to another over the source's private preview link.
+
+    The source serves its directory read-only on COPY_PORT for the length of the copy; the target
+    fetches with the preview token in a header. The token is passed in the command and never
+    printed. Each file is checked against the source's sha256.
+    """
+    src, dst = _sandbox(client, a.src), _sandbox(client, a.dst)
+    directory = os.path.dirname(a.paths[0])
+    if any(os.path.dirname(p) != directory for p in a.paths):
+        sys.exit("copy: all paths must be in one directory")
+    _sh(src, f"cd {shlex.quote(directory)} && setsid -f python3 -m http.server {COPY_PORT} --bind 0.0.0.0 "
+             f"> /tmp/copy-server.log 2>&1 < /dev/null; sleep 2; echo up", 60)
+    link = src.get_preview_link(COPY_PORT)
+    try:
+        _sh(dst, f"mkdir -p {shlex.quote(a.to)}")
+        for path in a.paths:
+            name = os.path.basename(path)
+            code, out = _sh(src, f"sha256sum {shlex.quote(path)}")
+            want = out.split()[0] if code == 0 and out.strip() else sys.exit(f"no such source file: {path}")
+            target = f"{a.to.rstrip('/')}/{name}"
+            fetch = (f"curl -sSfL --retry 3 -H {shlex.quote('X-Daytona-Preview-Token: ' + link.token)} "
+                     f"-o {shlex.quote(target)} {shlex.quote(link.url.rstrip('/') + '/' + name)} && sha256sum {shlex.quote(target)}")
+            code, out = _sh(dst, fetch, 3600)
+            if code != 0 or not out.strip() or out.split()[0] != want:
+                sys.exit(f"copy failed or checksum mismatch for {name}")
+            print(f"copied {a.src}:{path} -> {a.dst}:{target} (sha256 ok)")
+    finally:
+        _sh(src, f"pkill -f 'http.server {COPY_PORT}' || true", 60)
+
+
 def cmd_job(_cloud, client, a) -> None:
     box = _sandbox(client, a.name)
     job = re.sub(r"[^a-z0-9_-]", "", a.job.lower())
@@ -271,21 +309,30 @@ def cmd_list(_cloud, client, _a) -> None:
 def cmd_cost(cloud, _client, a) -> None:
     from daytona_analytics_api_client import ApiClient, Configuration, UsageApi
 
-    conn = ApiClient(Configuration(host=cloud._get_analytics_api_url()))
-    conn.default_headers["Authorization"] = cloud._config_api.api_client.default_headers["Authorization"]
+    v0 = cloud.v0
+    conn = ApiClient(Configuration(host=v0._get_analytics_api_url()))
+    conn.default_headers["Authorization"] = v0._config_api.api_client.default_headers["Authorization"]
     end = datetime.now(timezone.utc).isoformat()
     rows = UsageApi(conn).organization_organization_id_usage_sandbox_get(
         _org_id(cloud), f"{a.since}T00:00:00Z", end, _request_timeout=30.0) or []
-    ids = {json.loads(p.read_text()).get("id"): p.stem for p in LEDGER.glob("*.json")} if LEDGER.exists() else {}
+    ledgers = [json.loads(p.read_text()) for p in LEDGER.glob("*.json")] if LEDGER.exists() else []
+    billed = {row.sandbox_id: float(row.total_price or 0) for row in rows}
     total = 0.0
-    for row in rows:
-        name = ids.get(row.sandbox_id)
-        if name is None:
+    # Usage records appear once a sandbox stops; until then, estimate from uptime and list prices.
+    for led in ledgers:
+        if led.get("id") in billed:
+            price, how = billed[led["id"]], "billed"
+        elif led.get("created"):
+            stop = led.get("deletedAt") or time.time()
+            hours = (stop - led["created"]) / 3600
+            gpu_rate = RATES.get(led.get("gpu", "").split("x")[-1], 0.0) * int(led.get("gpu", "1x").split("x")[0] or 1)
+            rate = gpu_rate + led.get("cpu", 0) * CPU_RATE + led.get("mem", 0) * MEM_RATE
+            price, how = hours * rate, f"estimate {hours:.2f} h at ${rate:.2f}/h"
+        else:
             continue
-        price = float(row.total_price or 0)
         total += price
-        _record(name, cost=price, costAt=end)
-        print(f"{name:40s} ${price:8.2f}  gpu-seconds {row.total_gpu_seconds}")
+        _record(led["name"], cost=round(price, 2), costAt=end, costHow=how)
+        print(f"{led['name']:40s} ${price:8.2f}  {how}")
     print(f"{'total (this project)':40s} ${total:8.2f}")
 
 
@@ -321,6 +368,11 @@ def main() -> None:
     w.add_argument("job")
     w.add_argument("--every", type=int, default=30)
     w.add_argument("--max-minutes", type=int, default=600)
+    cp = sub.add_parser("copy")
+    cp.add_argument("src")
+    cp.add_argument("dst")
+    cp.add_argument("to", help="target directory on dst")
+    cp.add_argument("paths", nargs="+", help="absolute file paths on src, all in one directory")
     k = sub.add_parser("cost")
     k.add_argument("--since", default="2026-12-19")
     args = p.parse_args()

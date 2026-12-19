@@ -11,7 +11,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createRng } from './src/rng.js';
-import { buildOodRows, buildReaderSplits, READER_TASK_REVISION } from './src/reader-dataset.js';
+import { buildOodRows, buildReaderSplits, buildTrainOnly, READER_TASK_REVISION } from './src/reader-dataset.js';
+import { MIXED_TEMPLATES } from './src/reader-mixed.js';
 import { READER_OOD } from './src/reader-ood.js';
 import { buildScreenExample, SCREEN_TASK_REVISION } from './src/screen-dataset.js';
 import { buildDraftSource, draftMessages, teacherMessages, DRAFT_TASK_REVISION } from './src/draft-dataset.js';
@@ -39,7 +40,11 @@ function countBy<T>(rows: readonly T[], key: (row: T) => string): Record<string,
 }
 
 // Read a message
-const reader = buildReaderSplits(createRng(SEED), READER_PER_TEMPLATE);
+const readerBase = buildReaderSplits(createRng(SEED), READER_PER_TEMPLATE);
+// Round 2: mixed-language phrasings, train-only and on their own seed so val and test are unchanged.
+const readerSeen = new Set([...readerBase.train, ...readerBase.val, ...readerBase.test].map((ex) => ex.messages[1]?.content ?? ''));
+const readerMixed = buildTrainOnly(MIXED_TEMPLATES, createRng(SEED + 5), Math.ceil(READER_PER_TEMPLATE / 2), readerSeen, 1_000_000);
+const reader = { ...readerBase, train: [...readerBase.train, ...readerMixed] };
 const readerRow = (ex: (typeof reader.train)[number]) => ({
   id: ex.id,
   messages: ex.messages,
@@ -81,6 +86,7 @@ const stats = {
     val: write('reader.val.jsonl', reader.val.map(readerRow)),
     test: write('reader.test.jsonl', reader.test.map(readerRow)),
     testReachesModel: reader.test.filter((ex) => ex.reachesModel).length,
+    mixedTrain: readerMixed.length,
     ood: write('reader.ood.jsonl', buildOodRows(READER_OOD).map(readerRow)),
     trainByIntent: countBy(reader.train, (ex) => ex.intent),
   },
