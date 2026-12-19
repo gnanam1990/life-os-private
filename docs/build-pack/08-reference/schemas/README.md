@@ -1,6 +1,6 @@
 # JSON Schemas
 
-One JSON Schema (draft 2020-12, `additionalProperties: false` on every object) for each record and shared shape of `02-TDD.md`. There are 41 schemas and 41 examples.
+One JSON Schema (draft 2020-12, `additionalProperties: false` on every object) for each record and shared shape of `02-TDD.md`. There are 45 schemas and 45 examples. The four chat-thread schemas (`thread`, `message`, `thread-link`, `thread-event`) are generated from the zod exports in `packages/contracts` (docs/DECISIONS.md D-thread-contract).
 
 Nothing here is app data. The files in `examples/` are automated test fixtures only (see `examples/README.md`).
 
@@ -13,6 +13,10 @@ Nothing here is app data. The files in `examples/` are automated test fixtures o
 ### Records of the whole product (section 5.2)
 
 `vault`, `profile`, `workspace`, `membership`, `grant`, `source`, `ledger-entry`, `allocation`, `obligation`, `monitor`, `alert`, `episode`, `prediction`, `action`, `authorization`, `audit-entry`, `model-version`
+
+### Chat thread (docs/design/CHAT-UI.md section 3)
+
+`thread`, `message` (with its typed parts), `thread-link`, `thread-event`
 
 ### Shared shapes and interfaces
 

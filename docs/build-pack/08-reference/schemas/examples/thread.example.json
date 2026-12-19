@@ -1,0 +1,15 @@
+{
+  "id": "thr_01J00000000000000000000001",
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "title": "Example appliance repair or replace",
+  "titleSource": "code",
+  "pinned": false,
+  "archivedAt": null,
+  "lastMessageAt": "2030-03-01T09:02:00Z",
+  "unreadAppMessages": 0,
+  "revision": 2,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:02:00Z"
+}

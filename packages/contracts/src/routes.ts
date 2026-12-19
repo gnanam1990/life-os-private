@@ -19,6 +19,18 @@ import { ScenarioSchema } from './schemas/scenario.js';
 import { SettingsSchema } from './schemas/settings.js';
 import { WatchSchema } from './schemas/watch.js';
 import { WorkspaceSchema } from './schemas/workspace.js';
+import {
+  MAX_ATTACHMENTS,
+  MAX_CHOICES,
+  MessageIdSchema,
+  MessagePartSchema,
+  MessageSchema,
+  OWNER_TEXT_MAX_LENGTH,
+  ThreadIdSchema,
+} from './schemas/message.js';
+import { THREAD_TITLE_MAX_LENGTH, ThreadSchema } from './schemas/thread.js';
+import { ThreadStreamFrameSchema } from './schemas/thread-event.js';
+import { ThreadLinkSchema } from './schemas/thread-link.js';
 
 export const ErrorCode = z.enum([
   'VALIDATION_FAILED',
@@ -56,6 +68,27 @@ const objectResponse = (schema: z.ZodTypeAny) =>
   ]);
 
 const listOf = (schema: z.ZodTypeAny) => objectResponse(z.array(schema));
+
+const workspaceId = z.string().regex(/^ws_[0-9A-HJKMNP-TV-Z]{26}$/);
+export const THREAD_PAGE_SIZE = 50;
+
+// Rename, pin, archive or unarchive, or move workspace (refused once a case binds).
+const threadPatch = z
+  .strictObject({
+    title: z.string().min(1).max(THREAD_TITLE_MAX_LENGTH).optional(),
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    workspaceId: workspaceId.optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, { message: 'a thread patch changes at least one field' });
+
+// An owner message: text, attachments already imported through POST /v1/imports, or both.
+const postMessage = z
+  .strictObject({
+    text: z.string().min(1).max(OWNER_TEXT_MAX_LENGTH).optional(),
+    sourceIds: z.array(z.string().regex(/^src_[0-9A-HJKMNP-TV-Z]{26}$/)).min(1).max(MAX_ATTACHMENTS).optional(),
+  })
+  .refine((b) => b.text !== undefined || b.sourceIds !== undefined, { message: 'a message carries text or attachments' });
 
 export const ROUTES: readonly RouteSpec[] = [
   // First case (02-TDD.md 6.1)
@@ -116,6 +149,30 @@ export const ROUTES: readonly RouteSpec[] = [
   { method: 'POST', path: '/v1/backup', request: z.strictObject({ vaultId: ulidish }), response: z.unknown() },
   { method: 'POST', path: '/v1/restore', request: z.strictObject({ backupBase64: z.string(), recoveryKey: z.string() }), response: z.unknown() },
   { method: 'GET', path: '/v1/audit', request: z.undefined(), response: listOf(AuditEntrySchema) },
+  // Chat thread (docs/design/CHAT-UI.md section 3.2; docs/DECISIONS.md D-thread-routes).
+  // Query parameters are listed in THREAD_QUERY. `unread` is matched before `{id}`: thread ids
+  // always start with `thr_`. requestId comes from RequestContext; writes to an existing thread
+  // need expectedRevision.
+  { method: 'GET', path: '/v1/threads', request: z.undefined(), response: objectResponse(z.strictObject({ threads: z.array(ThreadSchema), cursor: z.union([z.string().min(1), z.null()]) })) },
+  { method: 'POST', path: '/v1/threads', request: z.strictObject({ workspaceId }), response: objectResponse(ThreadSchema) },
+  { method: 'GET', path: '/v1/threads/unread', request: z.undefined(), response: objectResponse(z.strictObject({ counts: z.record(ThreadIdSchema, z.number().int().min(0)) })) },
+  { method: 'GET', path: '/v1/threads/{id}', request: z.undefined(), response: objectResponse(z.strictObject({ thread: ThreadSchema, messages: z.array(MessageSchema).max(THREAD_PAGE_SIZE), hasMore: z.boolean() })) },
+  { method: 'PATCH', path: '/v1/threads/{id}', request: threadPatch, response: objectResponse(ThreadSchema) },
+  { method: 'GET', path: '/v1/threads/{id}/messages', request: z.undefined(), response: objectResponse(z.strictObject({ messages: z.array(MessageSchema).max(THREAD_PAGE_SIZE), hasMore: z.boolean() })) },
+  { method: 'POST', path: '/v1/threads/{id}/messages', request: postMessage, response: objectResponse(z.strictObject({ messageId: MessageIdSchema, replyId: MessageIdSchema })) },
+  { method: 'GET', path: '/v1/threads/{id}/events', request: z.undefined(), response: objectResponse(z.strictObject({ frames: z.array(ThreadStreamFrameSchema), cursor: z.string().min(1) })) },
+  { method: 'POST', path: '/v1/threads/{id}/messages/{mid}/stop', request: z.strictObject({}), response: objectResponse(MessageSchema) },
+  { method: 'POST', path: '/v1/threads/{id}/messages/{mid}/parts/{pid}/retry', request: z.strictObject({}), response: objectResponse(z.strictObject({ part: MessagePartSchema })) },
+  { method: 'POST', path: '/v1/threads/{id}/choices', request: z.strictObject({ messageId: MessageIdSchema, index: z.number().int().min(0).max(MAX_CHOICES - 1) }), response: objectResponse(z.strictObject({ messageId: MessageIdSchema, replyId: MessageIdSchema })) },
+  { method: 'GET', path: '/v1/thread-links', request: z.undefined(), response: listOf(ThreadLinkSchema) },
 ] as const;
+
+// Query parameters of the thread GET routes (all optional strings unless noted).
+export const THREAD_QUERY = {
+  '/v1/threads': ['workspace', 'archived', 'cursor'],
+  '/v1/threads/{id}/messages': ['before', 'limit'],
+  '/v1/threads/{id}/events': ['cursor'],
+  '/v1/thread-links': ['objectType', 'objectId'],
+} as const;
 
 export type RouteTable = typeof ROUTES;

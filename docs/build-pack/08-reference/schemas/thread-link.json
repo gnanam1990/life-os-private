@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/thread-link.json",
+  "type": "object",
+  "properties": {
+    "threadId": {
+      "type": "string",
+      "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "messageId": {
+      "type": "string",
+      "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "objectType": {
+      "type": "string",
+      "enum": [
+        "case",
+        "watch",
+        "action",
+        "decision",
+        "source",
+        "draft"
+      ]
+    },
+    "objectId": {
+      "type": "string",
+      "pattern": "^[a-z]+_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "required": [
+    "threadId",
+    "messageId",
+    "objectType",
+    "objectId",
+    "createdAt"
+  ],
+  "additionalProperties": false,
+  "title": "ThreadLink",
+  "description": "Reverse link from a record to the thread message that produced it. docs/design/CHAT-UI.md 3.1."
+}

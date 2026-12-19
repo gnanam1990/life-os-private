@@ -1,0 +1,15 @@
+{
+  "cursor": "000000000007",
+  "threadId": "thr_01J00000000000000000000001",
+  "messageId": "msg_01J00000000000000000000002",
+  "kind": "part.updated",
+  "at": "2030-03-01T09:01:30Z",
+  "payload": {
+    "part": {
+      "id": "part_01J00000000000000000000002",
+      "kind": "step",
+      "label": "looking_up_prices",
+      "state": "running"
+    }
+  }
+}

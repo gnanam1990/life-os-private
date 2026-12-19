@@ -152,7 +152,7 @@ npm i class-variance-authority clsx tailwind-merge
 npm i @fontsource-variable/inter @fontsource-variable/geist-mono
 ```
 
-Not installed, on purpose: `cmdk` (a command bar is a text prompt field; spec principle 1 forbids any prompt field, and the nav is six items), `framer-motion`/`motion` (CSS covers every motion above), a chart library (the two charts are hand-drawn SVG so patterns, outlines and accessible tables are exact), a date-picker library (native `<input type="date">` works in Electron and Capacitor and is accessible), any "animated" catalog component (Halo, Gooey, Shiny, Ripple, Number Flow).
+Not installed, on purpose: `cmdk` (the only text field for instructions is the chat composer, `docs/DECISIONS.md` D-chat-thread; a command palette would be a second one, and the sidebar is a searchable conversation list), `framer-motion`/`motion` (CSS covers every motion above), a chart library (the two charts are hand-drawn SVG so patterns, outlines and accessible tables are exact), a date-picker library (native `<input type="date">` works in Electron and Capacitor and is accessible), any "animated" catalog component (Halo, Gooey, Shiny, Ripple, Number Flow).
 
 | Spec component / need | Build from | Notes |
 |---|---|---|
@@ -186,6 +186,8 @@ The catalog check (`ui-motion-library`): the only patterns adopted are the plain
 ## 8. App frame and per-screen layout
 
 ### 8.1 Frame
+
+> The nav rows and the phone tab bar below are replaced by the conversation list of `docs/DECISIONS.md` D-chat-nav (layout in `docs/design/CHAT-UI.md` section 1). Tokens, top bar, banner and page header rules below still hold.
 
 | Width | Frame |
 |---|---|
@@ -266,7 +268,7 @@ Icons
 Spacing and layout
 - [ ] Every spacing value is a step of the 4px scale; same things have the same size (one row height per list, one card padding per row of cards).
 - [ ] Space inside a group is smaller than between groups (12 under a heading, 32 between sections).
-- [ ] Sidebar rows 36 with 2 gap; tab bar exactly four items with labels; every phone target at least 44×44.
+- [ ] Sidebar rows 36 with 2 gap; no phone tab bar (D-chat-nav), the conversation drawer opens from a 44×44 menu button; every phone target at least 44×44.
 - [ ] No cards inside cards; grouped content inside a card uses hairlines or a muted panel.
 - [ ] Wide layout uses real app proportions (240 sidebar, content to 1200); phone has no horizontal scroll except the segmented tab track; text at 200% does not clip.
 

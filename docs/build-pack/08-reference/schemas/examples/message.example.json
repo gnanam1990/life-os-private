@@ -1,0 +1,56 @@
+{
+  "id": "msg_01J00000000000000000000002",
+  "threadId": "thr_01J00000000000000000000001",
+  "seq": 2,
+  "role": "app",
+  "status": "complete",
+  "origin": "reply",
+  "replyTo": "msg_01J00000000000000000000001",
+  "requestId": "req-example-0002",
+  "parts": [
+    {
+      "id": "part_01J00000000000000000000001",
+      "kind": "line",
+      "origin": "model",
+      "text": "Here are the offers for this model, next to your envelope.",
+      "fallbackKey": "lookup_done"
+    },
+    {
+      "id": "part_01J00000000000000000000002",
+      "kind": "step",
+      "label": "looking_up_prices",
+      "state": "done",
+      "callId": "call_01J00000000000000000000001",
+      "ms": 4200
+    },
+    {
+      "id": "part_01J00000000000000000000003",
+      "kind": "line",
+      "origin": "code",
+      "key": "lookup_done",
+      "refs": {
+        "case": "case_01J00000000000000000000001"
+      }
+    },
+    {
+      "id": "part_01J00000000000000000000004",
+      "kind": "card",
+      "template": "item",
+      "cardType": "offer",
+      "ref": {
+        "kind": "offer",
+        "id": "offer_01J00000000000000000000001"
+      },
+      "revisionAtPost": 1
+    },
+    {
+      "id": "part_01J00000000000000000000005",
+      "kind": "openui",
+      "caseId": "case_01J00000000000000000000001",
+      "group": "compare",
+      "fallback": "not_set_up"
+    }
+  ],
+  "createdAt": "2030-03-01T09:01:00Z",
+  "updatedAt": "2030-03-01T09:02:00Z"
+}

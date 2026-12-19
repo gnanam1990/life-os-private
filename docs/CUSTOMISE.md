@@ -7,7 +7,7 @@ Everything visual comes from one token file and one component kit. Change a toke
 | Colours, fonts, type sizes, radius, shadows, motion, widths | `apps/web/src/styles/tokens.css` |
 | Components (buttons, cards, labels, dialogs, tables, envelope…) | `apps/web/src/components/ui/` |
 | App frame (sidebar, rail, tab bar, top bar, page header, theme) | `apps/web/src/components/app-shell/` |
-| Nav items and the screen list | `apps/web/src/app.tsx` (`NAV`, `SECONDARY_NAV`, `PHONE_TABS`) |
+| Nav items and the screen list | `apps/web/src/app.tsx` (`NAV`, `SECONDARY_NAV`, `PHONE_TABS`). Being replaced by the conversation list and the Library group (`docs/DECISIONS.md` D-chat-nav, `docs/design/CHAT-UI.md`) |
 | Design rules and why | `docs/design/DIRECTION.md`; visual references in `docs/design/references.md` |
 | Live preview of every component | `http://localhost:5173/__gallery` while `pnpm dev` runs (development builds only) |
 
@@ -71,6 +71,8 @@ The theme setting lives in `components/app-shell/theme.ts` (stored on this devic
 7. Do not write sample, mock or placeholder words in product code; `pnpm scan:no-sample` refuses them outside tests.
 
 ## Add a screen and a nav item
+
+> After the chat shell lands (D-chat-nav), a new screen goes into the Library group rather than the main nav. Until then the steps below apply.
 
 In `apps/web/src/app.tsx`:
 

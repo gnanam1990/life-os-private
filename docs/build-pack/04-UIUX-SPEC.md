@@ -17,7 +17,7 @@ Section numbers are cited from the module specs. Do not renumber them.
 
 | # | Principle | What it means on screen |
 |---|---|---|
-| 1 | No chat | There is no chat box, no message thread and no prompt field anywhere. The owner acts through cards, forms and buttons. The voice question is one question and one answer card |
+| 1 | One thread, cards inside (replaced 19 Dec 2026, `docs/DECISIONS.md` D-chat-thread) | Was "No chat". The main surface is now one chat thread per conversation with a composer, live cards inside replies and a canvas panel (`docs/design/CHAT-UI.md`). The owner still acts through cards, forms and buttons for anything that writes or leaves the device: typed text approves nothing, and reply prose never carries a figure (D-reply-prose). The voice question is one question and one answer card |
 | 2 | Code owns numbers | The model writes IDs and labels only. No component prop carries an amount. A view takes an ID and loads its own figures from the application core. Every amount on screen comes from code |
 | 3 | Every value shows its label | Each value carries one of five labels: observed, owner-entered, estimated, missing, stale. The label is shown as a word and an icon. Colour is an extra signal, never the only one |
 | 4 | The screen is never blank | When a generated screen is unavailable, the fixed Standard view shows the same data, with the words "Standard view" and the reason |
@@ -361,6 +361,8 @@ The layouts are tested at 375, 768 and 1440px (T27).
 
 ### 4.2 Primary navigation
 
+> Replaced 19 Dec 2026 by `docs/DECISIONS.md` D-chat-nav: the sidebar lists conversations grouped by workspace, and the screens below move to a "Library" group. There is no phone tab bar. The table is kept for the screen numbers it cites.
+
 | Order | Item | Opens | Wide and medium | Phone |
 |---|---|---|---|---|
 | 1 | Today | Screen 1 | Sidebar | Bottom bar |
@@ -408,7 +410,7 @@ The phone "More" sheet lists: Plans, Decisions, Vaults, Receipt, Settings. The e
 - A case header shows: the case title, the workspace, the state (`open`, `waiting`, `watching`, `done` as "Open", "Waiting", "Watching", "Done"), and the links "Receipt" and "Progress".
 - A banner across the top reports one of these, when true: locked, offline, a key not set up. Only one banner shows at a time, in that order of priority.
 - A dialog is used only to confirm a destructive step, to show a recovery key, and for the text preview before a draft. Everything else is a page or a panel.
-- There is no floating button for a chat, an assistant or a prompt.
+- There is no floating button for a chat, an assistant or a prompt. The composer of the chat thread (D-chat-thread) is part of the thread column, not a floating control, and there is no command palette.
 
 ## 5. Components
 
@@ -1584,7 +1586,7 @@ A wrong key reads "This key does not open this backup." and nothing is restored.
 13. **"Not set up" is the phrase** for a missing key, endpoint or worker. It always comes with a way forward: manual entry, and a link to Connections.
 14. **"Possible" until confirmed.** "Possible match", "Possible duplicate". Never "fraud".
 15. **Saving promises nothing.** No string implies a purchase, a message or a booking.
-16. **No chat words.** No "Ask me anything", "Message", "Reply to the assistant", "Prompt" or "Type a question". Nothing in the app speaks as "I", except the Mirror's fixed line "I need more comparable decisions", which is the plan's.
+16. **No chat words.** No "Ask me anything", "Reply to the assistant", "Prompt" or "Type a question". The chat thread (D-chat-thread) keeps this rule: the composer says "Describe a decision, or add an invoice" and the app never names itself an assistant. "Message" may name a thread message in system strings ("Not delivered", "Updated since this message"). Nothing in the app speaks as "I", except the Mirror's fixed line "I need more comparable decisions", which is the plan's.
 17. **Dates and times** are shown in the owner's timezone. A relative time ("2 hours ago") always has the exact time available on focus and to a screen reader.
 18. **English only** in this version.
 

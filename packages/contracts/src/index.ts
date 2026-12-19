@@ -1,7 +1,7 @@
 export const packageName = '@lifeos/contracts' as const;
 
 export * from './ports.js';
-export { ROUTES, ErrorCode } from './routes.js';
+export { ROUTES, ErrorCode, THREAD_PAGE_SIZE, THREAD_QUERY } from './routes.js';
 export type { RouteSpec } from './routes.js';
 
 export * from './schemas/action.js';
@@ -41,6 +41,11 @@ export * from './schemas/repair-shop.js';
 export * from './schemas/scenario.js';
 export * from './schemas/settings.js';
 export * from './schemas/source.js';
+export * from './schemas/thread.js';
+export * from './schemas/thread-event.js';
+export * from './schemas/thread-intent.js';
+export * from './schemas/thread-link.js';
+export * from './schemas/message.js';
 export * from './schemas/trip-component.js';
 export * from './schemas/vault.js';
 export * from './schemas/watch.js';

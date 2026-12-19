@@ -23,7 +23,7 @@ function schemaFor(name: string): z.ZodTypeAny {
 const files = readdirSync(examplesDir).filter((f) => f.endsWith('.example.json'));
 
 it('every schema has an example file', () => {
-  expect(files.length).toBe(41);
+  expect(files.length).toBe(45);
 });
 
 for (const file of files) {
