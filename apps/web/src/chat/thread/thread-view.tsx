@@ -14,6 +14,7 @@ import { takeFirstMessage } from '../handoff.js';
 import { ERRORS, lookup } from '../copy.js';
 import { AppMessage, OwnerMessage, PendingMessage } from './messages.js';
 import { ThreadSkeleton } from './thread-skeleton.js';
+import { useCardBodyReady } from '../cards/card-view.js';
 import { ownerTextOf, ReplyTextContext } from '../reply-text.js';
 import { useStickToBottom } from './use-stick-to-bottom.js';
 import { useArrivals } from '../../motion/use-arrivals.js';
@@ -50,6 +51,8 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   // threadId is null until the conversation has loaded, so what loads first never counts as arriving.
   const arrived = useArrivals(data.messages.map((m) => m.id), threadId);
   const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;
+  const cardsReady = useCardBodyReady();
+  const hasCards = data.messages.some((m) => m.parts.some((p) => p.kind === 'card'));
 
   const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
     setSends((n) => n + 1);
@@ -64,6 +67,8 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   }, [load.state, threadId]);
 
   if (load.state === 'loading' && data.thread === null) return <ThreadSkeleton />;
+  // Cards paint at their full height on the first frame: the thread waits for the card registry.
+  if (hasCards && !cardsReady) return <ThreadSkeleton />;
   if (load.state === 'error' && data.thread === null) {
     return (
       <div className="mx-auto w-full max-w-180 p-6">

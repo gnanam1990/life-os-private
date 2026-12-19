@@ -7,19 +7,23 @@ import type { Page } from 'playwright';
 type Check = (name: string, cond: boolean, detail?: string) => void;
 
 interface PerfWindow {
-  __lifeosPerf?: { cls: number; longTasks: number[]; mark: number };
+  __lifeosPerf?: { cls: number; shifts: string[]; longTasks: number[]; mark: number };
 }
 
 /** Installed before any page script runs, so the first shift and task are seen. */
 export function observePerformance(): void {
-  const perf = { cls: 0, longTasks: [] as number[], mark: 0 };
+  const perf = { cls: 0, shifts: [] as string[], longTasks: [] as number[], mark: 0 };
   (globalThis as PerfWindow).__lifeosPerf = perf;
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries() as (PerformanceEntry & {
       value: number;
       hadRecentInput: boolean;
+      sources?: { node?: Node | null }[];
     })[]) {
-      if (!entry.hadRecentInput) perf.cls += entry.value;
+      if (entry.hadRecentInput) continue;
+      perf.cls += entry.value;
+      const nodes = (entry.sources ?? []).map((s) => (s.node instanceof Element ? `${s.node.tagName}.${String(s.node.className).slice(0, 40)}` : '?'));
+      perf.shifts.push(`${entry.value.toFixed(3)} ${nodes.join(' + ')}`);
     }
   }).observe({ type: 'layout-shift', buffered: true });
   new PerformanceObserver((list) => {
@@ -66,18 +70,16 @@ export async function perfJourney(page: Page, check: Check, webBase: string): Pr
     );
     return;
   }
-  await page.waitForTimeout(3000);
+  // The reply finishes first, so the reopen measures a settled conversation.
+  await page.getByRole('button', { name: 'Stop the reply' }).waitFor({ state: 'detached', timeout: 20_000 }).catch(() => undefined);
+  await page.waitForTimeout(1000);
 
   // Open it again from cold: the observer starts before the first paint.
   await page.reload();
   await composer(page).waitFor({ timeout: 15_000 });
   await page.waitForTimeout(1500);
-  const cls = await page.evaluate(() => (globalThis as PerfWindow).__lifeosPerf?.cls ?? -1);
-  check(
-    `T32 opening a conversation shifts nothing (CLS ${cls.toFixed(3)} <= ${CLS_BUDGET})`,
-    cls >= 0 && cls <= CLS_BUDGET,
-    String(cls),
-  );
+  const { cls, shifts } = await page.evaluate(() => ({ cls: (globalThis as PerfWindow).__lifeosPerf?.cls ?? -1, shifts: (globalThis as PerfWindow).__lifeosPerf?.shifts ?? [] }));
+  check(`T32 opening a conversation shifts nothing (CLS ${cls.toFixed(3)} <= ${CLS_BUDGET})`, cls >= 0 && cls <= CLS_BUDGET, shifts.join(' | '));
 
   await page.evaluate(() => {
     const perf = (globalThis as PerfWindow).__lifeosPerf;
