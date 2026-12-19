@@ -84,4 +84,14 @@ describe('template group runtime libraries', () => {
       else process.env.TZ = originalTimezone;
     }
   });
+
+  it('official links render the address stored in evidence', async () => {
+    render(
+      <DataClientContext.Provider value={templateDataClient()}>
+        <Renderer library={GROUP_RUNTIME_LIBRARIES.renew_or_cancel as never} response={GROUP_EXAMPLE_PROGRAMS.renew_or_cancel} />
+      </DataClientContext.Provider>,
+    );
+    const link = await screen.findByRole('link', { name: 'Official terms' });
+    expect(link.getAttribute('href')).toBe('https://provider.example/terms');
+  });
 });
