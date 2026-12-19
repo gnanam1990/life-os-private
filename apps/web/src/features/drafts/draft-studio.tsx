@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Transport } from '../../transport.js';
 import type {
   DraftEndpointSetting,
@@ -8,6 +8,8 @@ import type {
 import {
   approvePreview,
   completeHandoff,
+  confirmMailHandoff,
+  launchMailApp,
   showPreview,
   type DraftStatus,
   type DraftStudioControl,
@@ -39,6 +41,9 @@ export function DraftStudio(props: DraftStudioProps) {
   const [subject, setSubject] = useState(props.initialSubject ?? '');
   const [status, setStatus] = useState<DraftStatus>(null);
   const [busy, setBusy] = useState(false);
+  const [mailPending, setMailPending] = useState(false);
+  // A confirmation belongs to the exact draft that was opened; any edit voids it.
+  useEffect(() => setMailPending(false), [draftText, recipient, subject]);
 
   const control: DraftStudioControl = {
     transport: props.transport,
@@ -115,7 +120,17 @@ export function DraftStudio(props: DraftStudioProps) {
       />
       <HandoffControls
         disabled={draftText.trim() === '' || recipient.trim() === '' || subject.trim() === '' || busy}
-        handoff={(channel) => void completeHandoff(control, channel)}
+        handoff={(channel) => {
+          setMailPending(false);
+          void completeHandoff(control, channel);
+        }}
+        openMailApp={() => void launchMailApp(control).then(setMailPending)}
+        mailPending={mailPending && !busy}
+        confirmMail={(opened) => {
+          setMailPending(false);
+          if (opened) void confirmMailHandoff(control);
+          else setStatus({ kind: 'info', text: 'Nothing was recorded. The draft is still in the editor.' });
+        }}
       />
       <p className="text-sm text-neutral-600">
         Hand-off never sends the draft inside Life OS. Your own app or file remains under your control.

@@ -110,7 +110,7 @@ export const ROUTES: readonly RouteSpec[] = [
   { method: 'GET', path: '/v1/actions/{id}', request: z.undefined(), response: objectResponse(ActionSchema) },
   { method: 'GET', path: '/v1/actions', request: z.undefined(), response: objectResponse(z.strictObject({ actions: z.array(ActionSchema), inbox: z.array(ActionSchema) })) },
   { method: 'POST', path: '/v1/voice/questions', request: z.strictObject({ transcript: z.string() }), response: z.unknown() },
-  { method: 'POST', path: '/v1/drafts', request: z.strictObject({ purpose: z.enum(['reply', 'reminder', 'notice']), previewedText: z.string(), previewHash: z.string() }), response: z.unknown() },
+  { method: 'POST', path: '/v1/drafts', request: z.strictObject({ purpose: z.enum(['reply', 'reminder', 'notice']), route: z.enum(['text_with_preview', 'local']), previewedText: z.string(), previewHash: z.string() }), response: z.unknown() },
   { method: 'POST', path: '/v1/lock', request: z.strictObject({ reason: z.string() }), response: objectResponse(z.strictObject({ locked: z.boolean() })) },
   { method: 'POST', path: '/v1/unlock', request: z.strictObject({ proof: z.string() }), response: objectResponse(z.strictObject({ locked: z.boolean() })) },
   { method: 'POST', path: '/v1/backup', request: z.strictObject({ vaultId: ulidish }), response: z.unknown() },

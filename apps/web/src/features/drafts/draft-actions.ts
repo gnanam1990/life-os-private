@@ -55,8 +55,11 @@ export async function showPreview(control: DraftStudioControl): Promise<void> {
 export async function approvePreview(control: DraftStudioControl, preview: DraftPreview): Promise<void> {
   control.setBusy(true);
   control.setStatus(null);
+  // The approved preview's route travels with the request so the service drafts
+  // on the endpoint the owner saw named, never a different one.
   const result = await requestDraft(control.transport, {
     purpose: control.purpose,
+    route: preview.route,
     previewedText: preview.exactText,
     previewHash: preview.previewHash,
   });
@@ -73,7 +76,11 @@ export async function approvePreview(control: DraftStudioControl, preview: Draft
   control.setStatus({ kind: 'info', text: 'Draft ready. Review it before any hand-off.' });
 }
 
-export async function completeHandoff(control: DraftStudioControl, channel: HandoffChannel): Promise<void> {
+async function recordHandoff(
+  control: DraftStudioControl,
+  channel: HandoffChannel,
+  deliverFirst: boolean,
+): Promise<boolean> {
   control.setBusy(true);
   control.setStatus(null);
   let deliveryError: string | null = null;
@@ -87,15 +94,17 @@ export async function completeHandoff(control: DraftStudioControl, channel: Hand
       subject: control.subject,
       draftText: control.draftText,
     },
-    async () => {
-      const delivered = await deliverToOwnerApp(channel, {
-        recipient: control.recipient,
-        subject: control.subject,
-        body: control.draftText,
-      });
-      if (!delivered.ok) deliveryError = delivered.error;
-      return delivered;
-    },
+    deliverFirst
+      ? async () => {
+          const delivered = await deliverToOwnerApp(channel, {
+            recipient: control.recipient,
+            subject: control.subject,
+            body: control.draftText,
+          });
+          if (!delivered.ok) deliveryError = delivered.error;
+          return delivered;
+        }
+      : undefined,
   );
   control.setBusy(false);
   if (!recorded.ok) {
@@ -105,7 +114,41 @@ export async function completeHandoff(control: DraftStudioControl, channel: Hand
         deliveryError ??
         `The draft reached the chosen hand-off format, but recording failed: ${recorded.error}`,
     });
-    return;
+    return false;
   }
   control.setStatus({ kind: 'info', text: 'Handed off, not sent. The case stays in Waiting.' });
+  return true;
+}
+
+/** Copy and .eml export: the browser reports whether they worked, so the hand-off is recorded at once. */
+export async function completeHandoff(control: DraftStudioControl, channel: 'copy' | 'eml'): Promise<void> {
+  await recordHandoff(control, channel, true);
+}
+
+/**
+ * A mailto: link only asks the browser to open the owner's mail app; the page
+ * cannot tell whether it opened or the owner dismissed the prompt. So the launch
+ * records nothing, and the hand-off is recorded only when the owner confirms.
+ */
+export async function launchMailApp(control: DraftStudioControl): Promise<boolean> {
+  control.setStatus(null);
+  const launched = await deliverToOwnerApp('mailto', {
+    recipient: control.recipient,
+    subject: control.subject,
+    body: control.draftText,
+  });
+  if (!launched.ok) {
+    control.setStatus({ kind: 'error', text: `The mail app could not be opened: ${launched.error}` });
+    return false;
+  }
+  control.setStatus({
+    kind: 'info',
+    text: 'Your mail app was asked to open. Nothing is recorded until you confirm the draft opened there.',
+  });
+  return true;
+}
+
+/** The owner confirmed the compose window opened with the draft. */
+export async function confirmMailHandoff(control: DraftStudioControl): Promise<boolean> {
+  return recordHandoff(control, 'mailto', false);
 }

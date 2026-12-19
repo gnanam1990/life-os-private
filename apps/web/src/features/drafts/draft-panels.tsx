@@ -1,5 +1,4 @@
 import type { DraftPreview, TextDraftRoute } from '../../../../../packages/model/src/drafts/index.js';
-import type { HandoffChannel } from './handoff.js';
 
 const fieldLabel = 'grid gap-1 text-sm font-medium text-neutral-800';
 const inputClass =
@@ -137,33 +136,47 @@ export function OwnerFields(props: {
   );
 }
 
-export function HandoffControls(props: { disabled: boolean; handoff: (channel: HandoffChannel) => void }) {
+export function HandoffControls(props: {
+  disabled: boolean;
+  handoff: (channel: 'copy' | 'eml') => void;
+  openMailApp: () => void;
+  mailPending: boolean;
+  confirmMail: (opened: boolean) => void;
+}) {
   return (
-    <div aria-label="Hand-off choices" className="flex flex-wrap gap-2">
-      <button
-        className={secondaryButton}
-        type="button"
-        disabled={props.disabled}
-        onClick={() => props.handoff('copy')}
-      >
-        Copy draft
-      </button>
-      <button
-        className={secondaryButton}
-        type="button"
-        disabled={props.disabled}
-        onClick={() => props.handoff('mailto')}
-      >
-        Open mail app
-      </button>
-      <button
-        className={secondaryButton}
-        type="button"
-        disabled={props.disabled}
-        onClick={() => props.handoff('eml')}
-      >
-        Export .eml
-      </button>
+    <div className="grid gap-3">
+      <div aria-label="Hand-off choices" className="flex flex-wrap gap-2">
+        <button
+          className={secondaryButton}
+          type="button"
+          disabled={props.disabled}
+          onClick={() => props.handoff('copy')}
+        >
+          Copy draft
+        </button>
+        <button className={secondaryButton} type="button" disabled={props.disabled} onClick={props.openMailApp}>
+          Open mail app
+        </button>
+        <button
+          className={secondaryButton}
+          type="button"
+          disabled={props.disabled}
+          onClick={() => props.handoff('eml')}
+        >
+          Export .eml
+        </button>
+      </div>
+      {props.mailPending && (
+        <div role="group" aria-label="Confirm the mail app opened" className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-neutral-800">Did your mail app open with this draft?</p>
+          <button className={primaryButton} type="button" onClick={() => props.confirmMail(true)}>
+            Yes, record the hand-off
+          </button>
+          <button className={secondaryButton} type="button" onClick={() => props.confirmMail(false)}>
+            No, it did not open
+          </button>
+        </div>
+      )}
     </div>
   );
 }

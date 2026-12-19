@@ -1,7 +1,9 @@
 import type { Transport } from '../../transport.js';
+import type { TextDraftRoute } from '../../../../../packages/model/src/drafts/index.js';
 
 export interface ServiceDraftRequest {
   purpose: 'reply' | 'reminder' | 'notice';
+  route: TextDraftRoute;
   previewedText: string;
   previewHash: string;
 }
@@ -26,6 +28,7 @@ export async function requestDraft(
 ): Promise<ServiceDraftResult> {
   const res = await transport.post('/v1/drafts', {
     purpose: input.purpose,
+    route: input.route,
     previewedText: input.previewedText,
     previewHash: input.previewHash,
   });
