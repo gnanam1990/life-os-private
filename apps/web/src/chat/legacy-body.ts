@@ -27,5 +27,7 @@ export const LEGACY_BODY = cn(
   '[&_button:not([data-kit])]:transition-colors [&_button:not([data-kit])]:duration-(--lo-dur-2) [&_button:not([data-kit]):hover]:bg-secondary-hover',
   '[&_button:disabled]:opacity-40 [&_form_button[type=submit]]:border-primary-border [&_form_button[type=submit]]:bg-primary [&_form_button[type=submit]]:text-primary-ink',
   '[&_a]:underline [&_a]:underline-offset-4',
+  // A screen's own skip link stays for keyboards but shows only on focus (the shell has one).
+  '[&_a[href^="#"]:not([href^="#/"]):not(:focus)]:sr-only',
   '[&_section]:my-4 [&_nav_ul]:flex-row [&_nav_ul]:flex-wrap',
 );

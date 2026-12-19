@@ -41,7 +41,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const threadId = data.thread?.id ?? null;
   const last = data.messages[data.messages.length - 1];
   const contentKey = `${data.messages.length}:${last?.parts.length ?? 0}:${last?.status ?? ''}:${data.pending.length}`;
-  const { containerRef, showJumpToLatest, scrollToBottom } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends });
+  const { containerRef, showJumpToLatest, scrollToBottom } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
   const reply = runningReply(data.messages);
   const tz = useMemo(deviceTimeZone, []);
   const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;

@@ -18,7 +18,8 @@ function fillSlot(slot: string, refs: Readonly<Record<string, string>>, payload:
   const id = refs[slot];
   switch (slot) {
     case 'case':
-      return payload !== null ? <Masked>{payload.case.objective}</Masked> : 'the case';
+      // The line supplies its own full stop; an objective typed as a question keeps only its own.
+      return payload !== null ? <Masked>{payload.case.objective.replace(/[.!?]+\s*$/, '')}</Masked> : 'the case';
     case 'workspace':
       return (id !== undefined ? workspaceName(id) : null) ?? 'this workspace';
     case 'offer': {

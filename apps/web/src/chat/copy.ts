@@ -1,3 +1,4 @@
+import { COPY, isCopyKey } from '@lifeos/core';
 // The words of the thread (CHAT-UI section 3.3). Owner-editable like components/ui/labels.ts:
 // change a sentence here and every reply that uses its key follows. A reply stores only the key
 // and record ids; figures and names are filled in the page from the referenced record, through
@@ -150,13 +151,18 @@ export function plainKey(key: string): string {
   return words.length === 0 ? '' : `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`;
 }
 
+/** The core's copy table (packages/core/src/thread/copy.ts) is the contract and wins; the UI
+ * tables cover keys the core does not write. */
 export function lookup(table: Readonly<Record<string, string>>, key: string): string {
+  if (isCopyKey(key)) return COPY[key];
   return table[key] ?? plainKey(key);
 }
 
 // The composer and thread chrome.
 export const COMPOSER_LABEL = 'Message';
 export const COMPOSER_HINT = 'Describe a decision, or add an invoice';
+/** One line on a phone. */
+export const COMPOSER_HINT_SHORT = 'Describe a decision';
 
 export const ROUTE_CAPTIONS: Readonly<Record<string, string>> = {
   states_only: 'Text stays on this device',

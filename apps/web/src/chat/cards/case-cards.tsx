@@ -249,7 +249,7 @@ export function CompareBoard({ part, payload }: { part: CardPart; payload: CaseP
   const offers = payload.offers.filter((o) => !o.excluded);
   const shown = [...offers].sort((a, b) => (a.price.value?.amountMinor ?? Number.MAX_SAFE_INTEGER) - (b.price.value?.amountMinor ?? Number.MAX_SAFE_INTEGER)).slice(0, 3);
   return (
-    <BoardCard title={lookup(CARD_TYPES, part.cardType)} onOpenBoard={() => openBoard('compare')} counts={offerCounts(payload.offers)} caption={<StaleCaption part={part} record={payload.case} />}>
+    <BoardCard title={lookup(CARD_TYPES, part.cardType)} onOpenBoard={() => openBoard('compare')} counts={payload.offers.length > 0 ? offerCounts(payload.offers) : undefined} caption={<StaleCaption part={part} record={payload.case} />}>
       {shown.length === 0 ? (
         <p className="text-body text-ink-2">No offers yet. Look up prices or enter one by hand in the board.</p>
       ) : (

@@ -10,7 +10,8 @@ import { VoiceQuestion } from '../../features/voice/index.js';
 import type { Transport } from '../../transport.js';
 import { speechConfigured, speechRecognizer } from '../../views/tool-views.js';
 import { maskSlots } from '@lifeos/core';
-import { COMPOSER_HINT, COMPOSER_LABEL, ROUTE_CAPTIONS } from '../copy.js';
+import { COMPOSER_HINT, COMPOSER_HINT_SHORT, COMPOSER_LABEL, ROUTE_CAPTIONS } from '../copy.js';
+import { useWidthClass } from '../use-media.js';
 import { sourceIdFrom, threadClient } from '../data/thread-client.js';
 import { AttachmentTiles, type Attachment } from './attachment-tiles.js';
 import { autosize } from './autosize.js';
@@ -145,6 +146,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 ) {
   const [text, setText] = useState('');
   const previewOn = workspace?.modelRoute === 'text_with_preview';
+  const widthClass = useWidthClass();
   const [note, setNote] = useState<string | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -277,7 +279,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             disabled={fieldDisabled}
             autoFocus={autoFocus}
             aria-describedby={describedBy}
-            placeholder={COMPOSER_HINT}
+            placeholder={widthClass === 'phone' ? COMPOSER_HINT_SHORT : COMPOSER_HINT}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
             onPaste={(e) => {

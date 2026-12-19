@@ -59,6 +59,13 @@ export function mergeMessages(current: readonly Message[], incoming: readonly Me
   return [...map.values()].sort(bySeq);
 }
 
+const STATUS_RANK: Readonly<Record<Message['status'], number>> = { pending: 0, running: 1, complete: 2, stopped: 2, failed: 2 };
+
+/** How far a copy of a message has come: its status first, then how many parts it holds. */
+function progress(m: Message): number {
+  return STATUS_RANK[m.status] * 10_000 + m.parts.length;
+}
+
 /** An owner send is reconciled once the stored message with its request id is known. */
 function dropReconciled(pending: readonly PendingSend[], messages: readonly Message[]): PendingSend[] {
   const stored = new Set(messages.filter((m) => m.role === 'owner').map((m) => m.requestId));
@@ -84,7 +91,16 @@ function applyEvent(messages: readonly Message[], event: ThreadEvent): readonly 
 export function threadReducer(state: ThreadState, action: ThreadAction): ThreadState {
   switch (action.type) {
     case 'loaded': {
-      const messages = mergeMessages([], action.messages);
+      // A snapshot read right after a send can be older than frames the stream already applied;
+      // a message keeps whichever copy is further along.
+      const known = new Map(state.messages.map((m) => [m.id, m]));
+      const messages = mergeMessages(
+        [],
+        action.messages.map((m) => {
+          const mine = known.get(m.id);
+          return mine !== undefined && progress(mine) > progress(m) ? mine : m;
+        }),
+      );
       return { ...state, thread: action.thread, messages, hasMore: action.hasMore, needsReload: false, pending: dropReconciled(state.pending, messages) };
     }
     case 'older':

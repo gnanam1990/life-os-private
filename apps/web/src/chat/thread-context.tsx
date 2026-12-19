@@ -59,6 +59,8 @@ function useCasePayload(transport: Transport, caseId: string | null) {
     caseId ?? 'none',
   );
   if (caseId === null) return null;
+  // Right after a case opens, the last result is still the empty one for "no case": loading.
+  if (loaded.state === 'ready' && (loaded.data === null || loaded.data.case.id !== caseId)) return { state: 'loading' as const, reload: loaded.reload };
   return loaded as Loaded<CasePayload> & { reload: () => void };
 }
 

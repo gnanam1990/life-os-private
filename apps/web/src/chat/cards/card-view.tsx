@@ -2,6 +2,9 @@ import { Component, type ReactNode } from 'react';
 import type { Action, OutboundCall, Workspace } from '@lifeos/contracts';
 import { CardFailed, CardSkeleton, type CardTemplateName } from '../../components/ui/card-templates.js';
 import { StatusCard } from '../../components/ui/card-templates.js';
+import { Button } from '../../components/ui/button.js';
+import type { CaseTab } from '../../router.js';
+import { useThreadContext } from '../thread-context.js';
 import type { CasePayload } from '../../views/case/case-data.js';
 import { lookup, LINES } from '../copy.js';
 import type { CardPart } from '../types.js';
@@ -76,8 +79,9 @@ function boardFor(part: CardPart): 'compare' | 'plan' | 'opinions' | null {
   return null;
 }
 
-/** One card that throws while rendering shows "Could not load this card." and the rest stays. */
-class CardBoundary extends Component<{ children: ReactNode }, { failed: boolean; attempt: number }> {
+/** A card (or board section) that throws while rendering shows "Could not load this card."
+ * with Try again, and the rest of the page stays. */
+export class CardBoundary extends Component<{ children: ReactNode }, { failed: boolean; attempt: number }> {
   override state = { failed: false, attempt: 0 };
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
@@ -96,6 +100,29 @@ export function CardView({ part }: { part: CardPart }) {
   );
 }
 
+const FORM_KINDS: Readonly<Record<string, 'quote' | 'envelope' | 'trip' | 'watch'>> = {
+  quote_form: 'quote',
+  quote_entry: 'quote',
+  envelope_form: 'envelope',
+  envelope_entry: 'envelope',
+  trip_component_form: 'trip',
+  trip_entry: 'trip',
+  watch_definition: 'watch',
+};
+
+/** A card whose full form lives on a board tab: one sentence and the button that opens it. */
+function BoardStatus({ sentence, tab }: { sentence: string; tab: CaseTab }) {
+  const { openBoard } = useThreadContext();
+  return <StatusCard kind="info" sentence={sentence} action={<Button size="sm" onClick={() => openBoard(tab)}>Open board</Button>} />;
+}
+
+/** A document read before the conversation has a case: its fields show once the case opens. */
+function CaptureOrHint({ part }: { part: CardPart }) {
+  const { casePayload } = useThreadContext();
+  if (casePayload === null) return <StatusCard kind="info" sentence="The document was read. Open a case from this file to check its fields." />;
+  return <CaseCard part={part} pick={(p) => p.case}>{(payload) => <CaptureCard payload={payload} documentId={part.ref.id} />}</CaseCard>;
+}
+
 function CardBody({ part }: { part: CardPart }) {
   const { template, ref, cardType } = part;
 
@@ -110,20 +137,24 @@ function CardBody({ part }: { part: CardPart }) {
   }
 
   if (template === 'status') {
-    if (cardType === 'consent_lookup') {
+    if (cardType === 'lookup_consent' || cardType === 'consent_lookup') {
       return (
         <CaseCard part={part} pick={(p) => p.case}>
           {(payload) => <ConsentCard payload={payload} />}
         </CaseCard>
       );
     }
+    if (cardType === 'repair_shops_consent' || cardType === 'watch_consent') return <BoardStatus sentence={lookup(LINES, cardType === 'watch_consent' ? 'watch_needs_consent' : 'repair_shops_need_consent')} tab="compare" />;
     if (cardType === 'not_set_up') return <NotSetUpCard />;
     if (cardType === 'preparing_view') return <StatusCard kind="preparing" sentence={lookup(LINES, 'preparing_view')} />;
     return <StatusCard kind="info" sentence={lookup(LINES, cardType)} />;
   }
 
   if (template === 'form') {
-    const kind = cardType === 'quote_entry' ? 'quote' : cardType === 'envelope_entry' ? 'envelope' : cardType === 'trip_entry' ? 'trip' : cardType === 'watch_definition' ? 'watch' : null;
+    if (cardType === 'outcome_form') return <BoardStatus sentence={lookup(LINES, 'outcome_entry')} tab="outcome" />;
+    if (cardType === 'draft_form') return <UnsupportedCard part={part} />;
+    if (cardType === 'capture') return <CaptureOrHint part={part} />;
+    const kind = FORM_KINDS[cardType] ?? null;
     return (
       <CaseCard part={part} pick={(p) => p.case}>
         {(payload) =>

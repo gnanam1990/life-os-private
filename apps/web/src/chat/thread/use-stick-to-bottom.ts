@@ -15,6 +15,8 @@ interface UseStickToBottomOptions {
   threshold?: number;
   /** Changes when new content arrives (e.g. the last message seq and part count). */
   contentKey?: string | number;
+  /** True once the thread's messages are on screen; the first landing waits for it. */
+  hasContent?: boolean;
   /** Thread id: switching resets the state. */
   sessionId?: string | null;
   /** Increments each time the owner sends; only that scrolls automatically. */
@@ -35,7 +37,9 @@ function prefersReducedMotion(): boolean {
  * Shows "Jump to latest" when the owner has scrolled up, scrolls on the owner's own new
  * message only, and resets when the thread changes.
  */
-export function useStickToBottom({ threshold = 50, contentKey, sessionId, ownerSendCount = 0 }: UseStickToBottomOptions = {}): UseStickToBottomReturn {
+const LANDING_SETTLE_MS = 1500;
+
+export function useStickToBottom({ threshold = 50, contentKey, sessionId, ownerSendCount = 0, hasContent = true }: UseStickToBottomOptions = {}): UseStickToBottomReturn {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const lastSessionIdRef = useRef<string | null | undefined>(sessionId);
@@ -61,19 +65,36 @@ export function useStickToBottom({ threshold = 50, contentKey, sessionId, ownerS
     }
   }, []);
 
-  // Reset when the thread changes, then land at the end once its content loads.
+  // Land at the end once per thread, the first time it has content (on open and on a switch).
+  const landedRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (sessionId !== lastSessionIdRef.current) {
       lastSessionIdRef.current = sessionId;
       setShowJumpToLatest(false);
-      const timer = setTimeout(() => {
-        scrollToBottom(false);
-        handleScroll();
-      }, SCROLL_CHECK_DELAY * 2);
-      return () => clearTimeout(timer);
     }
-    return undefined;
-  }, [sessionId, handleScroll, scrollToBottom]);
+    if (landedRef.current === sessionId || !hasContent) return undefined;
+    let observer: ResizeObserver | null = null;
+    let settle: ReturnType<typeof setTimeout> | null = null;
+    const timer = setTimeout(() => {
+      const container = containerRef.current;
+      if (container === null) return;
+      landedRef.current = sessionId;
+      scrollToBottom(false);
+      handleScroll();
+      // Cards load their records after the first paint and grow; stay at the end while they
+      // settle, then stop (later app content never moves the view).
+      const content = container.firstElementChild;
+      if (typeof ResizeObserver === 'undefined' || content === null) return;
+      observer = new ResizeObserver(() => scrollToBottom(false));
+      observer.observe(content);
+      settle = setTimeout(() => observer?.disconnect(), LANDING_SETTLE_MS);
+    }, SCROLL_CHECK_DELAY);
+    return () => {
+      clearTimeout(timer);
+      if (settle !== null) clearTimeout(settle);
+      observer?.disconnect();
+    };
+  }, [sessionId, hasContent, handleScroll, scrollToBottom]);
 
   useEffect(() => {
     const container = containerRef.current;

@@ -34,6 +34,14 @@ describe('thread state', () => {
     expect(next.messages[0]?.parts).toEqual([{ ...step, state: 'done', ms: 1200 }]);
   });
 
+  it('a snapshot older than the applied stream does not roll a reply back to running', () => {
+    const running = message({ id: id('msg', 'D'), seq: 2, status: 'running', parts: [] });
+    let s = threadReducer(EMPTY_THREAD_STATE, { type: 'loaded', thread: thread(), messages: [running], hasMore: false });
+    s = threadReducer(s, { type: 'frames', frames: [event('c5', running.id, { status: 'complete' }, 'message.status')] });
+    s = threadReducer(s, { type: 'loaded', thread: thread(), messages: [running], hasMore: false });
+    expect(s.messages[0]?.status).toBe('complete');
+  });
+
   it('a reset frame asks for a reload from storage', () => {
     const next = threadReducer(EMPTY_THREAD_STATE, { type: 'frames', frames: [{ type: 'reset', reason: 'cursor_expired', cursor: 'c9' }] });
     expect(next.needsReload).toBe(true);

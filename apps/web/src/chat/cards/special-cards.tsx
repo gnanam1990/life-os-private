@@ -201,7 +201,7 @@ export function ConsentCard({ payload }: { payload: CasePayload }) {
   return (
     <StatusCard
       kind={state === 'failed' ? 'error' : state === 'running' ? 'preparing' : 'info'}
-      sentence={state === 'failed' ? (message ?? 'The lookup did not run.') : state === 'running' ? 'Looking up prices' : lookup(LINES, 'lookup_consent')}
+      sentence={state === 'failed' ? (message ?? 'The lookup did not run.') : state === 'running' ? 'Looking up prices' : lookup(LINES, 'lookup_needs_consent')}
       detail={
         <ul className="flex flex-col gap-0.5">
           <li>Sends: model number, market</li>

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { PushPinIcon, PushPinSlashIcon, ReceiptIcon, XIcon } from '@phosphor-icons/react';
 import { CASE_TABS, type CaseTab } from '../../router.js';
 import { cn } from '../../components/ui/cn.js';
@@ -10,6 +17,7 @@ import { CardFailed, CardSkeleton } from '../../components/ui/card-templates.js'
 import { TAB_VIEWS } from '../../views/case/case-page.js';
 import { CardView } from '../cards/card-view.js';
 import { CaseStateChip } from '../cards/case-cards.js';
+import { CardBoundary } from '../cards/card-view.js';
 import { LEGACY_BODY } from '../legacy-body.js';
 import { useThreadContext } from '../thread-context.js';
 import { CANVAS_MAX, CANVAS_MIN, CANVAS_TAB_LABELS, readWidth, writeWidth } from './canvas-state.js';
@@ -93,7 +101,8 @@ function CanvasBody({ tab, onTab }: { tab: CaseTab; onTab: (t: CaseTab) => void 
   const { transport, casePayload } = useThreadContext();
   if (casePayload === null) return <p className="text-body text-ink-2">This conversation has no case yet.</p>;
   if (casePayload.state === 'loading') return <CardSkeleton template="board" />;
-  if (casePayload.state === 'error') return <CardFailed onRetry={casePayload.reload} detail={casePayload.message} />;
+  if (casePayload.state === 'error')
+    return <CardFailed onRetry={casePayload.reload} detail={casePayload.message} />;
   const data = casePayload.data;
   return (
     <div className="flex flex-col gap-6">
@@ -103,16 +112,18 @@ function CanvasBody({ tab, onTab }: { tab: CaseTab; onTab: (t: CaseTab) => void 
         value={tab}
         onValueChange={(v) => onTab(v as CaseTab)}
         items={CASE_TABS.map((t) => ({ value: t, label: CANVAS_TAB_LABELS[t] }))}
-        className="[&>[role=tablist]]:max-w-full [&>[role=tablist]]:overflow-x-auto"
+        className="[&>[role=tablist]]:max-w-full [&>[role=tablist]]:overflow-x-auto [&>[role=tablist]]:[scrollbar-width:none]"
       >
         {CASE_TABS.map((t) => {
           const View = TAB_VIEWS[t];
           return (
             <TabPanel key={t} value={t}>
               {t === tab ? (
-                <div className={LEGACY_BODY}>
-                  <View transport={transport} data={data} reload={casePayload.reload} />
-                </div>
+                <CardBoundary>
+                  <div className={LEGACY_BODY}>
+                    <View transport={transport} data={data} reload={casePayload.reload} />
+                  </div>
+                </CardBoundary>
               ) : null}
             </TabPanel>
           );
@@ -122,7 +133,19 @@ function CanvasBody({ tab, onTab }: { tab: CaseTab; onTab: (t: CaseTab) => void 
   );
 }
 
-function CanvasHeader({ keepOpen, onClose, onToggleKeepOpen, onTab, titleId }: { keepOpen: boolean; onClose(): void; onToggleKeepOpen(): void; onTab(t: CaseTab): void; titleId: string }) {
+function CanvasHeader({
+  keepOpen,
+  onClose,
+  onToggleKeepOpen,
+  onTab,
+  titleId,
+}: {
+  keepOpen: boolean;
+  onClose(): void;
+  onToggleKeepOpen(): void;
+  onTab(t: CaseTab): void;
+  titleId: string;
+}) {
   const { casePayload } = useThreadContext();
   const data = casePayload?.state === 'ready' ? casePayload.data : null;
   return (
@@ -131,7 +154,12 @@ function CanvasHeader({ keepOpen, onClose, onToggleKeepOpen, onTab, titleId }: {
         {data !== null ? <Masked>{data.case.objective}</Masked> : 'Board'}
       </h2>
       {data !== null ? <CaseStateChip state={data.case.state} /> : null}
-      <IconButton size="sm" label="Receipt" icon={<ReceiptIcon aria-hidden="true" />} onClick={() => onTab('receipt')} />
+      <IconButton
+        size="sm"
+        label="Receipt"
+        icon={<ReceiptIcon aria-hidden="true" />}
+        onClick={() => onTab('receipt')}
+      />
       <IconButton
         size="sm"
         label={keepOpen ? 'Stop keeping the board open' : 'Keep the board open'}
@@ -153,7 +181,15 @@ export function useCanvasWidth(): [number, (w: number) => void] {
   return [width, update];
 }
 
-export function CanvasPanel({ mode, open, tab, keepOpen, onTab, onClose, onToggleKeepOpen }: CanvasPanelProps) {
+export function CanvasPanel({
+  mode,
+  open,
+  tab,
+  keepOpen,
+  onTab,
+  onClose,
+  onToggleKeepOpen,
+}: CanvasPanelProps) {
   const [width, setWidth] = useCanvasWidth();
   const titleId = 'canvas-title';
 
@@ -175,20 +211,38 @@ export function CanvasPanel({ mode, open, tab, keepOpen, onTab, onClose, onToggl
   }
   if (!open) return null;
   return (
-    <section
-      aria-labelledby={titleId}
-      style={mode === 'column' ? { width } : undefined}
-      className={cn(
-        'flex min-h-0 flex-col bg-page',
-        mode === 'column' ? 'relative shrink-0 border-l border-line' : 'fixed top-14 right-0 bottom-0 z-30 w-[min(560px,calc(100%-80px))] animate-panel-in border-l border-line shadow-float motion-reduce:animate-none',
-      )}
-    >
-      {mode === 'column' ? <ResizeHandle width={width} onWidth={setWidth} /> : null}
-      <CanvasHeader keepOpen={keepOpen} onClose={onClose} onToggleKeepOpen={onToggleKeepOpen} onTab={onTab} titleId={titleId} />
-      <div className="min-h-0 flex-1 overflow-y-auto p-6">
-        <CanvasBody tab={tab} onTab={onTab} />
-      </div>
-    </section>
+    <>
+      {mode === 'overlay' ? (
+        // The thread behind the overlay dims; a click on it closes the board (Escape does too).
+        <div
+          aria-hidden="true"
+          onClick={onClose}
+          className="fixed top-14 right-0 bottom-0 left-0 z-20 animate-fade-in bg-ink/20 motion-reduce:animate-none md:left-20 dark:bg-page/60"
+        />
+      ) : null}
+      <section
+        aria-labelledby={titleId}
+        style={mode === 'column' ? { width } : undefined}
+        className={cn(
+          'flex min-h-0 flex-col bg-page',
+          mode === 'column'
+            ? 'relative shrink-0 border-l border-line'
+            : 'fixed top-14 right-0 bottom-0 z-30 w-[min(560px,calc(100%-80px))] animate-panel-in border-l border-line shadow-float motion-reduce:animate-none',
+        )}
+      >
+        {mode === 'column' ? <ResizeHandle width={width} onWidth={setWidth} /> : null}
+        <CanvasHeader
+          keepOpen={keepOpen}
+          onClose={onClose}
+          onToggleKeepOpen={onToggleKeepOpen}
+          onTab={onTab}
+          titleId={titleId}
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+          <CanvasBody tab={tab} onTab={onTab} />
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -196,4 +250,3 @@ function BoardTitle() {
   const { casePayload } = useThreadContext();
   return casePayload?.state === 'ready' ? <Masked>{casePayload.data.case.objective}</Masked> : <>Board</>;
 }
-
