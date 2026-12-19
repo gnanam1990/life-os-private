@@ -24,7 +24,14 @@ const server = createServer((req, res) => {
     const body = Buffer.concat(chunks);
     const digest = createHash('sha256').update(body).digest('hex').slice(0, 12);
     const headerNames = Object.keys(req.headers).sort().join(',');
-    const url = new URL(req.url ?? '/', target);
+    // Only the path is taken from the caller; host and scheme stay pinned to
+    // the configured upstream, so the proxy can never be turned onto another
+    // destination.
+    const base = new URL(target);
+    const pathOnly = (req.url ?? '/').replace(/^https?:\/\/[^/]+/, '');
+    const url = new URL(pathOnly, base);
+    url.host = base.host;
+    url.protocol = base.protocol;
     process.stdout.write(`${req.method} ${url.host}${url.pathname} bytes=${body.length} sha256=${digest} headers=${headerNames}\n`);
     try {
       const headers = {};
