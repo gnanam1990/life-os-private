@@ -24,6 +24,13 @@ interface DecisionsScreenProps {
   onRetry?: () => void;
 }
 
+function localIsoDate(time: number): string {
+  const value = new Date(time);
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
 function DecisionDetail({
   decision,
   onRecordOutcome,
@@ -50,7 +57,7 @@ function DecisionDetail({
         <dt>Observed outcome</dt>
         <dd>{decision.observedOutcome ?? 'Not recorded'}</dd>
       </dl>
-      {decision.observedOutcome === null && decision.reviewDate !== null && decision.reviewDate <= new Date().toISOString().slice(0, 10) && (
+      {decision.observedOutcome === null && decision.reviewDate !== null && decision.reviewDate <= localIsoDate(Date.now()) && (
         <p>What happened? Record the outcome.</p>
       )}
       <label htmlFor={`outcome-${decision.id}`}>Outcome for {decision.title}</label>
