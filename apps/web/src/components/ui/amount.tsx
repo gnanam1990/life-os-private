@@ -1,0 +1,67 @@
+import type { ReactNode } from 'react';
+import { formatMoney, type Money } from '@lifeos/core';
+import { cn } from './cn.js';
+import { Masked } from './masked.js';
+import { ValueLabel, type ValueLabelProps } from './value-label.js';
+
+// Amounts. The page formats nothing: the string comes from `formatMoney` in
+// the core. The only change made here is the glyph: a shortfall shows the true
+// minus sign (U+2212) instead of a hyphen. Figures are tabular and never
+// animate: a new value replaces the old one in a single frame.
+
+/** formatMoney with the true minus sign for display. */
+export function displayMoney(m: Money): string {
+  return formatMoney(m).replace(/^-/, '\u2212');
+}
+
+export interface AmountProps {
+  value: Money;
+  size?: 'figure' | 'card' | 'body' | 'small' | undefined;
+  /** Show the word "Shortfall" after a negative amount. */
+  shortfallWord?: boolean | undefined;
+  className?: string | undefined;
+}
+
+const SIZE: Record<NonNullable<AmountProps['size']>, string> = {
+  figure: 'text-figure',
+  card: 'text-card',
+  body: 'text-body',
+  small: 'text-small',
+};
+
+export function Amount({ value, size = 'body', shortfallWord = false, className }: AmountProps) {
+  const negative = value.amountMinor < 0;
+  return (
+    <span className={cn('figures whitespace-nowrap text-ink', SIZE[size], className)}>
+      <Masked>{displayMoney(value)}</Masked>
+      {negative && shortfallWord ? <span className="ml-2 text-small text-ink-2">Shortfall</span> : null}
+    </span>
+  );
+}
+
+export interface StatProps {
+  /** What the figure is ("Remaining", "Open amount"). */
+  label: string;
+  value: Money | null;
+  /** Provenance of the figure; required, every value shows its label. */
+  provenance: Omit<ValueLabelProps, 'className'>;
+  /** Optional line under the figure, e.g. "of 1,200.00 INR budget". */
+  note?: ReactNode | undefined;
+  className?: string | undefined;
+}
+
+/** One key figure with its label word and provenance. No sparkline, no icon tile. */
+export function Stat({ label, value, provenance, note, className }: StatProps) {
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <span className="text-small text-ink-2">{label}</span>
+      {value === null ? (
+        <span className="text-figure text-ink-2">—</span>
+      ) : (
+        <Amount value={value} size="figure" shortfallWord />
+      )}
+      <ValueLabel {...provenance} />
+      {note !== undefined ? <span className="text-small text-ink-3">{note}</span> : null}
+    </div>
+  );
+}

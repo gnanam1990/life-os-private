@@ -1,74 +1,40 @@
-@import 'tailwindcss';
+/* All tokens live in styles/tokens.css (see docs/CUSTOMISE.md). */
+@import './styles/tokens.css';
 
-/* Product look, captured from openui.com on 19 December 2026 (04-UIUX-SPEC §2.1). */
+/*
+ * Legacy aliases. Screens written before the kit refer to these names. They
+ * map onto the tokens, so a token change reaches those screens too. Remove an
+ * alias once no screen uses it (grep for the name).
+ */
 :root,
-[data-theme='light'] {
-  --border-default: lab(0% 0 0 / 0.06);
-  --border-interactive: lab(0% 0 0 / 0.1);
-  --interactive-accent-default: lab(0% 0 0);
-  --interactive-accent-hover: lab(0% 0 0 / 0.8);
-  --inverted-background: lab(7.78% 0 0);
-  --success-background: lab(58.83% -51.11 35.45);
-  --danger-background: lab(48.79% 67.65 48.75);
-  --alert-background: lab(84.33% 6.26 81.96);
-  --info-background: lab(54.61% 8.76 -65.79);
-  --purple-background: lab(52.81% 56.41 -68.89);
-  --pink-background: lab(57.31% 67.94 -7.12);
-  --text-success-primary: lab(46.84% -41.62 27.6);
-  --text-danger-primary: lab(40.69% 59.76 43.72);
-  --text-alert-primary: lab(38.82% 20.89 43.41);
-  --text-info-primary: lab(30.73% 22.42 -63.89);
-  --text-neutral-secondary: lab(0% 0 0 / 0.5);
-
-  --lo-bg: oklch(0.97 0 89.876);
-  --lo-ink: oklch(0.097 0 0);
-  --lo-ink-2: oklch(0.097 0 0 / 0.6);
-  --lo-ink-3: var(--text-neutral-secondary);
-  --lo-card: rgb(255, 255, 255);
-  --lo-card-border: 1px solid oklch(0.097 0 0 / 0.06);
+[data-theme='light'],
+[data-theme='dark'] {
+  --lo-bg: var(--lo-page);
+  --lo-card-border: 1px solid var(--lo-line);
   --lo-card-radius: 16px;
   --lo-card-radius-inner: 13px;
-  --lo-card-shadow:
-    oklch(0 0 0 / 0.05) 0 4px 4px -2px,
-    oklch(0 0 0 / 0.04) 0 4px 8px;
-  --lo-muted: rgb(244, 244, 244);
+  --lo-card-shadow: var(--lo-shadow-card);
   --lo-muted-radius: 19.5px;
-  --lo-chip: oklch(0.097 0 0 / 0.08);
   --lo-chip-radius: 10px;
   --lo-btn-radius: 9999px;
-  --lo-btn-font: 500 16px/24px Inter, system-ui, sans-serif;
-  --lo-btn-primary-bg: rgb(10, 10, 10);
-  --lo-btn-primary-ink: rgb(255, 255, 255);
-  --lo-success-fill: var(--success-background);
-  --lo-success-ink: var(--text-success-primary);
-  --lo-danger-fill: var(--danger-background);
-  --lo-danger-ink: var(--text-danger-primary);
-  --lo-alert-fill: var(--alert-background);
-  --lo-alert-ink: var(--text-alert-primary);
-  --lo-info-fill: var(--info-background);
-  --lo-info-ink: var(--text-info-primary);
-  --lo-purple-fill: var(--purple-background);
-  --lo-purple-ink: lab(40% 56.41 -68.89);
-  --lo-pink-fill: var(--pink-background);
-  --lo-pink-ink: lab(42% 67.94 -7.12);
-  --lo-label-observed: var(--lo-info-ink);
-  --lo-label-owner-entered: var(--lo-ink);
-  --lo-label-estimated: var(--lo-purple-ink);
-  --lo-label-missing: var(--lo-pink-ink);
-  --lo-label-stale: var(--lo-alert-ink);
-  --lo-state-fits: var(--lo-success-ink);
-  --lo-state-fits-fill: var(--lo-success-fill);
-  --lo-state-fits-tight: var(--lo-alert-ink);
-  --lo-state-fits-tight-fill: var(--lo-alert-fill);
-  --lo-state-shortfall: var(--lo-danger-ink);
-  --lo-state-shortfall-fill: var(--lo-danger-fill);
-  --lo-state-incomplete: var(--lo-pink-ink);
-  --lo-state-incomplete-fill: var(--lo-pink-fill);
-  --lo-state-stale: var(--lo-alert-ink);
-  --lo-state-stale-fill: var(--lo-alert-fill);
-  --lo-focus-ring:
-    0 0 0 2px var(--lo-card),
-    0 0 0 4px var(--interactive-accent-default);
+  --lo-btn-font: 500 16px/24px var(--font-sans);
+  --lo-info-background: var(--lo-info-fill);
+  --border-default: var(--lo-line);
+  --border-interactive: var(--lo-line-strong);
+  --interactive-accent-default: var(--lo-ink);
+  --interactive-accent-hover: var(--lo-btn-primary-bg-hover);
+  --inverted-background: var(--lo-banner-bg);
+  --text-neutral-secondary: var(--lo-ink-3);
+  --success-background: var(--lo-success-fill);
+  --danger-background: var(--lo-danger-fill);
+  --alert-background: var(--lo-alert-fill);
+  --info-background: var(--lo-info-fill);
+  --purple-background: var(--lo-purple-fill);
+  --pink-background: var(--lo-pink-fill);
+  --text-success-primary: var(--lo-success-ink);
+  --text-danger-primary: var(--lo-danger-ink);
+  --text-alert-primary: var(--lo-alert-ink);
+  --text-info-primary: var(--lo-info-ink);
   --lo-space-1: 4px;
   --lo-space-2: 8px;
   --lo-space-3: 12px;
@@ -79,54 +45,7 @@
   --lo-space-16: 64px;
 }
 
-/* Dark theme, derived (04-UIUX-SPEC §2.2). */
-[data-theme='dark'] {
-  --lo-bg: var(--inverted-background);
-  --lo-ink: oklch(0.97 0 89.876);
-  --lo-ink-2: oklch(0.97 0 89.876 / 0.66);
-  --lo-ink-3: oklch(0.97 0 89.876 / 0.5);
-  --border-default: lab(100% 0 0 / 0.08);
-  --border-interactive: lab(100% 0 0 / 0.14);
-  --interactive-accent-default: oklch(0.97 0 89.876);
-  --interactive-accent-hover: oklch(0.97 0 89.876 / 0.8);
-  --lo-card: lab(12% 0 0);
-  --lo-card-border: 1px solid lab(100% 0 0 / 0.08);
-  --lo-card-shadow: none;
-}
-
-.lo-shell {
-  background: var(--lo-bg);
-  color: var(--lo-ink);
-  min-height: 100vh;
-}
-
-.lo-shell header {
-  display: flex;
-  gap: var(--lo-space-3);
-  align-items: center;
-  padding: var(--lo-space-3) var(--lo-space-4);
-  border-bottom: var(--lo-card-border);
-}
-
-.lo-shell header nav ul,
-.lo-bottom-bar ul {
-  display: flex;
-  gap: var(--lo-space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.lo-shell button {
-  font: var(--lo-btn-font);
-  border-radius: var(--lo-btn-radius);
-  padding: var(--lo-space-1) var(--lo-space-3);
-}
-
-.lo-shell main {
-  padding: var(--lo-space-4);
-}
-
+/* Icon colours of the legacy ValueLabel (components/value-label.tsx). */
 .lo-label-observed {
   color: var(--lo-label-observed);
 }
@@ -141,21 +60,4 @@
 }
 .lo-label-stale {
   color: var(--lo-label-stale);
-}
-
-.lo-bottom-bar {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .lo-bottom-bar {
-    display: block;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--lo-card);
-    border-top: var(--lo-card-border);
-    padding: var(--lo-space-2);
-  }
 }

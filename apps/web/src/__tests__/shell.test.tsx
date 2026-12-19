@@ -180,7 +180,8 @@ describe('accessibility and layout', () => {
     for (const name of ['Today', 'Cases', 'Plans', 'Watchlist', 'Decisions', 'Vaults']) {
       expect(within(nav).getByText(name)).toBeTruthy();
     }
-    expect(within(nav).getByText('Approvals')).toBeTruthy();
+    // Approvals is one of the four top-bar controls (04-UIUX-SPEC 4.3).
+    expect(screen.getByRole('button', { name: /^Approvals/ })).toBeTruthy();
   });
 });
 
