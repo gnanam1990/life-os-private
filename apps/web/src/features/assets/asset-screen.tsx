@@ -48,27 +48,20 @@ interface AssetScreenProps {
   onStartRepairCase?: (assetId: string) => void;
 }
 
-function StandardAssetView() {
-  return (
-    <main>
-      <h1>Standard view</h1>
-      <p>The generated asset view could not be used. This fixed view shows the asset.</p>
-    </main>
-  );
-}
-
-interface AssetSuccessProps {
-  asset: AssetViewData;
+interface AssetActionProps {
   onIdentifyAsset: ((assetId: string) => void) | undefined;
   onInspectCoverage: ((assetId: string) => void) | undefined;
   onStartRepairCase: ((assetId: string) => void) | undefined;
 }
 
-function AssetSuccess({ asset, onIdentifyAsset, onInspectCoverage, onStartRepairCase }: AssetSuccessProps) {
+function coverageAvailable(coverage: AssetCoverage | null): coverage is AssetCoverage {
+  return coverage !== null && coverage.terms.trim() !== '' && coverage.region.trim() !== '';
+}
+
+function AssetRecords({ asset, actions }: { asset: AssetViewData; actions: AssetActionProps }) {
   const identity = asset.asset;
   return (
-    <main>
-      <h1>{identity.brand} {identity.modelNumber}</h1>
+    <div>
       <section aria-label="Asset">
         <h2>Asset</h2>
         <p>Kind: {identity.kind}</p>
@@ -103,7 +96,7 @@ function AssetSuccess({ asset, onIdentifyAsset, onInspectCoverage, onStartRepair
       </section>
       <section aria-label="Coverage">
         <h2>Coverage</h2>
-        {asset.coverage === null ? (
+        {!coverageAvailable(asset.coverage) ? (
           <p>No written coverage terms on file. Coverage is not shown.</p>
         ) : (
           <div>
@@ -112,14 +105,39 @@ function AssetSuccess({ asset, onIdentifyAsset, onInspectCoverage, onStartRepair
           </div>
         )}
       </section>
-      <button type="button" onClick={() => onIdentifyAsset?.(identity.id)}>Identify this asset</button>
-      <button type="button" onClick={() => onInspectCoverage?.(identity.id)}>Inspect coverage</button>
-      <button type="button" onClick={() => onStartRepairCase?.(identity.id)}>Start a repair or replace case</button>
+      <button type="button" onClick={() => actions.onIdentifyAsset?.(identity.id)}>Identify this asset</button>
+      <button type="button" onClick={() => actions.onInspectCoverage?.(identity.id)}>Inspect coverage</button>
+      <button type="button" onClick={() => actions.onStartRepairCase?.(identity.id)}>Start a repair or replace case</button>
+    </div>
+  );
+}
+
+function StandardAssetView({ asset, actions }: { asset: AssetViewData | undefined; actions: AssetActionProps }) {
+  return (
+    <main>
+      <h1>Standard view</h1>
+      <p>The generated asset view could not be used. This fixed view shows the asset.</p>
+      {asset !== undefined ? <h2>{asset.asset.brand} {asset.asset.modelNumber}</h2> : null}
+      {asset !== undefined ? <AssetRecords asset={asset} actions={actions} /> : null}
+    </main>
+  );
+}
+
+function AssetSuccess({ asset, actions }: { asset: AssetViewData; actions: AssetActionProps }) {
+  return (
+    <main>
+      <h1>{asset.asset.brand} {asset.asset.modelNumber}</h1>
+      <AssetRecords asset={asset} actions={actions} />
     </main>
   );
 }
 
 export function AssetScreen(props: AssetScreenProps) {
+  const actions = {
+    onIdentifyAsset: props.onIdentifyAsset,
+    onInspectCoverage: props.onInspectCoverage,
+    onStartRepairCase: props.onStartRepairCase,
+  };
   if (props.status === 'empty') {
     return (
       <main>
@@ -136,6 +154,7 @@ export function AssetScreen(props: AssetScreenProps) {
       </main>
     );
   }
-  if (props.status === 'error' || props.asset === undefined) return <StandardAssetView />;
-  return <AssetSuccess asset={props.asset} onIdentifyAsset={props.onIdentifyAsset} onInspectCoverage={props.onInspectCoverage} onStartRepairCase={props.onStartRepairCase} />;
+  if (props.status === 'error') return <StandardAssetView asset={props.asset} actions={actions} />;
+  if (props.asset === undefined) return <StandardAssetView asset={undefined} actions={actions} />;
+  return <AssetSuccess asset={props.asset} actions={actions} />;
 }
