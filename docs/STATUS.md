@@ -16,3 +16,4 @@
 | M21 | Devin | upcoming | pending | permission matrix, custom workspace validation, context broker with granted-fields-only contexts, grant create/revoke routes |
 | M23 | Devin | upcoming | pending | eleven monitor rules with triggers and stops, file-freshness rule, planned-spend estimate, approval invalidation causes |
 | M25 | Devin | upcoming | pending | workspace services for Shopping, Subscriptions, Finance, Family and Travel with closure rules and per-role visibility |
+| M27 | Devin | upcoming | pending | services for Personal, Office, Startup, Industry, Trading, Property, Vehicles, Health, Education, Events and Developer with their limits |
