@@ -164,5 +164,13 @@ root = Screen("Buy or wait", [columns])
       STANCES,
     );
     expect(amount.ok).toBe(false);
+
+    const currencyFirst = validateGroupProgram(
+      'q = OpenQuestion("Is USD 640 fair?", ["ev-1"])\nroot = Screen("Buy or wait", [q])\n',
+      group,
+      new Set(ALLOWED_IDS),
+      STANCES,
+    );
+    expect(currencyFirst.ok).toBe(false);
   });
 });
