@@ -23,6 +23,7 @@ import {
 } from '@lifeos/contracts';
 import { openVault, Repository, type OpenedVault } from '@lifeos/store';
 import { ulid } from '@lifeos/monid';
+import { offersFromListings } from './offers.js';
 import { buildScenarios, type EngineInput } from '@lifeos/core';
 
 type ErrorCode =
@@ -378,7 +379,20 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (result.status === 'rate_limited') return fail('RATE_LIMITED', 'rate limited');
     if (result.status !== 'ok') return fail('SOURCE_UNAVAILABLE', `lookup status ${result.status}`);
     const receiptIds: string[] = result.receiptId !== undefined ? [result.receiptId] : [];
-    return ok({ offers: result.items, receiptIds });
+    const offers = offersFromListings(result.items, {
+      caseId: found.id,
+      vaultId: req.context.vaultId,
+      objective: found.objective,
+      currency: found.currency,
+      endpointUsed: result.endpointUsed ?? 'unknown',
+      runId: `run_${ulid(ports.clock.now().getTime())}`,
+      now: nowIso(),
+    });
+    for (const [i, offer] of offers.entries()) {
+      const written = await repos.offers.create(offer, { requestId: `${req.context.requestId}:offer:${i}` });
+      if (!written.ok) return fail('INTERNAL', 'offer write failed');
+    }
+    return ok({ offers, receiptIds });
   }
 
   async function screen(req: CoreRequest, id: string): Promise<ApiEnvelope> {
