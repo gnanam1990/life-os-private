@@ -1,4 +1,4 @@
-import type { DraftPreview, TextDraftRoute } from '../../../../../packages/model/src/drafts/index.js';
+import type { DraftPreview, TextDraftRoute } from '@lifeos/model/drafts';
 
 const fieldLabel = 'grid gap-1 text-sm font-medium text-neutral-800';
 const inputClass =

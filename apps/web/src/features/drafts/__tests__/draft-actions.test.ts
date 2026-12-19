@@ -4,7 +4,7 @@
 import { ROUTES } from '@lifeos/contracts';
 import { describe, expect, it } from 'vitest';
 import type { Transport } from '../../../transport.js';
-import { createDraftPreview } from '../../../../../../packages/model/src/drafts/index.js';
+import { createDraftPreview } from '@lifeos/model/drafts';
 import { approvePreview, confirmMailHandoff, launchMailApp, type DraftStatus, type DraftStudioControl } from '../draft-actions.js';
 
 const endpoints = {

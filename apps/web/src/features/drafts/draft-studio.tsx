@@ -4,7 +4,7 @@ import type {
   DraftEndpointSetting,
   DraftPreview,
   TextDraftRoute,
-} from '../../../../../packages/model/src/drafts/index.js';
+} from '@lifeos/model/drafts';
 import {
   approvePreview,
   completeHandoff,

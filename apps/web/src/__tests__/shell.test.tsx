@@ -54,6 +54,12 @@ function fakeTransport(overrides: Record<string, unknown> = {}): Transport {
     async put() {
       return { ok: true as const, value: {} };
     },
+    async post() {
+      return { ok: true as const, value: {} };
+    },
+    async patch() {
+      return { ok: true as const, value: {} };
+    },
   };
 }
 
@@ -183,6 +189,12 @@ describe('Settings, Connections', () => {
     const puts: { path: string; body: string }[] = [];
     const transport: Transport = {
       async get() {
+        return { ok: true, value: null };
+      },
+      async post() {
+        return { ok: true, value: null };
+      },
+      async patch() {
         return { ok: true, value: null };
       },
       async put(path: string, body: string) {

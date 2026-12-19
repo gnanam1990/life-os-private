@@ -1,9 +1,18 @@
-import { Renderer } from '@openuidev/react-lang';
+import { Renderer, type ActionEvent } from '@openuidev/react-lang';
 import { library } from '@lifeos/openui-lib';
 import { filterStatements, validateProgram } from '@lifeos/openui-lib/server';
 import { formatMoney } from '@lifeos/core';
 
-const ALLOWED_ACTIONS = new Set(['decide', 'open_evidence', 'mark_opinion_not_useful', 'refresh_lookup', 'exclude_offer']);
+// The five action names a generated program may raise (TDD 6.1). Anything
+// else from the renderer is ignored.
+export type CompareActionName = 'decide' | 'open_evidence' | 'mark_opinion_not_useful' | 'refresh_lookup' | 'exclude_offer';
+const ALLOWED_ACTIONS: ReadonlySet<string> = new Set<CompareActionName>([
+  'decide',
+  'open_evidence',
+  'mark_opinion_not_useful',
+  'refresh_lookup',
+  'exclude_offer',
+]);
 
 export interface Offer {
   id: string;
@@ -26,6 +35,16 @@ export interface CompareProps {
   parseFailed?: boolean;
   /** Pairs of offers whose sources disagree on price. */
   conflicts?: readonly { offerA: string; offerB: string }[];
+  /** One of the five allowed actions, raised by the generated layout or a fixed control. */
+  onAction?: (name: CompareActionName, params: Readonly<Record<string, unknown>>) => void;
+  /** "Look up prices" in the empty state. */
+  onLookup?: () => void;
+  /** "Enter a figure" in the empty state. */
+  onEnterFigure?: () => void;
+}
+
+export function isAllowedAction(event: ActionEvent): event is ActionEvent & { type: CompareActionName } {
+  return ALLOWED_ACTIONS.has(event.type);
 }
 
 function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA: string; offerB: string }[]): Offer | null {
@@ -40,52 +59,45 @@ function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA
   return best;
 }
 
-export function Compare({ offers, program, parseFailed = false, conflicts = [] }: CompareProps) {
+function StandardCompare(props: CompareProps & { cheapest: Offer | null }) {
+  return (
+    <main>
+      <h1>Standard view</h1>
+      <p>The generated layout could not be validated. This fixed view shows the same facts.</p>
+      <OfferTable {...props} conflicts={props.conflicts ?? []} />
+    </main>
+  );
+}
+
+export function Compare(props: CompareProps) {
+  const { offers, program, parseFailed = false, conflicts = [], onAction } = props;
   const cheapest = cheapestRankable(offers, conflicts);
 
-  if (parseFailed || program === null) {
-    // A failed parse falls back to the standard view; the screen is never blank.
-    if (parseFailed) {
-      return (
-        <main>
-          <h1>Standard view</h1>
-          <p>The generated layout could not be validated. This fixed view shows the same facts.</p>
-          <OfferTable offers={offers} cheapest={cheapest} conflicts={conflicts} />
-        </main>
-      );
-    }
-  }
+  // A failed parse falls back to the standard view; the screen is never blank.
+  if (parseFailed) return <StandardCompare {...props} cheapest={cheapest} />;
 
   if (program !== null) {
     const filtered = filterStatements(program);
     const verdict = validateProgram(filtered, new Set(offers.map((o) => o.id)), {});
-    if (verdict.ok) {
-      return (
-        <main>
-          <div data-testid="openui-renderer">
-            <Renderer
-              library={library}
-              response={filtered}
-              onAction={(event) => {
-                if (event.type === 'custom_action' && !ALLOWED_ACTIONS.has(event.name)) return;
-              }}
-            />
-          </div>
-        </main>
-      );
-    }
+    if (!verdict.ok) return <StandardCompare {...props} cheapest={cheapest} />;
     return (
       <main>
-        <h1>Standard view</h1>
-        <p>The generated layout could not be validated. This fixed view shows the same facts.</p>
-        <OfferTable offers={offers} cheapest={cheapest} conflicts={conflicts} />
+        <div data-testid="openui-renderer">
+          <Renderer
+            library={library}
+            response={filtered}
+            onAction={(event) => {
+              if (isAllowedAction(event)) onAction?.(event.type, event.params ?? {});
+            }}
+          />
+        </div>
       </main>
     );
   }
 
   return (
     <main>
-      <OfferTable offers={offers} cheapest={cheapest} conflicts={conflicts} />
+      <OfferTable {...props} cheapest={cheapest} conflicts={conflicts} />
     </main>
   );
 }
@@ -94,12 +106,20 @@ function timeOf(iso: string): string {
   return iso.slice(11, 16);
 }
 
-function OfferTable({ offers, cheapest, conflicts }: { offers: readonly Offer[]; cheapest: Offer | null; conflicts: readonly { offerA: string; offerB: string }[] }) {
+function OfferTable({
+  offers,
+  cheapest,
+  conflicts,
+  onAction,
+  onLookup,
+  onEnterFigure,
+}: CompareProps & { cheapest: Offer | null; conflicts: readonly { offerA: string; offerB: string }[] }) {
   if (offers.length === 0) {
     return (
       <p>
-        No offers yet. Run a price lookup, or enter a figure by hand. <button type="button">Look up prices</button>{' '}
-        <button type="button">Enter a figure</button>
+        No offers yet. Run a price lookup, or enter a figure by hand.{' '}
+        <button type="button" onClick={onLookup}>Look up prices</button>{' '}
+        <button type="button" onClick={onEnterFigure}>Enter a figure</button>
       </p>
     );
   }
@@ -107,6 +127,15 @@ function OfferTable({ offers, cheapest, conflicts }: { offers: readonly Offer[];
   return (
     <div>
       <table>
+        <thead>
+          <tr>
+            <th scope="col">Store</th>
+            <th scope="col">Price (time seen)</th>
+            <th scope="col">Condition</th>
+            <th scope="col">Notes</th>
+            {onAction !== undefined ? <th scope="col">Actions</th> : null}
+          </tr>
+        </thead>
         <tbody>
           {offers.map((o) => (
             <tr key={o.id} data-testid={conflictIds.has(o.id) ? `conflict-${o.id}` : `offer-${o.id}`}>
@@ -120,6 +149,16 @@ function OfferTable({ offers, cheapest, conflicts }: { offers: readonly Offer[];
                 {o.excluded && 'Excluded'}
                 {o.incomplete && 'Incomplete — Not ranked'}
               </td>
+              {onAction !== undefined ? (
+                <td>
+                  <button type="button" onClick={() => onAction('open_evidence', { sourceId: o.id })}>
+                    Open the source of {o.store}
+                  </button>
+                  <button type="button" onClick={() => onAction('exclude_offer', { offerId: o.id, excluded: !o.excluded })}>
+                    {o.excluded ? `Include ${o.store} again` : `Exclude ${o.store}`}
+                  </button>
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>
