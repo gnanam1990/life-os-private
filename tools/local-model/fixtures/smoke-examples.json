@@ -1,0 +1,17 @@
+{
+  "note": "Hand-written smoke-test decisions for checking the training pipeline runs. Not owner data and not product data; never train a real adapter on these.",
+  "examples": [
+    { "template": "repair_or_replace", "objective": "Washing machine stops draining mid-cycle", "alternatives": ["repair", "replace"], "firstChoice": "repair" },
+    { "template": "repair_or_replace", "objective": "Laptop battery lasts under an hour", "alternatives": ["replace battery", "replace laptop"], "firstChoice": "replace battery" },
+    { "template": "buy_or_wait", "objective": "New phone model expected next month", "alternatives": ["buy now", "wait"], "firstChoice": "wait" },
+    { "template": "renew_or_cancel", "objective": "Streaming plan unused for three months", "alternatives": ["renew", "cancel"], "firstChoice": "cancel" },
+    { "template": "renew_or_cancel", "objective": "Home insurance renewal with the same cover", "alternatives": ["renew", "switch provider"], "firstChoice": "renew" },
+    { "template": "recover_money", "objective": "Refund not received for returned shoes", "alternatives": ["chase seller", "open card dispute"], "firstChoice": "chase seller" },
+    { "template": "book_or_hold", "objective": "Train fares for a family visit in six weeks", "alternatives": ["book now", "hold"], "firstChoice": "book now" },
+    { "template": "resolve_conflict", "objective": "Tree branches overhang the shared fence", "alternatives": ["talk to neighbour", "write to council"], "firstChoice": "talk to neighbour" },
+    { "template": "buy_or_wait", "objective": "Winter coat on clearance in spring", "alternatives": ["buy now", "wait"], "firstChoice": "buy now" },
+    { "template": "repair_or_replace", "objective": "Ten-year-old fridge is very noisy", "alternatives": ["repair", "replace"], "firstChoice": "replace" },
+    { "template": "recover_money", "objective": "Charged twice on the water bill", "alternatives": ["call provider", "ignore"], "firstChoice": "call provider" },
+    { "template": "book_or_hold", "objective": "Conference hotel with free cancellation", "alternatives": ["book now", "hold"], "firstChoice": "book now" }
+  ]
+}

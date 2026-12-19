@@ -9,6 +9,7 @@ dist-release/
 workers/ocr/.venv/
 
 __pycache__/
+unsloth_compiled_cache/
 *.pyc
 apps/desktop/dist/
 apps/desktop/renderer/

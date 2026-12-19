@@ -1,0 +1,19 @@
+{
+  "name": "@lifeos/local-model-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "tsx bench.ts",
+    "export": "tsx export-dataset.ts"
+  },
+  "dependencies": {
+    "@lifeos/contracts": "workspace:*",
+    "@lifeos/core": "workspace:*",
+    "@lifeos/model": "workspace:*",
+    "@lifeos/openui-lib": "workspace:*",
+    "@lifeos/platform-desktop": "workspace:*",
+    "@lifeos/store": "workspace:*",
+    "zod": "^4.1.0"
+  }
+}

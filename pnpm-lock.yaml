@@ -567,6 +567,30 @@ importers:
         specifier: ^7.6.12
         version: 7.6.13
 
+  tools/local-model:
+    dependencies:
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@lifeos/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@lifeos/model':
+        specifier: workspace:*
+        version: link:../../packages/model
+      '@lifeos/openui-lib':
+        specifier: workspace:*
+        version: link:../../packages/openui-lib
+      '@lifeos/platform-desktop':
+        specifier: workspace:*
+        version: link:../../packages/platform-desktop
+      '@lifeos/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+
   tools/release: {}
 
 packages:
