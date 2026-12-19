@@ -247,6 +247,10 @@ export function createLifeOs(ports: Ports): LifeOs {
     for (const field of ['delivery', 'installation', 'discount'] as const) {
       const v = ownerEntered(body[field]);
       if (v === null) return fail('VALIDATION_FAILED', `${field} must be money in minor units`);
+      // A negative discount raises the replacement cost; refuse it.
+      if (v !== undefined && field === 'discount' && v.value !== null && v.value.amountMinor < 0) {
+        return fail('VALIDATION_FAILED', 'discount must not be negative');
+      }
       if (v !== undefined) entries[field] = v;
     }
     const next = {
