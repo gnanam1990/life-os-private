@@ -13,6 +13,7 @@ import { stepsFromCalls } from '../views/case/receipt-tab.js';
 import { readingFrom } from '../views/case/capture-tab.js';
 import { toCompareOffer } from '../views/case/compare-tab.js';
 import { RecoveryShell } from '../features/recovery/recovery-shell.js';
+import { preferencesFrom } from '../views/preferences-form.js';
 
 afterEach(cleanup);
 
@@ -124,6 +125,20 @@ describe('case page', () => {
   it('asks for a decision before an outcome', async () => {
     render(<CasePage transport={transportFor({ [`/v1/cases/${CASE_ID}`]: payload() })} id={CASE_ID} tab="outcome" />);
     expect(await screen.findByText(/No decision yet/)).toBeTruthy();
+  });
+});
+
+describe('preferences', () => {
+  const form = (fields: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(fields)) f.set(k, v);
+    return f;
+  };
+  it('sends only the filled fields, normalised, and refuses bad codes', () => {
+    expect(preferencesFrom(form({ market: 'in', currency: '', maxCost: '0.05' }))).toEqual({ ok: true, body: { APP_MARKET: 'IN', MONID_MAX_COST: 0.05 } });
+    expect(preferencesFrom(form({ market: 'IND' })).ok).toBe(false);
+    expect(preferencesFrom(form({ currency: 'RS' })).ok).toBe(false);
+    expect(preferencesFrom(form({ maxCost: '-1' })).ok).toBe(false);
   });
 });
 
