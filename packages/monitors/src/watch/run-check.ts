@@ -63,7 +63,8 @@ export async function runCheck(watch: Watch, now: Date, deps: CheckDeps): Promis
     },
     // Caps and spend are billed to six decimal places; compute in micro-dollars
     // so the cap sent to Monid is never a long binary float.
-    maxCostUsd: Math.round((watch.limits.totalSpendUsd - deps.spentUsd) * 1e6) / 1e6,
+    // Floor, never round: the cap passed to Monid must not exceed the remaining budget.
+    maxCostUsd: Math.floor((watch.limits.totalSpendUsd - deps.spentUsd) * 1e6) / 1e6,
     vaultId: watch.vaultId,
     caseId: watch.caseId,
     idempotencyKey: deps.idempotencyKey,
