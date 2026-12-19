@@ -319,6 +319,40 @@ describe('endpoint normalization and failure receipts', () => {
   });
 });
 
+describe('reasoning effort for local thinking models', () => {
+  function clientWith(reasoningEffort?: 'none' | 'low') {
+    const receipts: { fieldsSent: string[] }[] = [];
+    const client = new ModelClient({
+      httpClient,
+      baseUrl,
+      model: 'test-model',
+      secretStore: { has: async () => true, get: async () => 'test-key', set: async () => {}, delete: async () => {} },
+      ...(reasoningEffort !== undefined ? { reasoningEffort } : {}),
+      onReceipt: (r) => receipts.push(r),
+    });
+    return { client, receipts };
+  }
+
+  it('is not sent unless configured, so hosted endpoints see the same body as before', async () => {
+    server.responder = () => ({ status: 200, body: completionsBody(VALID_PROGRAM) });
+    const { client, receipts } = clientWith();
+    await client.generateScreen({ caseDescription: caseDescription(), group: GROUP, route: 'local' });
+    const body = JSON.parse(server.requests.at(-1)?.body ?? '{}') as Record<string, unknown>;
+    expect('reasoning_effort' in body).toBe(false);
+    expect(receipts.at(-1)?.fieldsSent).not.toContain('reasoning_effort');
+  });
+
+  it('is sent and receipted when configured', async () => {
+    server.responder = () => ({ status: 200, body: completionsBody(VALID_PROGRAM) });
+    const { client, receipts } = clientWith('none');
+    const result = await client.generateScreen({ caseDescription: caseDescription(), group: GROUP, route: 'local' });
+    expect(result.fallback).toBe(false);
+    const body = JSON.parse(server.requests.at(-1)?.body ?? '{}') as Record<string, unknown>;
+    expect(body['reasoning_effort']).toBe('none');
+    expect(receipts.at(-1)?.fieldsSent).toContain('reasoning_effort');
+  });
+});
+
 describe('assertRouteAllows', () => {
   it('none rejects everything', () => {
     expect(assertRouteAllows({ states: true }, 'none').ok).toBe(false);
