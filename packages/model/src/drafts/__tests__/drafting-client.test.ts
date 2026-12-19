@@ -374,3 +374,16 @@ describe('reasoning effort for local reasoning models', () => {
     expect(JSON.parse(server.requests[1]?.body ?? '{}').reasoning_effort).toBeUndefined();
   });
 });
+
+describe('DraftingClient.endpoints', () => {
+  it('lists the configured endpoints without keys, and leaves out an invalid one', () => {
+    const store: SecretStore = { has: async () => false, get: async () => null, set: async () => {}, delete: async () => {} };
+    const client = new DraftingClient({
+      httpClient,
+      secretStore: store,
+      hosted: { baseUrl: 'ftp://not-allowed.example', model: 'm' },
+      local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft', reasoningEffort: 'none' },
+    });
+    expect(client.endpoints()).toEqual({ local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } });
+  });
+});

@@ -40,6 +40,7 @@ export const COPY = {
   document_no_answer: 'No document in this vault answers that. Try the model number, brand, purchase date or amount paid.',
   library_hint: 'Open the Library to find it.',
   watch_target_met: 'Target met for {watch}. The card shows the price.',
+  check_in_due: 'Check-in due for {case}. Record how it went.',
   part_failed: 'This part did not finish. Try again.',
   not_set_up: 'This is not set up yet. Open Connections, or enter a figure by hand.',
   stopped: 'Stopped.',

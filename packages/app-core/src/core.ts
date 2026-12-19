@@ -1,16 +1,4 @@
-import type {
-  ApiEnvelope,
-  Case,
-  Decision,
-  Offer,
-  Ports,
-  Quote,
-  Scenario,
-
-  TripComponent,
-  Envelope,
-  ThreadStreamFrame,
-} from '@lifeos/contracts';
+import type { ApiEnvelope, Case, Ports, ThreadStreamFrame } from '@lifeos/contracts';
 import {
   CaseSchema,
   GrantSchema,
@@ -22,93 +10,32 @@ import {
   DecisionSchema,
   OfferSchema,
   OutboundCallSchema,
-  MoneySchema,
   QuoteSchema,
   ScenarioSchema,
-  SettingsSchema,
   TripComponentSchema,
   EnvelopeSchema,
 } from '@lifeos/contracts';
-import { openVault, Repository, ThreadStore, allocationsForObligation, entriesForVault, insertAllocation, insertEntry, ledgerMigrations, sha256Hex, threadMigrations, type OpenedVault } from '@lifeos/store';
+import { openVault, Repository, ThreadStore, ledgerMigrations, threadMigrations } from '@lifeos/store';
 import { ThreadBus } from './threads/bus.js';
 import { ThreadService, type StreamError, type StreamHandle } from './threads/service.js';
 import { ulid } from '@lifeos/monid';
-import { offersFromListings } from './offers.js';
-import { allocate, buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
-import { engineInputFromRecords } from './engine-input.js';
-import { findRecurring } from './workspaces/subscriptions/service.js';
-import { parseStatementCsv } from '@lifeos/importers';
 import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './routes/watches.js';
 import { createWorkspace, listWorkspaces, type WorkspaceRouteDeps } from './routes/workspaces.js';
 import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.js';
 import { approveAction, handoffAction, prepareAction, rejectAction, type ActionRouteDeps } from './routes/actions.js';
 import { engageLock, exportBackup, importBackup, lockBlocks, type PanicLockState, appendEntry, verifyChain, type JournalEntry, type BackupFile } from '@lifeos/core';
-import { captureEpisode, finalChoice, firstChoice, listEpisodes, patchMemoryEpisode, revokeMemoryEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
+import { finalChoice, firstChoice, listEpisodes, patchMemoryEpisode, revokeMemoryEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
 import { addOwnerOffer, addTripComponent, patchTripComponent, putEnvelope, putQuote, type CaseInputDeps } from './routes/case-inputs.js';
 import { listDecisions, listPlans, listWatches, patchDecision, vaultSummary, type ListDeps } from './routes/lists.js';
-import { answerQuestion, createDraft, DocumentReadingSchema, importFile, type DocumentDeps, type DocumentReading } from './routes/documents.js';
+import { localDate, runDueCheckIns } from './threads/check-ins.js';
+import { answerQuestion, createDraft, DocumentReadingSchema, getDocument, type DocumentDeps } from './routes/documents.js';
 import { scorecardResponse } from './routes/scorecard.js';
-import { defaultWorkspaceFor } from './default-workspace.js';
-import { runScreenPipeline } from './screen/pipeline.js';
+import { fail, ok, withQueryFromPath, withRevisionFromQuery, type CoreRequest, type ErrorCode, type VaultRepos } from './core-types.js';
+import { vaultRoutes } from './core-vault-routes.js';
+import { caseRoutes } from './core-case-routes.js';
 
-export type ErrorCode =
-  | 'VALIDATION_FAILED'
-  | 'CONFLICT_STALE_REVISION'
-  | 'NOT_FOUND'
-  | 'SCOPE_DENIED'
-  | 'NOT_SET_UP'
-  | 'SOURCE_UNAVAILABLE'
-  | 'RATE_LIMITED'
-  | 'COST_CAP_EXCEEDED'
-  | 'CURRENCY_MISMATCH'
-  | 'MODEL_ROUTE_NONE'
-  | 'LOCKED'
-  | 'APPROVAL_INVALID'
-  | 'INTERNAL';
+export type { CoreRequest, ErrorCode };
 
-export interface CoreRequest {
-  method: string;
-  path: string;
-  body?: unknown;
-  query?: Record<string, string>;
-  context: {
-    actorId: string;
-    vaultId: string;
-    workspaceId?: string;
-    requestId: string;
-    expectedRevision?: number;
-  };
-}
-
-function withQueryFromPath(req: CoreRequest): CoreRequest {
-  const mark = req.path.indexOf('?');
-  if (mark < 0) return req;
-  const query: Record<string, string> = { ...(req.query ?? {}) };
-  for (const [k, v] of new URLSearchParams(req.path.slice(mark + 1))) query[k] = v;
-  return { ...req, path: req.path.slice(0, mark), query };
-}
-
-// Hosts without a revision header (the in-process and IPC transports) send
-// the expected revision as `?expectedRevision=n`. A header value wins.
-function withRevisionFromQuery(req: CoreRequest): CoreRequest {
-  if (req.context.expectedRevision !== undefined) return req;
-  const raw = req.query?.['expectedRevision'];
-  if (raw === undefined || !/^[1-9]\d{0,8}$/.test(raw)) return req;
-  return { ...req, context: { ...req.context, expectedRevision: Number.parseInt(raw, 10) } };
-}
-
-function ok(data: unknown, meta: Record<string, unknown> = {}): ApiEnvelope {
-  return { success: true, data, error: null, meta } as ApiEnvelope;
-}
-
-function fail(code: ErrorCode, message: string): ApiEnvelope {
-  return {
-    success: false,
-    data: null,
-    error: { code, message, fields: {} },
-    meta: {},
-  } as ApiEnvelope;
-}
 
 export interface LifeOs {
   handle(req: CoreRequest): Promise<ApiEnvelope>;
@@ -136,25 +63,6 @@ export interface CoreOptions {
 
 export type { StreamError, StreamHandle };
 
-interface VaultRepos {
-  vault: OpenedVault;
-  cases: Repository<Case>;
-  offers: Repository<Offer>;
-  scenarios: Repository<Scenario>;
-  decisions: Repository<Decision>;
-  quotes: Repository<Quote>;
-  envelopes: Repository<Envelope>;
-  tripComponents: Repository<TripComponent>;
-  receipts: Repository<import('@lifeos/contracts').OutboundCall>;
-  watches: Repository<import('@lifeos/contracts').Watch>;
-  observations: Repository<import('@lifeos/contracts').Observation>;
-  workspaces: Repository<import('@lifeos/contracts').Workspace>;
-  grants: Repository<import('@lifeos/contracts').Grant>;
-  actions: Repository<import('@lifeos/contracts').Action>;
-  episodes: Repository<import('@lifeos/contracts').Episode>;
-  documents: Repository<DocumentReading>;
-  threads: ThreadStore;
-}
 
 const MIGRATIONS = [...ledgerMigrations, ...threadMigrations];
 
@@ -352,584 +260,25 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
     journalByVault.set(vaultId, [...entries, entry]);
   }
 
-  async function createCase(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const body = req.body as Record<string, unknown> | undefined;
-    const template = body?.['template'];
-    const objective = body?.['objective'];
-    const currency = body?.['currency'];
-    if (typeof template !== 'string' || typeof objective !== 'string' || typeof currency !== 'string') {
-      return fail('VALIDATION_FAILED', 'template, objective and currency are required strings');
-    }
-    const stamp = nowIso();
-    let workspaceId = req.context.workspaceId;
-    if (workspaceId === undefined) {
-      const ws = await defaultWorkspaceFor(template, { workspaces: repos.workspaces, vaultId: req.context.vaultId, nowIso, newId });
-      if (ws === null) return fail('VALIDATION_FAILED', 'no workspace for this kind of case');
-      workspaceId = ws.id;
-    }
-    const candidate = {
-      id: newId('case'),
-      workspaceId,
-      template,
-      state: 'open',
-      objective,
-      currency,
-      lockedItemIds: [],
-      missing: [],
-      vaultId: req.context.vaultId,
-      revision: 1,
-      createdAt: stamp,
-      updatedAt: stamp,
-    };
-    const parsed = CaseSchema.safeParse(candidate);
-    if (!parsed.success) return fail('VALIDATION_FAILED', 'case input failed validation');
-    const written = await repos.cases.create(parsed.data, { requestId: req.context.requestId });
-    if (!written.ok) return fail('INTERNAL', 'write failed');
-    await captureEpisode(
-      req,
-      written.value.workspaceId,
-      episodeDeps(repos),
-      // Two-way templates name their options ("repair_or_replace" â†’ repair, replace).
-      { caseId: written.value.id, alternatives: template.includes('_or_') ? template.split('_or_') : [] },
-      { containsHealth: false, containsCredentials: false, containsChildRecords: false, containsIdentityDocuments: false },
-    );
-    return ok({ caseId: written.value.id, revision: written.value.revision, missing: written.value.missing });
-  }
+  const { createCase, getCase, listCases, patchCase, patchOffer, preview, decision, outcome, lookupPrice, screen } = caseRoutes({
+    ports,
+    options,
+    reposFor,
+    nowIso,
+    newId,
+    moveCaseState,
+    episodeDeps,
+    handle,
+    self: () => self,
+  });
 
-  async function getCase(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.cases.findById(req.context.vaultId, id);
-    if (!found) return fail('NOT_FOUND', 'no such case');
-    // The documented payload: the case with its offers, scenarios and labels.
-    // Shops and opinions have no store yet; a case records them only after a lookup.
-    const vaultId = req.context.vaultId;
-    const own = <T extends { caseId: string | null }>(rows: readonly T[]) => rows.filter((r) => r.caseId === id);
-    const offers = own(await repos.offers.findAll(vaultId));
-    const scenarios = own(await repos.scenarios.findAll(vaultId));
-    // The owner-entered inputs travel with the case so a page can recompute
-    // the comparison in code (sliders, toggles) without another round trip.
-    const envelope = await repos.envelopes.findById(vaultId, id);
-    const quote = own(await repos.quotes.findAll(vaultId))[0] ?? null;
-    const tripComponents = own(await repos.tripComponents.findAll(vaultId));
-    const decision = own(await repos.decisions.findAll(vaultId))[0] ?? null;
-    const watches = own(await repos.watches.findAll(vaultId));
-    const documents = own(await repos.documents.findAll(vaultId));
-    const workspace = await repos.workspaces.findById(vaultId, found.workspaceId);
-    return ok(
-      {
-        case: found,
-        workspaceName: workspace?.name ?? null,
-        offers,
-        shops: [],
-        scenarios,
-        opinions: [],
-        labels: [],
-        envelope,
-        quote,
-        tripComponents,
-        decision,
-        watches,
-        documents,
-      },
-      { revision: found.revision },
-    );
-  }
-
-  async function listCases(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const all = await repos.cases.findAll(req.context.vaultId);
-    const countsByState: Record<string, number> = {};
-    for (const c of all) countsByState[c.state] = (countsByState[c.state] ?? 0) + 1;
-    return ok({ cases: all, countsByState }, { total: all.length });
-  }
-
-  async function patchCase(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.cases.findById(req.context.vaultId, id);
-    if (!found) return fail('NOT_FOUND', 'no such case');
-    if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const next = {
-      ...found,
-      ...Object.fromEntries(
-        Object.entries(body).filter(([k]) =>
-          ['state', 'objective', 'missing', 'lockedItemIds', 'template', 'currency'].includes(k),
-        ),
-      ),
-      revision: found.revision + 1,
-      updatedAt: nowIso(),
-    };
-    const parsed = CaseSchema.safeParse(next);
-    if (!parsed.success) return fail('VALIDATION_FAILED', 'case update failed validation');
-    const written = await repos.cases.update(parsed.data, {
-      requestId: req.context.requestId,
-      expectedRevision: req.context.expectedRevision,
-    });
-    if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
-    return ok({ revision: written.value.revision }, { revision: written.value.revision });
-  }
-
-  async function patchOffer(req: CoreRequest, offerId: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.offers.findById(req.context.vaultId, offerId);
-    if (!found) return fail('NOT_FOUND', 'no such offer');
-    if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
-    const body = (req.body ?? {}) as {
-      excluded?: boolean;
-      delivery?: unknown;
-      installation?: unknown;
-      discount?: unknown;
-    };
-    // The owner may enter costs a listing does not carry; they are labelled
-    // owner-entered so the engine can complete the comparison honestly.
-    const stamp = nowIso();
-    const ownerEntered = (raw: unknown) => {
-      if (raw === undefined) return undefined;
-      const parsed = MoneySchema.safeParse(raw);
-      if (!parsed.success) return null;
-      return labeled(parsed.data, 'owner_entered', stamp);
-    };
-    const entries: Record<string, LabeledMoney | undefined> = {};
-    for (const field of ['delivery', 'installation', 'discount'] as const) {
-      const v = ownerEntered(body[field]);
-      if (v === null) return fail('VALIDATION_FAILED', `${field} must be money in minor units`);
-      // A negative discount raises the replacement cost; refuse it.
-      if (v !== undefined && field === 'discount' && v.value !== null && v.value.amountMinor < 0) {
-        return fail('VALIDATION_FAILED', 'discount must not be negative');
-      }
-      if (v !== undefined) entries[field] = v;
-    }
-    const next = {
-      ...found,
-      ...(body.excluded !== undefined ? { excluded: body.excluded } : {}),
-      ...entries,
-      revision: found.revision + 1,
-      updatedAt: stamp,
-    };
-    const parsed = OfferSchema.safeParse(next);
-    if (!parsed.success) return fail('VALIDATION_FAILED', 'offer update failed validation');
-    const written = await repos.offers.update(parsed.data, {
-      requestId: req.context.requestId,
-      expectedRevision: req.context.expectedRevision,
-    });
-    if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
-    return ok({ revision: written.value.revision });
-  }
-
-  async function engineInputFor(repos: VaultRepos, theCase: Case): Promise<EngineInput> {
-    const vaultId = theCase.vaultId;
-    return engineInputFromRecords({
-      theCase,
-      envelope: (await repos.envelopes.findAll(vaultId)).find((e) => e.caseId === theCase.id) ?? null,
-      tripComponents: await repos.tripComponents.findAll(vaultId),
-      quotes: await repos.quotes.findAll(vaultId),
-      offers: await repos.offers.findAll(vaultId),
-      nowIso: nowIso(),
-    });
-  }
-
-  async function preview(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.cases.findById(req.context.vaultId, id);
-    if (!found) return fail('NOT_FOUND', 'no such case');
-    if (found.template !== 'repair_or_replace' && found.template !== 'buy_or_wait') {
-      return fail('NOT_SET_UP', `no calculation is implemented for template ${found.template} yet`);
-    }
-    const input = await engineInputFor(repos, found);
-    const scenarios = found.template === 'buy_or_wait' ? buildPurchaseScenarios(input) : buildScenarios(input);
-    const stamp = nowIso();
-    // Scenario rows persist under a content key: a repeat preview replays the
-    // same rows and a reopened case still shows its comparison.
-    // `now` is volatile: the content key covers the comparison inputs, not the clock.
-    const contentKey = (await sha256Hex(new TextEncoder().encode(JSON.stringify({ ...input, now: null })))).slice(0, 16);
-    const out = [];
-    for (const [i, s] of scenarios.entries()) {
-      const candidate = {
-        id: `scn_${ulid(ports.clock.now().getTime() + i)}`,
-        caseId: found.id,
-        optionId: s.optionId,
-        removedComponentIds: s.removedComponentIds,
-        remaining: s.remaining,
-        state: s.state,
-        withdrawnReason: s.withdrawnReason,
-        vaultId: found.vaultId,
-        revision: 1,
-        createdAt: stamp,
-        updatedAt: stamp,
-      };
-      const parsed = ScenarioSchema.safeParse(candidate);
-      if (!parsed.success) return fail('VALIDATION_FAILED', 'scenario failed validation');
-      const written = await repos.scenarios.create(parsed.data, { requestId: `preview:${found.id}:${contentKey}:${i}` });
-      if (!written.ok) return fail('INTERNAL', 'scenario write failed');
-      out.push(written.value);
-    }
-    return ok(out);
-  }
-
-  async function decision(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.cases.findById(req.context.vaultId, id);
-    if (!found) return fail('NOT_FOUND', 'no such case');
-    const body = req.body as { choice?: unknown; reason?: unknown; checkInDate?: unknown; isException?: unknown };
-    if (
-      typeof body?.choice !== 'string' ||
-      typeof body.reason !== 'string' ||
-      typeof body.checkInDate !== 'string' ||
-      typeof body.isException !== 'boolean'
-    ) {
-      return fail('VALIDATION_FAILED', 'choice, reason, checkInDate and isException are required');
-    }
-    const stamp = nowIso();
-    const candidate = {
-      id: newId('dec'),
-      caseId: found.id,
-      choice: body.choice,
-      reason: body.reason,
-      checkInDate: body.checkInDate,
-      isException: body.isException,
-      decidedAt: stamp,
-      outcome: null,
-      outcomeDate: null,
-      vaultId: found.vaultId,
-      revision: 1,
-      createdAt: stamp,
-      updatedAt: stamp,
-    };
-    const parsed = DecisionSchema.safeParse(candidate);
-    if (!parsed.success) return fail('VALIDATION_FAILED', 'decision failed validation');
-    const written = await repos.decisions.create(parsed.data, { requestId: req.context.requestId });
-    if (!written.ok) return fail('INTERNAL', 'write failed');
-    // A decided case waits for its check-in; the outcome later closes it.
-    await moveCaseState(repos, found.vaultId, found.id, 'waiting', `${req.context.requestId}:case-waiting`);
-    // Completing the decision completes the case's memory: the episode records
-    // the final choice and the reason instead of staying blank.
-    const episodes = await repos.episodes.findAll(req.context.vaultId);
-    const episode = episodes.find((ep) => ep.caseId === found.id && ep.revokedAt === null);
-    if (episode !== undefined) {
-      const stamp2 = nowIso();
-      // A different choice invalidates any outcome recorded for the old one.
-      const staleOutcome = episode.finalChoice !== null && episode.finalChoice !== body.choice;
-      await repos.episodes.update(
-        { ...episode, finalChoice: body.choice, changeReason: body.reason, reviewDate: body.checkInDate, observedOutcome: staleOutcome ? null : episode.observedOutcome, updatedAt: stamp2 },
-        { requestId: `${req.context.requestId}:episode-final`, expectedRevision: episode.revision },
-      );
-    }
-    return ok(written.value, { revision: written.value.revision });
-  }
-
-  async function outcome(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const body = req.body as { outcome?: unknown; outcomeDate?: unknown };
-    if (typeof body?.outcome !== 'string' || typeof body.outcomeDate !== 'string') {
-      return fail('VALIDATION_FAILED', 'outcome and outcomeDate are required');
-    }
-    const existing = (await repos.decisions.findAll(req.context.vaultId)).filter((d) => d.caseId === id)[0];
-    if (!existing) return fail('NOT_FOUND', 'no decision for this case');
-    if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
-    const next = {
-      ...existing,
-      outcome: body.outcome,
-      outcomeDate: body.outcomeDate,
-      revision: existing.revision + 1,
-      updatedAt: nowIso(),
-    };
-    const parsed = DecisionSchema.safeParse(next);
-    if (!parsed.success) return fail('VALIDATION_FAILED', 'outcome failed validation');
-    const written = await repos.decisions.update(parsed.data, {
-      requestId: req.context.requestId,
-      expectedRevision: req.context.expectedRevision,
-    });
-    if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
-    await moveCaseState(repos, req.context.vaultId, id, 'done', `${req.context.requestId}:case-done`);
-    const episodes = await repos.episodes.findAll(req.context.vaultId);
-    const episode = episodes.find((ep) => ep.caseId === id && ep.revokedAt === null);
-    if (episode !== undefined) {
-      await repos.episodes.update(
-        { ...episode, observedOutcome: body.outcome, updatedAt: nowIso() },
-        { requestId: `${req.context.requestId}:episode-outcome`, expectedRevision: episode.revision },
-      );
-    }
-    return ok(written.value, { revision: written.value.revision });
-  }
-
-  async function lookupPrice(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.cases.findById(req.context.vaultId, id);
-    if (!found) return fail('NOT_FOUND', 'no such case');
-    if (!ports.lookupBroker) return fail('NOT_SET_UP', 'lookup broker not configured');
-    const result = await ports.lookupBroker.run({
-      kind: 'price',
-      fields: { query: found.objective },
-      maxCostUsd: 0.01,
-      vaultId: req.context.vaultId,
-      caseId: found.id,
-      idempotencyKey: req.context.requestId,
-    });
-    if (result.status === 'not_set_up') return fail('NOT_SET_UP', 'monid is not set up');
-    if (result.status === 'rate_limited') return fail('RATE_LIMITED', 'rate limited');
-    if (result.status !== 'ok') return fail('SOURCE_UNAVAILABLE', `lookup status ${result.status}`);
-    const receiptIds: string[] = result.receiptId !== undefined ? [result.receiptId] : [];
-    const offers = offersFromListings(result.items, {
-      caseId: found.id,
-      vaultId: req.context.vaultId,
-      objective: found.objective,
-      currency: found.currency,
-      endpointUsed: result.endpointUsed ?? 'unknown',
-      runId: `run_${ulid(ports.clock.now().getTime())}`,
-      now: nowIso(),
-    });
-    const stored = [];
-    for (const [i, offer] of offers.entries()) {
-      // A retry replays the original rows; return those, not the new candidate ids.
-      const written = await repos.offers.create(offer, { requestId: `${req.context.requestId}:offer:${i}` });
-      if (!written.ok) return fail('INTERNAL', 'offer write failed');
-      stored.push(written.value);
-    }
-    return ok({ offers: stored, receiptIds });
-  }
-
-  async function screen(req: CoreRequest, id: string): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const found = await repos.cases.findById(req.context.vaultId, id);
-    if (!found) return fail('NOT_FOUND', 'no such case');
-    if (options.screen !== undefined) return options.screen(self, req, id);
-    return runScreenPipeline(handle, ports.screenGenerator, req, id);
-  }
-
-  async function imports(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const body = req.body as { mime?: unknown; csvText?: unknown; mapping?: unknown; separator?: unknown } | undefined;
-    if (typeof body?.csvText === 'string' && body.mapping !== undefined && (body.separator === '.' || body.separator === ',')) {
-      const mapping = body.mapping as { date: string; description: string; amount: string; currency?: string };
-      const result = parseStatementCsv(new TextEncoder().encode(body.csvText), mapping, body.separator);
-      // Every parsed row lands in the ledger; recurring debits open renewal cases.
-      // Row ids are content-derived and keyed with the vault key, so importing
-      // the same statement twice replays, while a copy of the database alone
-      // cannot confirm a guessed transaction. The occurrence index keeps twin
-      // charges (same date, description and amount) as separate entries.
-      const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-      const existingEntryIds = new Set((await entriesForVault(repos.vault.db, repos.vault.key, req.context.vaultId)).map((r) => r.id));
-      const contentOccurrences = new Map<string, number>();
-      let entriesWritten = 0;
-      for (const row of result.rows) {
-        const content = `${row.date} ${row.description} ${row.amountMinor} ${row.currency ?? ''}`;
-        const occurrence = contentOccurrences.get(content) ?? 0;
-        contentOccurrences.set(content, occurrence + 1);
-        const textBytes = new TextEncoder().encode(`${content}#${occurrence}`);
-        const material = new Uint8Array(repos.vault.key.length + textBytes.length);
-        material.set(repos.vault.key, 0);
-        material.set(textBytes, repos.vault.key.length);
-        const digest = await sha256Hex(material);
-        let entryId = 'led_';
-        for (let k = 0; k < 26; k += 1) entryId += CROCKFORD[Number.parseInt(digest.slice(k * 2, k * 2 + 2), 16) % 32];
-        if (existingEntryIds.has(entryId)) continue;
-        await insertEntry(repos.vault.db, repos.vault.key, {
-          id: entryId,
-          vault_id: req.context.vaultId,
-          state: 'posted',
-          direction: row.amountMinor < 0 ? 'debit' : 'credit',
-          at: `${row.date}T00:00:00Z`,
-          has_receipt: 0,
-          amount_minor: Math.abs(row.amountMinor),
-          currency: row.currency ?? 'USD',
-          provider_reference: null,
-          merchant: row.description,
-          account_id: 'imported-statement',
-          transfer_pair_id: null,
-        });
-        entriesWritten += 1;
-        existingEntryIds.add(entryId);
-      }
-      const recurring = findRecurring(
-        result.rows
-          .filter((r) => r.amountMinor < 0)
-          .map((r) => ({ date: r.date, description: r.description, amountMinor: Math.abs(r.amountMinor), currency: r.currency })),
-      );
-      const stamp = nowIso();
-      const opened: string[] = [];
-      for (const [i, charge] of recurring.entries()) {
-        const candidate = {
-          id: newId('case'),
-          workspaceId: req.context.workspaceId ?? `ws_${ulid(ports.clock.now().getTime())}`,
-          template: 'renew_or_cancel',
-          state: 'open',
-          objective: `renewal: ${charge.merchant} ${charge.amountMinor}`,
-          currency: charge.currency ?? result.rows[0]?.currency ?? 'USD',
-          lockedItemIds: [],
-          missing: [],
-          vaultId: req.context.vaultId,
-          revision: 1,
-          createdAt: stamp,
-          updatedAt: stamp,
-        };
-        const parsed = CaseSchema.safeParse(candidate);
-        if (!parsed.success) continue;
-        // The request id carries an index, never the merchant name.
-        const written = await repos.cases.create(parsed.data, { requestId: `${req.context.requestId}:renewal:${i}` });
-        if (written.ok) opened.push(written.value.id);
-      }
-      return ok({
-        rows: result.rows.length,
-        ledgerEntriesWritten: entriesWritten,
-        malformed: result.malformed,
-        mustConfirm: result.mustConfirm,
-        renewalCasesOpened: opened,
-      });
-    }
-    if (typeof (body as { contentBase64?: unknown } | undefined)?.contentBase64 === 'string') {
-      return importFile(req, documentDeps(repos));
-    }
-    if (!ports.ocrClient) return fail('NOT_SET_UP', 'ocr is not set up; typed entry still works');
-    return fail('VALIDATION_FAILED', 'provide csvText with mapping and separator, or attach a file for OCR');
-  }
-
-  async function ledgerList(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const rows = await entriesForVault(repos.vault.db, repos.vault.key, req.context.vaultId);
-    return ok(rows.map((r) => ({
-      id: r.id,
-      amount: { amountMinor: r.amount_minor, currency: r.currency },
-      state: r.state,
-      direction: r.direction,
-      merchant: r.merchant,
-      at: r.at,
-    })));
-  }
-
-  async function ledgerAllocate(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const body = req.body as { ledgerEntryId?: unknown; obligationId?: unknown; amount?: unknown } | undefined;
-    const amount = body?.amount as { amountMinor?: unknown; currency?: unknown } | undefined;
-    if (typeof body?.ledgerEntryId !== 'string' || typeof body.obligationId !== 'string'
-        || typeof amount?.amountMinor !== 'number' || typeof amount.currency !== 'string') {
-      return fail('VALIDATION_FAILED', 'ledgerEntryId, obligationId and amount are required');
-    }
-    const rows = await entriesForVault(repos.vault.db, repos.vault.key, req.context.vaultId);
-    const credit = rows.find((r) => r.id === body.ledgerEntryId);
-    if (credit === undefined) return fail('NOT_FOUND', 'ledger entry not found');
-    const prior = await allocationsForObligation(repos.vault.db, repos.vault.key, req.context.vaultId, body.obligationId);
-    // Earlier allocations fixed the obligation's currency: a later call in a
-    // different currency would subtract the old minor units from the new one.
-    const priorCredits = prior
-      .map((a) => rows.find((r) => r.id === a.credit_entry_id))
-      .filter((r): r is NonNullable<typeof r> => r !== undefined);
-    if (priorCredits.some((r) => r.currency !== amount.currency)) {
-      return fail('VALIDATION_FAILED', 'allocation currency differs from earlier allocations');
-    }
-    const result = allocate(
-      { id: body.obligationId, due: { amountMinor: amount.amountMinor, currency: amount.currency } },
-      [{
-        id: credit.id,
-        amount: { amountMinor: credit.amount_minor, currency: credit.currency },
-        state: credit.state,
-        direction: credit.direction,
-        providerReference: credit.provider_reference,
-        merchant: credit.merchant,
-        at: credit.at,
-        accountId: credit.account_id,
-        transferPairId: credit.transfer_pair_id,
-        hasReceipt: credit.has_receipt === 1,
-      }],
-      // Prior allocations count: a second credit never overfunds the obligation.
-      prior.map((a) => ({ creditEntryId: a.credit_entry_id, obligationId: a.obligation_id, amountMinor: a.amount_minor })),
-    );
-    if (!result.ok) return fail('VALIDATION_FAILED', result.error);
-    const first = result.value.allocations[0];
-    if (first === undefined) return fail('VALIDATION_FAILED', 'entry is not a posted credit');
-    const inserted = await insertAllocation(repos.vault.db, repos.vault.key, {
-      id: `alloc_${ulid(ports.clock.now().getTime())}`,
-      vault_id: req.context.vaultId,
-      credit_entry_id: first.creditEntryId,
-      obligation_id: first.obligationId,
-      amount_minor: first.amountMinor,
-    });
-    if (!inserted.ok) return fail('CONFLICT_STALE_REVISION', inserted.error);
-    return ok({ allocation: first, openMinor: result.value.openMinor });
-  }
-
-  async function receipts(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const caseFilter = req.query?.['case'];
-    const all = (await repos.receipts.findAll(req.context.vaultId)).filter(
-      (r) => caseFilter === undefined || caseFilter === '' || (r as { caseId?: unknown }).caseId === caseFilter,
-    );
-    return ok(all, { total: all.length });
-  }
-
-  async function getSettings(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    await repos.vault.db.execute('CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
-    const rows = await repos.vault.db.query<{ k: string; v: string }>('SELECT k, v FROM settings_kv');
-    const merged: Record<string, unknown> = {};
-    for (const row of rows) {
-      try {
-        merged[row.k] = JSON.parse(row.v);
-      } catch {
-        // a corrupt row is skipped, never guessed
-      }
-    }
-    return ok(merged, {});
-  }
-
-  async function patchSettings(req: CoreRequest): Promise<ApiEnvelope> {
-    const repos = await reposFor(req.context.vaultId);
-    if (!repos) return fail('LOCKED', 'vault unavailable');
-    const parsed = SettingsSchema.partial().safeParse(req.body ?? {});
-    if (!parsed.success) return fail('VALIDATION_FAILED', 'settings failed validation');
-    await repos.vault.db.execute(
-      'CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)',
-    );
-    for (const [k, v] of Object.entries(parsed.data)) {
-      await repos.vault.db.execute('INSERT OR REPLACE INTO settings_kv (k, v) VALUES (?, ?)', [
-        k,
-        JSON.stringify(v),
-      ]);
-    }
-    return ok(parsed.data);
-  }
-
-  async function listConnections(): Promise<ApiEnvelope> {
-    return ok({
-      MONID_API_KEY: await ports.secretStore.has('MONID_API_KEY'),
-      OPENAI_API_KEY: await ports.secretStore.has('OPENAI_API_KEY'),
-      LOCAL_MODEL_API_KEY: await ports.secretStore.has('LOCAL_MODEL_API_KEY'),
-    });
-  }
-
-  async function putConnection(service: string, req: CoreRequest): Promise<ApiEnvelope> {
-    if (service !== 'MONID_API_KEY' && service !== 'OPENAI_API_KEY' && service !== 'LOCAL_MODEL_API_KEY') {
-      return fail('VALIDATION_FAILED', 'unknown service');
-    }
-    const key = (req.body as Record<string, unknown> | undefined)?.['key'];
-    if (typeof key !== 'string' || key.length === 0) return fail('VALIDATION_FAILED', 'key is required');
-    // The key goes straight to the SecretStore. It is never logged, journaled or written to the request ID table.
-    await ports.secretStore.set(service, key);
-    return ok({ set: true });
-  }
-
-  async function deleteConnection(service: string): Promise<ApiEnvelope> {
-    if (service !== 'MONID_API_KEY' && service !== 'OPENAI_API_KEY' && service !== 'LOCAL_MODEL_API_KEY') {
-      return fail('VALIDATION_FAILED', 'unknown service');
-    }
-    await ports.secretStore.delete(service);
-    return ok({ set: false });
-  }
+  const { imports, ledgerList, ledgerAllocate, receipts, getSettings, patchSettings, listConnections, putConnection, deleteConnection } = vaultRoutes({
+    ports,
+    reposFor,
+    nowIso,
+    newId,
+    documentDeps,
+  });
 
   // Read models and owner-entered case inputs (routes/lists.ts, case-inputs.ts,
   // documents.ts). Returns null when the request is for another route.
@@ -937,10 +286,12 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
     const { method, path } = req;
     const casePath = /^\/v1\/cases\/([^/]+)\/(envelope|quote|trip-components|offers)(?:\/([^/]+))?$/.exec(path);
     const decisionPath = /^\/v1\/decisions\/([^/]+)$/.exec(path);
+    const documentPath = method === 'GET' ? /^\/v1\/documents\/([^/]+)$/.exec(path) : null;
     const listed =
       (method === 'GET' && ['/v1/decisions', '/v1/watches', '/v1/vaults', '/v1/plans', '/v1/scorecard'].includes(path)) ||
       (method === 'PATCH' && decisionPath !== null) ||
       (method === 'POST' && path === '/v1/voice/questions') ||
+      documentPath !== null ||
       casePath !== null;
     if (!listed) return null;
     const repos = await reposFor(req.context.vaultId);
@@ -952,6 +303,7 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
     if (method === 'GET' && path === '/v1/scorecard') return scorecardResponse(await repos.episodes.findAll(req.context.vaultId));
     if (method === 'PATCH' && decisionPath !== null) return patchDecision(req, decisionPath[1] as string, listDeps(repos));
     if (method === 'POST' && path === '/v1/voice/questions') return answerQuestion(req, documentDeps(repos));
+    if (documentPath !== null) return getDocument(req, documentDeps(repos), documentPath[1] as string);
     const [, caseId = '', part, childId] = casePath ?? [];
     const deps = caseInputDeps(repos);
     if (method === 'PUT' && part === 'envelope' && childId === undefined) return putEnvelope(req, caseId, deps);
@@ -1019,6 +371,20 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
       if (!lockExempt && lockBlocks(lock, 'outside_operation')) {
         return fail('LOCKED', 'panic lock engaged');
       }
+    }
+    if (method === 'POST' && path === '/v1/check-ins/run') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return runDueCheckIns(req.context, {
+        decisions: () => repos.decisions.findAll(req.context.vaultId),
+        caseById: (id) => repos.cases.findById(req.context.vaultId, id),
+        threads,
+        today: () => localDate(ports.clock.now(), ports.clock.timezone()),
+      });
+    }
+    if (method === 'GET' && path === '/v1/drafts/endpoints') {
+      // Where a draft may go, with no keys: the preview names the endpoint before anything is sent.
+      return ok(ports.draftWriter?.endpoints?.() ?? {});
     }
     if (method === 'POST' && path === '/v1/drafts') {
       const repos = await reposFor(req.context.vaultId);

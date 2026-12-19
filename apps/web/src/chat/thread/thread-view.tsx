@@ -14,6 +14,7 @@ import { takeFirstMessage } from '../handoff.js';
 import { ERRORS, lookup } from '../copy.js';
 import { AppMessage, OwnerMessage, PendingMessage } from './messages.js';
 import { ThreadSkeleton } from './thread-skeleton.js';
+import { ownerTextOf, ReplyTextContext } from '../reply-text.js';
 import { useStickToBottom } from './use-stick-to-bottom.js';
 
 // The thread column: older-messages button, messages with date dividers, the pending owner
@@ -116,7 +117,9 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
                 {m.role === 'owner' ? (
                   <OwnerMessage message={m} />
                 ) : (
-                  <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} onChoose={thread.choose} onRetry={thread.retryPart} />
+                  <ReplyTextContext.Provider value={ownerTextOf(rows, m.replyTo)}>
+                    <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} onChoose={thread.choose} onRetry={thread.retryPart} />
+                  </ReplyTextContext.Provider>
                 )}
               </Fragment>
             );

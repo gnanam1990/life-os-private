@@ -9,6 +9,8 @@ import type { CasePayload } from '../../views/case/case-data.js';
 import { lookup, LINES } from '../copy.js';
 import type { CardPart } from '../types.js';
 import { useCaseRecord, useRouteRecord, type RecordState } from './use-record.js';
+import { DraftCard } from './draft-card.js';
+import { DocumentAnswerCard } from './document-answer-card.js';
 import {
   CaseSummary,
   CompareBoard,
@@ -98,7 +100,7 @@ function BoardStatus({ sentence, tab }: { sentence: string; tab: CaseTab }) {
 /** A document read before the conversation has a case: its fields show once the case opens. */
 function CaptureOrHint({ part }: { part: CardPart }) {
   const { casePayload } = useThreadContext();
-  if (casePayload === null) return <StatusCard kind="info" sentence="The document was read. Open a case from this file to check its fields." />;
+  if (casePayload === null) return <StatusCard kind="info" sentence="The document was read. Open a case from this file (the button below) to check its fields and save them." />;
   return <CaseCard part={part} pick={(p) => p.case}>{(payload) => <CaptureCard payload={payload} documentId={part.ref.id} />}</CaseCard>;
 }
 
@@ -131,7 +133,7 @@ export function CardBody({ part }: { part: CardPart }) {
 
   if (template === 'form') {
     if (cardType === 'outcome_form') return <BoardStatus sentence={lookup(LINES, 'outcome_entry')} tab="outcome" />;
-    if (cardType === 'draft_form') return <UnsupportedCard part={part} />;
+    if (cardType === 'draft_form') return <DraftCard part={part} />;
     if (cardType === 'capture') return <CaptureOrHint part={part} />;
     const kind = FORM_KINDS[cardType] ?? null;
     return (
@@ -184,6 +186,7 @@ export function CardBody({ part }: { part: CardPart }) {
       return <ActionCard part={part} />;
     case 'document_reading':
     case 'source':
+      if (cardType === 'document_answer') return <DocumentAnswerCard part={part} />;
       return <CaseCard part={part} pick={(p) => p.case}>{(payload) => <CaptureCard payload={payload} documentId={ref.id} />}</CaseCard>;
     default:
       return <UnsupportedCard part={part} />;

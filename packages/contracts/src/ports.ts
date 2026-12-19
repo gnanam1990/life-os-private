@@ -129,6 +129,8 @@ export interface DraftWriter {
     previewHash: string;
     route: ModelRoute;
   }): Promise<Result<{ text: string }, 'NOT_SET_UP' | 'ROUTE_DENIED' | 'PREVIEW_MISMATCH' | 'UNAVAILABLE'>>;
+  /** The endpoints the drafts may go to (no keys), so the preview can name the one it uses. */
+  endpoints?(): { hosted?: { baseUrl: string; model: string }; local?: { baseUrl: string; model: string } };
 }
 
 // The "Read a message" model call (docs/DECISIONS.md D-read-message). The core masks the text

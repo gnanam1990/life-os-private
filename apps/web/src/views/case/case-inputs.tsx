@@ -1,13 +1,37 @@
 import type { FormEvent } from 'react';
-import { formatMoney } from '@lifeos/core';
+import { formatMoney, type FormPrefill } from '@lifeos/core';
 import { apiPatch, apiPost, apiPut, withRevision } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
 
 // Owner-entered figures: the budget envelope, the repair quote and the trip
-// components. Each form writes one record and reloads the case.
+// components. Each form writes one record and reloads the case. In a chat card a form may start
+// from the values code read in the owner's message (prefill); nothing is saved until the owner
+// checks them and presses the form's own button.
 
-export function EnvelopeForm({ transport, data, reload }: CaseTabProps) {
+export interface PrefillProps {
+  prefill?: FormPrefill | null | undefined;
+}
+
+/** The typed amount, unless the owner named a different currency from the case's. */
+function prefillAmount(prefill: FormPrefill | null | undefined, currency: string): string | undefined {
+  const amount = prefill?.amount;
+  if (amount === null || amount === undefined) return undefined;
+  return amount.currency === null || amount.currency === currency ? amount.value : undefined;
+}
+
+function PrefillNote({ prefill, currency }: { prefill: FormPrefill | null | undefined; currency: string }) {
+  if (prefill === null || prefill === undefined || (prefill.amount === null && prefill.date === null)) return null;
+  const other = prefill.amount !== null && prefill.amount.currency !== null && prefill.amount.currency !== currency;
+  return (
+    <p>
+      Filled in from your message (owner-entered). Check it, then save.
+      {other ? ` Your message names ${prefill.amount?.currency ?? ''}; this case is in ${currency}, so enter the amount in ${currency}.` : ''}
+    </p>
+  );
+}
+
+export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
@@ -23,8 +47,9 @@ export function EnvelopeForm({ transport, data, reload }: CaseTabProps) {
     <form aria-label="Budget" onSubmit={submit}>
       <h2>Budget</h2>
       {data.envelope !== null ? <p>Stored: {formatMoney(data.envelope.amount)}, tight below {formatMoney(data.envelope.tightMargin)} (owner-entered)</p> : <p>No budget entered yet.</p>}
+      <PrefillNote prefill={prefill} currency={currency} />
       <label>
-        Money available ({currency}) <input name="amount" inputMode="decimal" required />
+        Money available ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
       </label>
       <label>
         Tight below ({currency}) <input name="tightMargin" inputMode="decimal" />
@@ -35,7 +60,7 @@ export function EnvelopeForm({ transport, data, reload }: CaseTabProps) {
   );
 }
 
-export function QuoteForm({ transport, data, reload }: CaseTabProps) {
+export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
@@ -53,14 +78,15 @@ export function QuoteForm({ transport, data, reload }: CaseTabProps) {
     <form aria-label="Repair quote" onSubmit={submit}>
       <h2>Repair quote</h2>
       {data.quote !== null ? <p>Stored: {formatMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${data.quote.validUntil.slice(0, 10)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
+      <PrefillNote prefill={prefill} currency={currency} />
       <label>
-        Quote ({currency}) <input name="amount" inputMode="decimal" required />
+        Quote ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
       </label>
       <label>
         Includes (comma separated) <input name="includes" />
       </label>
       <label>
-        Valid until <input name="validUntil" type="date" required />
+        Valid until <input name="validUntil" type="date" required defaultValue={prefill?.date ?? undefined} />
       </label>
       <button type="submit" disabled={busy}>Save quote</button>
       {error !== null ? <p role="alert">{error}</p> : null}
@@ -68,7 +94,7 @@ export function QuoteForm({ transport, data, reload }: CaseTabProps) {
   );
 }
 
-export function TripForm({ transport, data, reload }: CaseTabProps) {
+export function TripForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
@@ -104,14 +130,15 @@ export function TripForm({ transport, data, reload }: CaseTabProps) {
         ))}
       </ul>
       <form aria-label="Add a commitment" onSubmit={submit}>
+        <PrefillNote prefill={prefill} currency={currency} />
         <label>
           Name <input name="name" required />
         </label>
         <label>
-          Amount ({currency}) <input name="amount" inputMode="decimal" required />
+          Amount ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
         </label>
         <label>
-          Refundable until <input name="refundableUntil" type="date" />
+          Refundable until <input name="refundableUntil" type="date" defaultValue={prefill?.date ?? undefined} />
         </label>
         <label>
           <input name="locked" type="checkbox" /> Locked (never cut)
