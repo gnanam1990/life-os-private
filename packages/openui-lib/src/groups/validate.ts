@@ -15,7 +15,7 @@ export interface GroupValidationFail {
 export type GroupValidationResult = GroupValidationOk | GroupValidationFail;
 export type ColumnStances = { mirror?: string; advisor?: string; challenger?: string };
 
-const AMOUNT_PATTERN = /[$€£₹¥]\s?\d|\b\d+\.\d{2}\b|\b\d[\d,]*\s?(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|SGD|AED)\b/i;
+const AMOUNT_PATTERN = /[$€£₹¥]\s?\d|\b\d+\.\d{2}\b|\b\d[\d,]*\s?(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|SGD|AED)\b|\b(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|SGD|AED)\s?\d[\d,]*\b/i;
 
 const ID_PROPS: Record<string, string[]> = {
   EvidenceChip: ['sourceId'],
