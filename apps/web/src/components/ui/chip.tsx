@@ -6,7 +6,7 @@ import { SCENARIO_STATES, type ScenarioState } from './labels.js';
 // icon may carry a status colour. A chip that does something is a button and
 // gets a 44 hit area on touch screens.
 
-const chipBase = 'inline-flex h-7 items-center gap-1 rounded-chip bg-chip px-2.5 text-small text-ink [&_svg]:size-4 [&_svg]:shrink-0';
+const chipBase = 'inline-flex h-7 items-center gap-1 rounded-chip bg-chip px-3 text-small text-ink [&_svg]:size-4 [&_svg]:shrink-0';
 
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
   icon?: ReactNode | undefined;

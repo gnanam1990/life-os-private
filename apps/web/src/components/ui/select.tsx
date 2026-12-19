@@ -71,7 +71,7 @@ export function Select({
           className={cn(
             'z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden',
             'rounded-input border border-line bg-card p-1 text-ink shadow-float',
-            'data-[state=open]:animate-pop-in data-[state=closed]:animate-fade-out',
+            'data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out',
           )}
         >
           <SelectPrimitive.Viewport>

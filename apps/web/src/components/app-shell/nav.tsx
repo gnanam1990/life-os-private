@@ -3,6 +3,7 @@ import { DotsThreeIcon, PlusIcon, type Icon } from '@phosphor-icons/react';
 import { cn } from '../ui/cn.js';
 import { Sheet } from '../ui/sheet.js';
 import { ThemeMenu, ThemeSegmented } from './theme-control.js';
+import { BrandTile } from '../brand-mark.js';
 
 // Navigation in three forms, one set of items:
 //   phone  (<768)    bottom tab bar: up to three items + More (a sheet)
@@ -34,7 +35,7 @@ interface NavProps {
 export const sideRowClass = cn(
   'relative flex w-full flex-col items-center justify-center gap-1 rounded-chip px-1 py-2 text-ink-2',
   'transition-colors duration-(--lo-dur-2) ease-out hover:bg-raised hover:text-ink',
-  'xl:h-9 xl:flex-row xl:justify-start xl:gap-2.5 xl:px-2.5 xl:py-0',
+  'xl:h-9 xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:py-0',
 );
 const activeRowClass = cn(
   'bg-card text-ink shadow-card hover:bg-card',
@@ -62,8 +63,8 @@ function SideRow({ item, current, onNavigate }: { item: ShellNavItem; current: s
 export function SideNav({ nav, secondaryNav, current, onNavigate, primaryAction }: NavProps) {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col border-r border-line bg-page md:flex xl:w-60">
-      <div className="flex h-14 shrink-0 items-center justify-center gap-2.5 xl:justify-start xl:px-5">
-        <span aria-hidden="true" className="size-5 rounded-tag bg-ink" />
+      <div className="flex h-14 shrink-0 items-center justify-center gap-3 xl:justify-start xl:px-6">
+        <BrandTile className="size-6" />
         <span className="hidden text-card-title font-semibold text-ink xl:inline">Life OS</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2 pt-2 pb-4 xl:px-3">
@@ -82,16 +83,16 @@ export function SideNav({ nav, secondaryNav, current, onNavigate, primaryAction 
           </button>
         ) : null}
         <nav aria-label="Main">
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col gap-1">
             {nav.map((item) => (
               <SideRow key={item.id} item={item} current={current} onNavigate={onNavigate} />
             ))}
           </ul>
         </nav>
-        <div className="mt-auto flex flex-col gap-0.5">
+        <div className="mt-auto flex flex-col gap-1">
           {secondaryNav.length > 0 ? (
             <nav aria-label="More">
-              <ul className="flex flex-col gap-0.5">
+              <ul className="flex flex-col gap-1">
                 {secondaryNav.map((item) => (
                   <SideRow key={item.id} item={item} current={current} onNavigate={onNavigate} />
                 ))}
@@ -111,7 +112,7 @@ export interface TabBarProps extends NavProps {
 }
 
 const tabClass = cn(
-  'relative flex h-14 w-full flex-col items-center justify-center gap-0.5 text-caption text-ink-3',
+  'relative flex h-14 w-full flex-col items-center justify-center gap-1 text-caption text-ink-3',
   // Ring drawn inside the item so it is not clipped at the screen edge.
   'focus-visible:rounded-chip focus-visible:-outline-offset-4',
   'transition-colors duration-(--lo-dur-2) ease-out',

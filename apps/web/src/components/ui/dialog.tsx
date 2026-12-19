@@ -17,7 +17,7 @@ const overlayClass = cn(
 const contentClass = cn(
   'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-dialog -translate-x-1/2 -translate-y-1/2',
   'max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-card border border-line bg-card p-6 text-ink shadow-float',
-  'data-[state=open]:animate-panel-in data-[state=closed]:animate-fade-out',
+  'data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out',
 );
 
 export interface DialogProps {

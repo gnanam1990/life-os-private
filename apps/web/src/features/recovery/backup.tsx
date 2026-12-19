@@ -107,16 +107,16 @@ export function RecoveryBackupPanel({ transport, privateDisplay = false }: { tra
       <button type="button" className={recoveryPrimaryButtonClass} disabled={busy || recoveryKeyUnsaved} onClick={() => void createBackup()}>
         Create backup
       </button>
-      {error !== null ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+      {error !== null ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       {backup !== null ? (
-        <div className="space-y-3 rounded-xl bg-neutral-50 p-4">
+        <div className="space-y-3 rounded-xl bg-muted p-4">
           {backup.revealRecoveryKey ? (
             privateDisplay ? (
               <p>Recovery key hidden while private display is on.</p>
             ) : (
               <div className="space-y-3">
-                <p className="text-sm text-neutral-700">
-                  Recovery key: <code className="break-all rounded bg-white px-2 py-1 font-mono text-xs">{backup.recoveryKey}</code>
+                <p className="text-sm text-ink-2">
+                  Recovery key: <code className="break-all rounded bg-card px-2 py-1 font-mono text-xs">{backup.recoveryKey}</code>
                 </p>
                 <button
                   type="button"
@@ -128,7 +128,7 @@ export function RecoveryBackupPanel({ transport, privateDisplay = false }: { tra
               </div>
             )
           ) : (
-            <p className="text-sm text-neutral-700">The recovery key was shown once and cannot be shown again.</p>
+            <p className="text-sm text-ink-2">The recovery key was shown once and cannot be shown again.</p>
           )}
           <button
             type="button"
@@ -141,7 +141,7 @@ export function RecoveryBackupPanel({ transport, privateDisplay = false }: { tra
           >
             Download backup file
           </button>
-          {downloaded ? <p className="text-sm text-neutral-700">Backup file downloaded. Keep it separate from the recovery key.</p> : null}
+          {downloaded ? <p className="text-sm text-ink-2">Backup file downloaded. Keep it separate from the recovery key.</p> : null}
         </div>
       ) : null}
     </section>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Button } from '../../components/ui/button.js';
 import { StatusCard } from '../../components/ui/card-templates.js';
 import { go } from '../../router.js';
@@ -8,7 +8,7 @@ import type { ChoicesPart, ErrorPart } from '../types.js';
 // Choice buttons and error parts. A choice runs exactly the intent it names; nothing is guessed.
 // An error keeps the rest of the message and offers the one way forward its code allows.
 
-export function Choices({ part, onChoose, disabled }: { part: ChoicesPart; onChoose: (index: number) => Promise<string | null>; disabled?: boolean }) {
+export function Choices({ part, onChoose, disabled, animate = false }: { part: ChoicesPart; onChoose: (index: number) => Promise<string | null>; disabled?: boolean; animate?: boolean }) {
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -17,6 +17,8 @@ export function Choices({ part, onChoose, disabled }: { part: ChoicesPart; onCho
         {part.options.map((option, index) => (
           <Button
             key={`${option.intent}-${index}`}
+            className={animate ? 'animate-choice-in stagger' : undefined}
+            style={animate ? ({ '--i': index + 1 } as CSSProperties) : undefined}
             disabled={disabled === true || busy !== null}
             onClick={() => {
               if (option.intent === 'open_library') {

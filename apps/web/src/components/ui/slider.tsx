@@ -80,7 +80,7 @@ export function SliderField({ label, unit, ...slider }: SliderFieldProps) {
   const labelId = `slider-${id}-label`;
   const inputId = `slider-${id}-input`;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label id={labelId} htmlFor={inputId} className="text-small font-medium text-ink">
         {label}
       </label>

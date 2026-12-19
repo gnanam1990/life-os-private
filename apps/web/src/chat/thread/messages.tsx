@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowSquareOutIcon, CircleNotchIcon, CopyIcon, FilePdfIcon, ImageIcon, WarningIcon } from '@phosphor-icons/react';
 import type { Message } from '@lifeos/contracts';
 import { Tooltip } from '../../components/ui/tooltip.js';
+import { BrandTile } from '../../components/brand-mark.js';
 import { cn } from '../../components/ui/cn.js';
 import { CardView } from '../cards/card-view.js';
 import { exactTime, timeOfDay } from '../format.js';
@@ -27,7 +28,7 @@ function Attachments({ items }: { items: readonly { sourceId: string; mime: stri
   return (
     <ul aria-label="Attachments" className="flex flex-wrap justify-end gap-2">
       {items.map((a) => (
-        <li key={a.sourceId} className="flex size-16 flex-col items-center justify-center gap-0.5 rounded-tag border border-line bg-card text-ink-2">
+        <li key={a.sourceId} className="flex size-16 flex-col items-center justify-center gap-1 rounded-tag border border-line bg-card text-ink-2">
           {a.mime === 'application/pdf' ? <FilePdfIcon aria-hidden="true" className="size-6" /> : <ImageIcon aria-hidden="true" className="size-6" />}
           <span className="text-caption">{a.mime === 'application/pdf' ? (a.pages !== undefined ? `${a.pages} p` : 'PDF') : 'Photo'}</span>
           <span className="sr-only">{a.mime === 'application/pdf' ? 'PDF attachment' : 'Photo attachment'}</span>
@@ -49,7 +50,7 @@ function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1500);
         });
       }}
-      className="inline-flex h-7 items-center gap-1 rounded-chip px-1.5 text-caption text-ink-3 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink"
+      className="inline-flex h-7 items-center gap-1 rounded-chip px-2 text-caption text-ink-3 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink"
     >
       <CopyIcon aria-hidden="true" className="size-3.5" />
       {done ? 'Copied' : 'Copy'}
@@ -69,10 +70,10 @@ function TimeStamp({ iso }: { iso: string }) {
 
 function Bubble({ text, attachments, footer, dim }: { text: string; attachments: readonly { sourceId: string; mime: string; pages?: number | undefined }[]; footer: ReactNode; dim?: boolean }) {
   return (
-    <div className="group flex flex-col items-end gap-1.5">
+    <div className="group flex flex-col items-end gap-2">
       <Attachments items={attachments} />
       {text.length > 0 ? (
-        <div className={cn('max-w-[min(80%,72ch)] rounded-card bg-raised px-4 py-3 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>{text}</div>
+        <div className={cn('max-w-[min(80%,72ch)] rounded-[20px] rounded-br-tag bg-raised px-4 py-3 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>{text}</div>
       ) : null}
       <div className="flex min-h-7 items-center gap-1">{footer}</div>
     </div>
@@ -100,7 +101,7 @@ export function OwnerMessage({ message }: { message: Message }) {
 
 export function PendingMessage({ pending, onResend }: { pending: PendingSend; onResend: (requestId: string) => void }) {
   return (
-    <article aria-label="You" className="flex flex-col">
+    <article aria-label="You" className="flex animate-rise-in flex-col">
       <Bubble
         text={pending.text}
         attachments={pending.attachments}
@@ -160,9 +161,11 @@ export interface AppMessageProps {
   onRetry: (messageId: string, partId: string) => Promise<string | null>;
   /** Choices are live only on the latest reply. */
   latest: boolean;
+  /** Parts rise in as they stream; a reply that was there when the conversation opened shows at once. */
+  animateParts?: boolean;
 }
 
-export function AppMessage({ message, allowModelText, onChoose, onRetry, latest }: AppMessageProps) {
+export function AppMessage({ message, allowModelText, onChoose, onRetry, latest, animateParts = false }: AppMessageProps) {
   const ctx = useOptionalThreadContext();
   const stopped = message.status === 'stopped';
   const running = message.status === 'running' || message.status === 'pending';
@@ -184,7 +187,7 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest 
           </Lazy>
         );
       case 'choices':
-        return <Choices part={part} disabled={!latest} onChoose={(i) => onChoose(message.id, i)} />;
+        return <Choices part={part} disabled={!latest} animate={animateParts} onChoose={(i) => onChoose(message.id, i)} />;
       case 'error':
         return <ErrorPartView part={part} onRetry={() => onRetry(message.id, part.partRef ?? part.id)} />;
       default:
@@ -194,15 +197,16 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest 
 
   return (
     <article aria-label="Life OS" className="flex gap-3">
-      <span aria-hidden="true" className="mt-0.5 hidden size-5 shrink-0 rounded-tag bg-ink md:block" />
+      {/* The mark marks who is speaking; on a phone the column keeps its full width. */}
+      <BrandTile className="mt-1 size-7 rounded-chip max-md:hidden" />
       <div className="@container flex min-w-0 flex-1 flex-col gap-3">
         {message.parts.length === 0 && running ? <WorkingLine /> : null}
         {blocksOf(message.parts).map((block) =>
           block.kind === 'items' ? (
             <div key={block.parts[0]?.id} className="flex flex-col gap-2">
               <div className="grid grid-cols-1 gap-3 @min-[560px]:grid-cols-2">
-                {block.parts.map((p) => (
-                  <div key={p.id} className="min-w-0">
+                {block.parts.map((p, i) => (
+                  <div key={p.id} className={cn('min-w-0', animateParts && 'animate-part-in stagger')} style={animateParts ? ({ '--i': i } as CSSProperties) : undefined}>
                     <CardView part={p} />
                   </div>
                 ))}
@@ -214,7 +218,7 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest 
               ) : null}
             </div>
           ) : (
-            <div key={block.part.id} className="min-w-0 animate-fade-in motion-reduce:animate-none">
+            <div key={block.part.id} className={cn('min-w-0', animateParts && 'animate-part-in')}>
               {render(block.part)}
             </div>
           ),

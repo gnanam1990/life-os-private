@@ -120,7 +120,7 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-180 flex-col gap-8 px-4 pt-[12vh] pb-10 md:px-6">
+    <div className="mx-auto flex w-full max-w-180 flex-col gap-8 px-4 pt-[12vh] pb-12 md:px-6">
       <section aria-labelledby="today-heading" className="flex flex-col gap-4">
         <h1 id="today-heading" className="text-title text-ink">
           Today <span className="text-ink-3">{longDate(now)}</span>
@@ -148,12 +148,12 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
             Create a workspace
           </Button>
         ) : null}
-        <ul aria-label="Suggestions" className="flex flex-col items-start gap-1">
+        <ul aria-label="Suggestions" className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {nothingConnected ? (
-            <li className="w-full">
-              <MutedPanel className="flex flex-wrap items-center gap-3">
+            <li className="md:col-span-2">
+              <MutedPanel className="flex flex-col items-start gap-3 md:flex-row md:items-center">
                 <PlugsConnectedIcon aria-hidden="true" className="size-5 text-ink-2" />
-                <span className="min-w-0 flex-1 text-body text-ink">Nothing is connected. No case is made up for you.</span>
+                <span className="min-w-0 text-body text-ink md:flex-1">Nothing is connected. No case is made up for you.</span>
                 <Button size="sm" onClick={() => go({ name: 'settings' })}>
                   Open Connections
                 </Button>
@@ -168,14 +168,14 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
                   composer.current?.fill(s.fill);
                   if (s.pick) composer.current?.openFilePicker();
                 }}
-                className="rounded-chip px-1 py-1.5 text-small text-ink-2 transition-colors duration-(--lo-dur-2) hover:text-ink"
+                className="press flex h-full w-full items-center rounded-input border border-line bg-card px-4 py-3 text-left text-small text-ink-2 hover:border-line-strong hover:text-ink"
               >
                 {s.label}
               </button>
             </li>
           ))}
           <li>
-            <button type="button" onClick={() => go({ name: 'open-case' })} className="rounded-chip px-1 py-1.5 text-small text-ink-2 transition-colors duration-(--lo-dur-2) hover:text-ink">
+            <button type="button" onClick={() => go({ name: 'open-case' })} className="press flex h-full w-full items-center rounded-input border border-line bg-card px-4 py-3 text-left text-small text-ink-2 hover:border-line-strong hover:text-ink">
               Open a case
             </button>
           </li>

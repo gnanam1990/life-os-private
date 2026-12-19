@@ -14,7 +14,7 @@ export const buttonVariants = cva(
     'relative inline-flex shrink-0 items-center justify-center gap-2 rounded-pill border whitespace-nowrap select-none',
     'text-body font-medium',
     'transition-[background-color,border-color,color,transform] duration-(--lo-dur-2) ease-out',
-    'active:scale-98 active:duration-(--lo-dur-1)',
+    'active:scale-(--lo-press-scale) active:duration-(--lo-dur-1)',
     'aria-disabled:pointer-events-none aria-disabled:opacity-40 aria-disabled:shadow-none',
     '[&_svg]:size-4.5 [&_svg]:shrink-0',
   ],
@@ -29,7 +29,7 @@ export const buttonVariants = cva(
         text: 'h-auto border-transparent bg-transparent px-0 text-ink underline-offset-4 hover:underline',
       },
       size: {
-        md: 'h-11 px-5',
+        md: 'h-11 px-6',
         // 36 drawn, 44 hit area on touch screens
         sm: "h-9 px-4 text-small font-medium pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
       },

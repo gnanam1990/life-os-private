@@ -61,7 +61,7 @@ export function ValueLabel({ label, time, exactTime, dateTime, evidenceId, onOpe
         onClick={() => onOpenEvidence(evidenceId)}
         title={exactTime}
         className={cn(
-          'relative inline-flex h-7 items-center gap-1 rounded-chip bg-chip px-2.5 text-caption text-ink',
+          'relative inline-flex h-7 items-center gap-1 rounded-chip bg-chip px-3 text-caption text-ink',
           'transition-colors duration-(--lo-dur-2) ease-out hover:bg-line-strong',
           "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-['']",
           className,

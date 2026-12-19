@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { EngineInput, ScenarioOutput } from '@lifeos/core';
-import { preview, formatMoney } from '@lifeos/core';
+import { preview } from '@lifeos/core';
+import { Amount } from '../../components/ui/amount.js';
+import { StateChip } from '../../components/ui/chip.js';
 
 export interface PlanImpactProps {
   input: EngineInput;
@@ -54,20 +56,31 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
           Add your envelope and your trip costs to see the effect. <button type="button">Go to Capture</button>
         </p>
       )}
-      {rows.map((row, i) => {
-        const suffix = row.removedComponentIds.length > 0 ? `-${row.removedComponentIds.join('+')}` : '';
-        return (
-          <div key={`${row.optionId}-${i}`} className="scenario-bar">
-            <span data-testid={`scenario-${row.optionId}${suffix}-state`}>
-              {row.optionId}: {row.state}
-              {row.withdrawnReason !== null && ` — Withdrawn: the upgrade refund ended.`}
-            </span>
-            <span data-testid={`scenario-${row.optionId}${suffix}-remaining`}>
-              {row.remaining === null ? 'unknown' : formatMoney(row.remaining)}
-            </span>
-          </div>
-        );
-      })}
+      {rows.length > 0 && (
+        <ul aria-label="Scenarios" className="lo-scenarios">
+          {rows.map((row, i) => {
+            const suffix = row.removedComponentIds.length > 0 ? `-${row.removedComponentIds.join('+')}` : '';
+            const name = row.optionId.charAt(0).toUpperCase() + row.optionId.slice(1);
+            return (
+              <li key={`${row.optionId}-${i}`} className="scenario-bar">
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="font-medium text-ink">
+                    {name}
+                    {row.removedComponentIds.length > 0 ? <span className="font-normal text-ink-2"> without {row.removedComponentIds.join(' and ')}</span> : null}
+                  </span>
+                  <span data-testid={`scenario-${row.optionId}${suffix}-state`} className="flex flex-wrap items-center gap-2">
+                    <StateChip state={row.state} />
+                    {row.withdrawnReason !== null && <span className="text-small text-ink-2">Withdrawn: the upgrade refund ended.</span>}
+                  </span>
+                </span>
+                <span data-testid={`scenario-${row.optionId}${suffix}-remaining`} className="text-right">
+                  {row.remaining === null ? <span className="text-ink-2">Unknown</span> : <Amount value={row.remaining} size="card" />}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {input.repairQuote !== null && input.repairQuote.validUntil !== null && input.repairQuote.validUntil < input.now && (
         <p>
           Stale — The quote ended on {input.repairQuote.validUntil}.

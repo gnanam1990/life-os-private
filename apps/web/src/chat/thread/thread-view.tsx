@@ -14,8 +14,10 @@ import { takeFirstMessage } from '../handoff.js';
 import { ERRORS, lookup } from '../copy.js';
 import { AppMessage, OwnerMessage, PendingMessage } from './messages.js';
 import { ThreadSkeleton } from './thread-skeleton.js';
+import { useCardBodyReady } from '../cards/card-view.js';
 import { ownerTextOf, ReplyTextContext } from '../reply-text.js';
 import { useStickToBottom } from './use-stick-to-bottom.js';
+import { useArrivals } from '../../motion/use-arrivals.js';
 
 // The thread column: older-messages button, messages with date dividers, the pending owner
 // bubbles, "Jump to latest", and the composer docked at the bottom.
@@ -46,7 +48,11 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const { containerRef, showJumpToLatest, scrollToBottom } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
   const reply = runningReply(data.messages);
   const tz = useMemo(deviceTimeZone, []);
+  // threadId is null until the conversation has loaded, so what loads first never counts as arriving.
+  const arrived = useArrivals(data.messages.map((m) => m.id), threadId);
   const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;
+  const cardsReady = useCardBodyReady();
+  const hasCards = data.messages.some((m) => m.parts.some((p) => p.kind === 'card'));
 
   const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
     setSends((n) => n + 1);
@@ -61,6 +67,8 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   }, [load.state, threadId]);
 
   if (load.state === 'loading' && data.thread === null) return <ThreadSkeleton />;
+  // Cards paint at their full height on the first frame: the thread waits for the card registry.
+  if (hasCards && !cardsReady) return <ThreadSkeleton />;
   if (load.state === 'error' && data.thread === null) {
     return (
       <div className="mx-auto w-full max-w-180 p-6">
@@ -80,7 +88,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const rows: readonly Message[] = data.messages;
   return (
     <div
-      className="relative flex min-h-0 flex-1 flex-col"
+      className="relative flex min-h-0 flex-1 animate-fade-in flex-col"
       onDragOver={(e) => {
         if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
       }}
@@ -117,8 +125,11 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
                 {m.role === 'owner' ? (
                   <OwnerMessage message={m} />
                 ) : (
+                  // A reply that arrives while the conversation is open rises in; what was there on open shows at once.
                   <ReplyTextContext.Provider value={ownerTextOf(rows, m.replyTo)}>
-                    <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} onChoose={thread.choose} onRetry={thread.retryPart} />
+                    <div className={arrived(m.id) ? 'animate-rise-in' : undefined}>
+                      <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} animateParts={arrived(m.id) || m.status === 'running' || m.status === 'pending'} onChoose={thread.choose} onRetry={thread.retryPart} />
+                    </div>
                   </ReplyTextContext.Provider>
                 )}
               </Fragment>
@@ -134,7 +145,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
           <button
             type="button"
             onClick={() => scrollToBottom()}
-            className="absolute -top-12 left-1/2 flex h-9 -translate-x-1/2 animate-fade-in items-center gap-1.5 rounded-pill border border-line bg-card px-3 text-small text-ink shadow-float transition-colors duration-(--lo-dur-2) hover:bg-raised motion-reduce:animate-none"
+            className="absolute -top-12 left-1/2 flex h-9 -translate-x-1/2 animate-fade-in items-center gap-2 rounded-pill border border-line bg-card px-3 text-small text-ink shadow-float transition-colors duration-(--lo-dur-2) hover:bg-raised motion-reduce:animate-none"
           >
             <ArrowDownIcon aria-hidden="true" className="size-4" />
             Jump to latest

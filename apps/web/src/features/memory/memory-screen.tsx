@@ -65,7 +65,7 @@ function MirrorSummary({ count }: { count: number }) {
 function ForgottenNotice({ forgotten }: { forgotten: ForgottenState }) {
   const records = [...forgotten.report.indexesRemoved, ...forgotten.report.adapterRecordsTainted];
   return (
-    <section aria-label="Forgotten episode" role="status" className="rounded-xl bg-black/[0.04] p-3">
+    <section aria-label="Forgotten episode" role="status" className="rounded-xl bg-muted p-3">
       <p>Forgotten. It will not be used again.</p>
       <p>{records.length > 0 ? `Records that depended on it: ${records.join(', ')}` : 'No dependent records were recorded.'}</p>
     </section>
@@ -74,13 +74,13 @@ function ForgottenNotice({ forgotten }: { forgotten: ForgottenState }) {
 
 function EpisodeList({ episodes, selectedId, onSelect }: { episodes: readonly Episode[]; selectedId: string | undefined; onSelect: (id: string) => void }) {
   return (
-    <nav aria-label="Memory episodes" className="rounded-2xl border border-black/5 bg-[var(--lo-card)] p-3 shadow-sm">
+    <nav aria-label="Memory episodes" className="rounded-2xl border border-line bg-[var(--lo-card)] p-3 shadow-sm">
       <ul className="grid gap-2">
         {episodes.map((episode) => (
           <li key={episode.id}>
             <button
               type="button"
-              className={`w-full rounded-xl px-3 py-2 text-left ${selectedId === episode.id ? 'bg-black text-white' : 'bg-black/5'}`}
+              className={`w-full rounded-xl px-3 py-2 text-left ${selectedId === episode.id ? 'bg-primary text-primary-ink' : 'bg-muted'}`}
               aria-current={selectedId === episode.id ? 'true' : undefined}
               onClick={() => onSelect(episode.id)}
             >
@@ -100,7 +100,7 @@ function PermissionSwitches({ episode, busy, onToggle }: { episode: Episode; bus
       <h2 className={H2_CLASS}>Permissions</h2>
       {PERMISSION_KEYS.map((key) => (
         <div key={key} className="grid gap-1">
-          <button type="button" role="switch" aria-label={PERMISSION_LABELS[key]} aria-checked={episode.permissions[key]} disabled={busy} onClick={() => onToggle(key)} className="flex w-full items-center justify-between gap-3 bg-black/[0.04] px-3 py-2 text-left">
+          <button type="button" role="switch" aria-label={PERMISSION_LABELS[key]} aria-checked={episode.permissions[key]} disabled={busy} onClick={() => onToggle(key)} className="flex w-full items-center justify-between gap-3 bg-muted px-3 py-2 text-left">
             <span>{PERMISSION_LABELS[key]}</span>
             <span>{episode.permissions[key] ? 'On' : 'Off'}</span>
           </button>
@@ -231,11 +231,11 @@ function CorrectionForm({ episode, transport, onReplace, onError }: { episode: E
       <form className="grid gap-3" onSubmit={(event) => void saveCorrection(event)}>
         <label className="grid gap-1 text-sm font-medium">
           Expected outcome
-          <textarea className="min-h-20 w-full rounded-xl border border-black/10 bg-white p-3 font-normal" value={expectedOutcome} onChange={(event) => setExpectedOutcome(event.target.value)} />
+          <textarea className="min-h-20 w-full rounded-xl border border-line bg-card p-3 font-normal" value={expectedOutcome} onChange={(event) => setExpectedOutcome(event.target.value)} />
         </label>
         <label className="grid gap-1 text-sm font-medium">
           Observed outcome
-          <textarea className="min-h-20 w-full rounded-xl border border-black/10 bg-white p-3 font-normal" value={observedOutcome} onChange={(event) => setObservedOutcome(event.target.value)} />
+          <textarea className="min-h-20 w-full rounded-xl border border-line bg-card p-3 font-normal" value={observedOutcome} onChange={(event) => setObservedOutcome(event.target.value)} />
         </label>
         <div><button type="submit" disabled={busy}>Save correction</button></div>
       </form>
@@ -310,7 +310,7 @@ function EpisodeDetail({
   const [whyOpen, setWhyOpen] = useState(false);
 
   return (
-    <article aria-label="Selected memory episode" className="grid gap-5 rounded-2xl border border-black/5 bg-[var(--lo-card)] p-4 shadow-sm">
+    <article aria-label="Selected memory episode" className="grid gap-6 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
       <h2 className={H2_CLASS}>{episodeTitle(episode)}</h2>
       {actionError !== null ? <p role="alert">{actionError}</p> : null}
       <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
@@ -332,7 +332,7 @@ function EpisodeDetail({
         <ExportControl episode={episode} onError={setActionError} />
         <ForgetControl episode={episode} transport={transport} onForgotten={onForgotten} onError={setActionError} />
       </div>
-      {whyOpen ? <section aria-label="Why this suggestion" className="rounded-xl bg-black/[0.03] p-3"><WhyPanel episode={episode} /></section> : null}
+      {whyOpen ? <section aria-label="Why this suggestion" className="rounded-xl bg-muted p-3"><WhyPanel episode={episode} /></section> : null}
     </article>
   );
 }

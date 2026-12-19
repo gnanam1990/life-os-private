@@ -44,7 +44,7 @@ export function SealedDecide({ payload }: { payload: CasePayload }) {
     return (
       <SealedCard sealLabel="Decision saved. Nothing was sent or bought.">
         <h3 className="text-card-title text-ink">You chose {OPTION_WORDS[decision.choice] ?? decision.choice.replace(/_/g, ' ')}</h3>
-        <dl className="mt-3 flex flex-col gap-1.5 text-small">
+        <dl className="mt-3 flex flex-col gap-2 text-small">
           <div className="flex justify-between gap-4">
             <dt className="text-ink-2">Check in</dt>
             <dd className="text-ink">{shortDate(decision.checkInDate)}</dd>
@@ -122,7 +122,7 @@ export function SealedApproval({ action }: { action: Action }) {
   return (
     <SealedCard sealLabel="Sealed. Nothing leaves this device without your approval.">
       <h3 className="text-card-title text-ink">{action.kind.replace(/_/g, ' ')}</h3>
-      <dl className="mt-3 flex flex-col gap-1.5 text-small">
+      <dl className="mt-3 flex flex-col gap-2 text-small">
         <div className="flex justify-between gap-4">
           <dt className="text-ink-2">To</dt>
           <dd className="text-right text-ink">
@@ -206,7 +206,7 @@ export function ConsentCard({ payload }: { payload: CasePayload }) {
       kind={state === 'failed' ? 'error' : state === 'running' ? 'preparing' : 'info'}
       sentence={state === 'failed' ? (message ?? 'The lookup did not run.') : state === 'running' ? 'Looking up prices' : lookup(LINES, 'lookup_needs_consent')}
       detail={
-        <ul className="flex flex-col gap-0.5">
+        <ul className="flex flex-col gap-1">
           <li>Sends: model number, market</li>
           <li>Does not send: names, budget, documents, messages</li>
           <li>Cap: the lookup cost cap in Settings</li>
@@ -313,7 +313,7 @@ export function EntryForm({ part, payload, kind }: { part: CardPart; payload: Ca
   const prefill = replyText !== null ? formPrefill(replyText, todayIso()) : null;
   return (
     <FormCard heading={lookup(CARD_TYPES, part.cardType)}>
-      <div className={`${LEGACY_BODY} [&_form]:my-0 [&_form]:border-0 [&_form]:bg-transparent [&_form]:p-0 md:[&_form]:p-0 [&_h2]:sr-only`}>
+      <div className={`${LEGACY_BODY} [&_form]:my-0 [&_form]:border-0 [&_form]:bg-transparent [&_form]:p-0 [&_form]:shadow-none md:[&_form]:p-0 [&_h2]:sr-only`}>
         {kind === 'quote' ? <QuoteForm {...props} prefill={prefill} /> : kind === 'envelope' ? <EnvelopeForm {...props} prefill={prefill} /> : kind === 'trip' ? <TripForm {...props} prefill={prefill} /> : kind === 'offer' ? <OfferForm {...props} prefill={prefill} /> : <WatchForm {...props} />}
       </div>
       <StaleCaption part={part} record={payload.case} />

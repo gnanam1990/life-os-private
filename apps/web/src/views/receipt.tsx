@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Transport } from '../transport.js';
 import { unwrapData } from './envelope.js';
 import { usePrivateDisplay } from '../private-display.js';
+import { relativeTime } from '../chat/format.js';
 
 export interface ReceiptCall {
   id: string;
@@ -42,41 +43,49 @@ export function Receipt({ transport, caseId = null }: { transport: Transport; ca
   }, [transport, caseId]);
 
   if (failed) return <p role="alert">Could not load the receipt.</p>;
-  if (data === null) return <p>Loading</p>;
+  if (data === null) return <p role="status">Loading the receipt</p>;
   return (
-    <div>
-      <table aria-label="Outside calls">
-        <thead>
-          <tr>
-            <th>Provider</th>
-            <th>Endpoint</th>
-            <th>Fields sent</th>
-            <th>Time</th>
-            <th>Latency</th>
-            <th>Billed cost</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.calls.map((c) => (
-            <tr key={c.id}>
-              <td>{c.provider}</td>
-              <td>{c.endpoint}</td>
-              <td>{c.fieldsSent.join(', ')}</td>
-              <td>{c.at}</td>
-              <td>{c.latencyMs} ms</td>
-              <td>{privateDisplay || c.billedCostUsd === null ? '\u2022\u2022\u2022' : c.billedCostUsd}</td>
-              <td>{c.status}</td>
+    <div className="flex flex-col gap-2">
+      {data.calls.length === 0 ? (
+        <p className="lo-empty-note">Nothing has left this device for this case. Every outside call will be listed here with what it sent.</p>
+      ) : (
+        <table aria-label="Outside calls">
+          <thead>
+            <tr>
+              <th scope="col">Provider</th>
+              <th scope="col">Endpoint</th>
+              <th scope="col">Fields sent</th>
+              <th scope="col">Time</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Billed cost</th>
+              <th scope="col">Status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.calls.map((c) => (
+              <tr key={c.id}>
+                <td>{c.provider}</td>
+                <td className="font-mono text-caption">{c.endpoint}</td>
+                <td>{c.fieldsSent.join(', ')}</td>
+                <td className="whitespace-nowrap">{relativeTime(c.at)}</td>
+                <td className="figures whitespace-nowrap">{c.latencyMs} ms</td>
+                <td className="figures whitespace-nowrap">{privateDisplay || c.billedCostUsd === null ? '\u2022\u2022\u2022' : `${c.billedCostUsd.toFixed(4)} USD`}</td>
+                <td>{c.status.charAt(0).toUpperCase() + c.status.slice(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <h2>Not sent</h2>
-      <ul>
-        {data.notSent.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
+      {data.notSent.length === 0 ? (
+        <p className="text-small text-ink-2">No call has been made, so nothing has been held back yet.</p>
+      ) : (
+        <ul aria-label="Not sent" className="lo-chips">
+          {data.notSent.map((n) => (
+            <li key={n}>{n.replace(/_/g, ' ')}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

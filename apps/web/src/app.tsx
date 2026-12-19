@@ -98,7 +98,12 @@ export function App({
           transport={transport}
           route={route}
           privateDisplay={{ on: privateDisplay, onChange: setPrivateDisplay }}
-          page={(r) => <Lazy>{screenFor(r, transport)}</Lazy>}
+          // Keyed by screen: a new screen rises in once; a tab or filter change inside it does not move.
+          page={(r) => (
+            <div key={r.name} className="animate-route-in">
+              <Lazy>{screenFor(r, transport)}</Lazy>
+            </div>
+          )}
         />
       </RecoveryShell>
     </PrivateDisplayContext.Provider>

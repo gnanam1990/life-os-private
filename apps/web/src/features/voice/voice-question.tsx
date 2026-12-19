@@ -160,7 +160,7 @@ function RegionPreview({ source }: { source: VoiceAnswer['source'] }) {
   return (
     <div
       data-testid="voice-region-preview"
-      className="relative w-full overflow-hidden rounded border border-black/10 bg-white"
+      className="relative w-full overflow-hidden rounded border border-line bg-card"
       style={{ aspectRatio: `${region.w} / ${region.h}` }}
     >
       <img
@@ -189,7 +189,7 @@ function AnswerCard({
   return (
     <article
       data-testid="voice-answer-card"
-      className="mx-auto my-4 max-w-2xl rounded-2xl border border-black/10 bg-[var(--lo-card)] p-4 shadow-sm"
+      className="mx-auto my-4 max-w-2xl rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm"
       aria-label="Answer"
     >
       <h3 className="mb-2 text-xl font-semibold tracking-tight">Answer</h3>
@@ -432,7 +432,7 @@ export function VoiceQuestion({
     stage === 'listening' ? (
       <button
         type="button"
-        className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium"
+        className="rounded-full border border-line px-4 py-2 text-sm font-medium"
         onClick={() => void stopSpeaking()}
       >
         Stop and recognise
@@ -462,7 +462,7 @@ export function VoiceQuestion({
           type="button"
           role="switch"
           aria-checked={keepAudio}
-          className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium"
+          className="rounded-full border border-line px-4 py-2 text-sm font-medium"
           onClick={() => setKeepAudio((keep) => !keep)}
         >
           Keep this recording
@@ -481,13 +481,13 @@ export function VoiceQuestion({
         </label>
         <input
           id="typed-voice-question"
-          className="min-w-64 flex-1 rounded-xl border border-black/10 px-3 py-2"
+          className="min-w-64 flex-1 rounded-xl border border-line px-3 py-2"
           value={typedQuestion}
           onChange={(e) => setTypedQuestion(e.target.value)}
         />
         <button
           type="button"
-          className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium"
+          className="rounded-full border border-line px-4 py-2 text-sm font-medium"
           disabled={typedQuestion.trim() === ''}
           onClick={useTypedQuestion}
         >
@@ -499,7 +499,7 @@ export function VoiceQuestion({
           <p>Speak the question again, or correct the document details.</p>
           <button
             type="button"
-            className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium"
+            className="rounded-full border border-line px-4 py-2 text-sm font-medium"
             onClick={() => void startSpeaking()}
           >
             Speak again
@@ -515,7 +515,7 @@ export function VoiceQuestion({
       {recognition !== null ? (
         <article
           data-testid="voice-question-card"
-          className="mx-auto my-4 max-w-2xl rounded-2xl border border-black/10 bg-[var(--lo-card)] p-4 shadow-sm"
+          className="mx-auto my-4 max-w-2xl rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm"
           aria-label="Recognised question"
         >
           <h3 className="mb-2 text-xl font-semibold tracking-tight">Recognised question</h3>

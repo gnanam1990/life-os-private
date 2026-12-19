@@ -79,7 +79,7 @@ function FirstChoiceForm({
 function OpinionsGate({ saved, prediction, opinions }: { saved: boolean; prediction: EvaluationPrediction | null; opinions: ReactNode }) {
   if (!saved) return <p>Opinions are closed until your first choice is saved.</p>;
   return (
-    <section aria-label="Opinions" className="rounded-xl bg-black/[0.03] p-4">
+    <section aria-label="Opinions" className="rounded-xl bg-muted p-4">
       {prediction?.status === 'sealed' ? <p>Prediction revealed.</p> : null}
       {opinions}
     </section>
@@ -118,11 +118,11 @@ export function EvaluationMode({
   }
 
   return (
-    <section aria-label="Evaluation mode" className="grid max-w-3xl gap-4 rounded-2xl border border-black/5 bg-[var(--lo-card)] p-4 shadow-sm">
+    <section aria-label="Evaluation mode" className="grid max-w-3xl gap-4 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
       <h1 className="text-2xl font-semibold tracking-tight">Evaluation mode</h1>
       <p>{notice}</p>
       {saveError !== null ? <p role="alert">{saveError}</p> : null}
-      <section aria-label="Decide" className="rounded-xl bg-black/[0.03] p-4">
+      <section aria-label="Decide" className="rounded-xl bg-muted p-4">
         <h2 className="text-lg font-semibold">Decide</h2>
         <FirstChoiceForm options={options} saving={saving} saved={saved} onSave={(choice) => void saveFirstChoice(choice)} />
       </section>

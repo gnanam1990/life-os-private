@@ -77,15 +77,15 @@ function MeasureRow({ measure }: { measure: ScorecardMeasureView }) {
   const complete = measureCountsComplete(measure);
   return (
     <tr>
-      <th scope="row" className="border-t border-black/5 px-3 py-2">{measureLabel(measure.key, measure.label)}</th>
-      <td className="border-t border-black/5 px-3 py-2">{complete && measure.rate !== null ? formatPercent(measure.rate) : 'Not available: counts missing.'}</td>
-      <td className="border-t border-black/5 px-3 py-2">
+      <th scope="row" className="border-t border-line px-3 py-2">{measureLabel(measure.key, measure.label)}</th>
+      <td className="border-t border-line px-3 py-2">{complete && measure.rate !== null ? formatPercent(measure.rate) : 'Not available: counts missing.'}</td>
+      <td className="border-t border-line px-3 py-2">
         {measure.rawCount !== null ? <div>Raw count {measure.rawCount}</div> : null}
         {measure.effectiveCount !== null ? <div>Effective count {measure.effectiveCount}</div> : null}
         {!complete && measure.rawCount === null && measure.effectiveCount === null ? 'Counts missing' : null}
       </td>
-      <td className="border-t border-black/5 px-3 py-2">{measure.interval !== null ? `Interval ${formatInterval(measure.interval)}` : 'Interval missing'}</td>
-      <td className="border-t border-black/5 px-3 py-2">{measure.abstentions !== null ? `Abstentions ${measure.abstentions}` : 'Abstentions not reported'}</td>
+      <td className="border-t border-line px-3 py-2">{measure.interval !== null ? `Interval ${formatInterval(measure.interval)}` : 'Interval missing'}</td>
+      <td className="border-t border-line px-3 py-2">{measure.abstentions !== null ? `Abstentions ${measure.abstentions}` : 'Abstentions not reported'}</td>
     </tr>
   );
 }
@@ -93,7 +93,7 @@ function MeasureRow({ measure }: { measure: ScorecardMeasureView }) {
 function FamilyScorecard({ family }: { family: ScorecardFamilyView }) {
   const insufficient = family.effectiveSealedJudgements < MINIMUM_EFFECTIVE_SEALED_JUDGEMENTS;
   return (
-    <section aria-label={`Scorecard family ${family.family}`} className="overflow-hidden rounded-2xl border border-black/5 bg-[var(--lo-card)] shadow-sm">
+    <section aria-label={`Scorecard family ${family.family}`} className="overflow-hidden rounded-2xl border border-line bg-[var(--lo-card)] shadow-sm">
       <h2 className="px-4 pt-4 text-lg font-semibold">{family.family}</h2>
       {insufficient ? (
         <div className="px-4 pb-4">
@@ -104,7 +104,7 @@ function FamilyScorecard({ family }: { family: ScorecardFamilyView }) {
         </div>
       ) : (
         <table className="w-full border-collapse text-left">
-          <thead className="bg-black/[0.04]">
+          <thead className="bg-muted">
             <tr>
               <th scope="col" className="px-3 py-2">Measure</th>
               <th scope="col" className="px-3 py-2">Rate</th>
@@ -162,7 +162,7 @@ export function ScorecardScreen({ transport }: { transport: Transport }) {
   if (loadState.status === 'error') return <ScorecardError onRetry={() => setRetryCount((count) => count + 1)} />;
 
   return (
-    <section aria-label="Scorecard" className="grid gap-5">
+    <section aria-label="Scorecard" className="grid gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">Scorecard</h1>
       <EvaluationModeSwitch />
       {loadState.scorecard.families.length === 0 ? <EmptyScorecard /> : null}

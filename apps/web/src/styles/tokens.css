@@ -118,15 +118,28 @@
   --lo-banner-bg: #0a0a0a;
   --lo-banner-ink: #ffffff;
 
+  /* The 1px top light a card catches on hover (no glow, no gradient) */
+  --lo-card-light: rgb(255 255 255 / 0.9);
+
   /* Focus ring: 2px gap in the surface colour, then 2px ink */
   --lo-focus-ring: 0 0 0 2px var(--lo-card), 0 0 0 4px var(--lo-ink);
 
-  /* Motion: the only durations and curves allowed (spec section 11) */
-  --lo-dur-1: 100ms; /* press, switch */
-  --lo-dur-2: 160ms; /* hover, fade, popover */
-  --lo-dur-3: 240ms; /* panel, sheet, bar length */
-  --lo-ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --lo-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Motion: the only durations, curves and distances allowed (spec section 11,
+     D-motion). Everything moves by transform and opacity only; amounts never
+     tween between values; sealed cards fade, never overshoot. */
+  --lo-dur-1: 100ms; /* press, switch, exit of small things */
+  --lo-dur-2: 160ms; /* hover, fade, popover, menu */
+  --lo-dur-3: 240ms; /* message, card, panel, sheet, dialog */
+  --lo-dur-4: 320ms; /* route change, theme change */
+  --lo-ease-out: cubic-bezier(0.2, 0, 0, 1); /* things arriving */
+  --lo-ease-in: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
+  --lo-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); /* things moving on screen */
+  --lo-ease-emphasis: cubic-bezier(0.3, 1.3, 0.5, 1); /* a small overshoot: choices only */
+  --lo-rise-sm: 4px; /* menu, tooltip, part */
+  --lo-rise: 8px; /* message, card, route */
+  --lo-slide: 24px; /* side panel */
+  --lo-press-scale: 0.97;
+  --lo-stagger: 40ms; /* between siblings that arrive together, capped at 6 */
 
   /* Frame sizes */
   --lo-topbar-h: 56px;
@@ -184,6 +197,7 @@
   --lo-pink-ink: #ec4899;
 
   --lo-mask: rgb(245 245 245 / 0.14);
+  --lo-card-light: rgb(255 255 255 / 0.07);
   --lo-banner-bg: #f5f5f5;
   --lo-banner-ink: #0a0a0a;
   --lo-focus-ring: 0 0 0 2px var(--lo-card), 0 0 0 4px var(--lo-ink);
@@ -194,6 +208,8 @@
     --lo-dur-1: 0ms;
     --lo-dur-2: 0ms;
     --lo-dur-3: 0ms;
+    --lo-dur-4: 0ms;
+    --lo-stagger: 0ms;
   }
   *,
   *::before,
@@ -319,15 +335,59 @@
   --ease-out: var(--lo-ease-out);
   --ease-in-out: var(--lo-ease-in-out);
   --animate-pop-in: lo-pop-in var(--lo-dur-2) var(--lo-ease-out);
+  --animate-pop-out: lo-pop-out var(--lo-dur-1) var(--lo-ease-in) forwards;
   --animate-panel-in: lo-panel-in var(--lo-dur-3) var(--lo-ease-out);
   --animate-fade-in: lo-fade-in var(--lo-dur-3) var(--lo-ease-out);
-  --animate-fade-out: lo-fade-out var(--lo-dur-1) var(--lo-ease-out);
+  --animate-fade-out: lo-fade-out var(--lo-dur-1) var(--lo-ease-in) forwards;
+  --animate-rise-in: lo-rise-in var(--lo-dur-3) var(--lo-ease-out) both;
+  --animate-part-in: lo-pop-in var(--lo-dur-3) var(--lo-ease-out) both;
+  --animate-route-in: lo-rise-in var(--lo-dur-4) var(--lo-ease-out) both;
+  --animate-choice-in: lo-choice-in var(--lo-dur-3) var(--lo-ease-emphasis) both;
+  --animate-dialog-in: lo-dialog-in var(--lo-dur-3) var(--lo-ease-out);
+  --animate-dialog-out: lo-dialog-out var(--lo-dur-2) var(--lo-ease-in) forwards;
+  --animate-slide-in-end: lo-slide-in-end var(--lo-dur-3) var(--lo-ease-out);
   --animate-skeleton: lo-skeleton 1.6s linear infinite;
 
   @keyframes lo-pop-in {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(var(--lo-rise-sm));
+    }
+  }
+  @keyframes lo-pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(2px) scale(0.98);
+    }
+  }
+  @keyframes lo-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--lo-rise));
+    }
+  }
+  @keyframes lo-choice-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--lo-rise-sm)) scale(0.96);
+    }
+  }
+  @keyframes lo-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--lo-rise-sm)) scale(0.97);
+    }
+  }
+  @keyframes lo-dialog-out {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+  @keyframes lo-slide-in-end {
+    from {
+      opacity: 0;
+      transform: translateX(var(--lo-slide));
     }
   }
   @keyframes lo-panel-in {
@@ -415,6 +475,80 @@
 }
 [data-vaul-overlay] {
   animation-duration: var(--lo-dur-3) !important;
+}
+
+/* Motion primitives (D-motion). Siblings that arrive together set --i on each
+   child; the delay is capped at six steps so a long list never waits. */
+@utility stagger {
+  animation-delay: calc(min(var(--i, 0), 6) * var(--lo-stagger));
+}
+/* Press feedback for anything tappable that is not a Button. */
+@utility press {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: var(--lo-dur-1);
+  transition-timing-function: var(--lo-ease-out);
+  &:active:not(:disabled) {
+    transform: scale(var(--lo-press-scale));
+  }
+}
+/* The sheet and drawer overlay fades with the sheet. */
+.lo-overlay[data-state='open'] {
+  animation: lo-fade-in var(--lo-dur-3) var(--lo-ease-out);
+}
+.lo-overlay[data-state='closed'] {
+  animation: lo-fade-out var(--lo-dur-2) var(--lo-ease-in) forwards;
+}
+/* Theme change and list reorder run through the View Transitions API
+   (src/motion/view-transition.ts): a plain cross-fade on the token curve. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--lo-dur-4);
+  animation-timing-function: var(--lo-ease-in-out);
+}
+/* Card sizes (docs/CUSTOMISE.md "Cards"): compact for a row or an item in a
+   reply, standard for one card in a reply (up to 560px), wide for a board at
+   the full reading width, canvas for anything inside the side panel. Depth is
+   page, then card (hairline + card shadow), then float. A card you can act on
+   lifts its hairline one step and catches a 1px top light on hover. */
+.lo-card {
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--lo-dur-2);
+  transition-timing-function: var(--lo-ease-out);
+}
+.lo-card[data-size='compact'] {
+  padding: 12px 16px;
+  border-radius: 13px;
+}
+.lo-card[data-size='standard'] {
+  padding: 16px;
+  max-width: 560px;
+}
+.lo-card[data-size='wide'] {
+  padding: 16px 24px;
+}
+.lo-card:has(button:not(:disabled), a[href], input, select, textarea):hover {
+  border-color: var(--lo-line-strong);
+  box-shadow: var(--lo-shadow-card), inset 0 1px 0 var(--lo-card-light);
+}
+/* Inside the canvas the panel is the surface: cards go flat, full width and compact. */
+[data-canvas] .lo-card {
+  max-width: none;
+  padding: 16px;
+  box-shadow: none;
+}
+@media (min-width: 768px) {
+  .lo-card[data-size='standard'] {
+    padding: 24px;
+  }
+  .lo-card[data-size='wide'] {
+    padding: 24px;
+  }
+}
+
+/* Thin, quiet scrollbars that follow the theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lo-line-strong) transparent;
 }
 
 /* Every amount, count, date column and timer */

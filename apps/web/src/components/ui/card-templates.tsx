@@ -40,9 +40,9 @@ function Eyebrow({ children }: { children: ReactNode }) {
 function MetaList({ rows }: { rows: readonly MetaRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <dl className="mt-3 flex flex-col gap-1.5">
+    <dl className="mt-3 flex flex-col gap-2">
       {rows.slice(0, 3).map((row) => (
-        <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-small">
+        <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-small">
           <dt className="text-ink-2">{row.label}</dt>
           <dd className="min-w-0 text-right text-ink">{row.value}</dd>
         </div>
@@ -75,7 +75,7 @@ export interface SummaryCardProps {
 
 export function SummaryCard({ eyebrow, title, figure, meta = [], action, icons, caption, className }: SummaryCardProps) {
   return (
-    <Card as="article" data-template="summary" className={cn('min-w-0', className)}>
+    <Card as="article" size="standard" data-template="summary" className={cn('min-w-0', className)}>
       {eyebrow !== undefined ? <Eyebrow>{eyebrow}</Eyebrow> : null}
       <h3 className="text-card-title text-ink">{title}</h3>
       {figure !== undefined ? <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">{figure}</div> : null}
@@ -98,7 +98,7 @@ export interface ItemCardProps {
 
 export function ItemCard({ header, figure, meta, actions, icons, caption, className }: ItemCardProps) {
   return (
-    <Card as="article" data-template="item" className={cn('flex min-w-0 flex-col', className)}>
+    <Card as="article" size="compact" data-template="item" className={cn('flex min-w-0 flex-col', className)}>
       <h3 className="truncate text-small text-ink-2">{header}</h3>
       {figure !== undefined ? <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">{figure}</div> : null}
       {meta !== undefined ? <p className="mt-2 text-small text-ink-2">{meta}</p> : null}
@@ -122,7 +122,7 @@ export interface BoardCardProps {
 
 export function BoardCard({ title, onOpenBoard, counts, children, caption, className }: BoardCardProps) {
   return (
-    <Card as="article" data-template="board" className={cn('min-w-0', className)}>
+    <Card as="article" size="wide" data-template="board" className={cn('min-w-0', className)}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-card-title text-ink">{title}</h3>
         {onOpenBoard !== undefined ? (
@@ -182,8 +182,8 @@ export function StatusCard({ kind, sentence, detail, action, className }: Status
 
 export function FormCard({ heading, children, className }: { heading: ReactNode; children: ReactNode; className?: string | undefined }) {
   return (
-    <Card as="article" data-template="form" className={cn('min-w-0', className)}>
-      <h3 className="mb-4 text-section text-ink">{heading}</h3>
+    <Card as="article" size="standard" data-template="form" className={cn('min-w-0', className)}>
+      <h3 className="mb-4 text-card-title text-ink">{heading}</h3>
       {children}
     </Card>
   );

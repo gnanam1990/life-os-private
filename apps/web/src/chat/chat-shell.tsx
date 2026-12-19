@@ -18,6 +18,7 @@ import type { CaseStateName } from './sidebar/thread-row.js';
 import { NewChat } from './thread/new-chat.js';
 import { ThreadSkeleton } from './thread/thread-skeleton.js';
 import { useOnline } from './use-media.js';
+import { BrandTile } from '../components/brand-mark.js';
 
 // The chat frame (CHAT-UI 1.1): sidebar (240 at wide, the 80 rail at medium, a drawer on phone),
 // the 56 top bar with the four always-reachable controls, one banner, then the thread column or
@@ -147,7 +148,7 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
   } else {
     content = (
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={cn('mx-auto w-full max-w-content px-4 pt-6 pb-10 md:px-6 xl:px-8 xl:pt-8', LEGACY_BODY)}>
+        <div className={cn('mx-auto w-full max-w-content px-4 pt-6 pb-12 md:px-6 xl:px-8 xl:pt-8', LEGACY_BODY)}>
           {route.name === 'case' ? (
             <Lazy>
               <CaseRoute transport={transport} id={route.id} tab={route.tab} />
@@ -173,7 +174,7 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
         {/* Medium (and wide when collapsed): the 80 rail. */}
         <nav aria-label="Rail" className={cn('hidden w-20 shrink-0 flex-col items-stretch gap-1 border-r border-line bg-page px-2 py-2 md:flex', !collapsed && 'xl:hidden')}>
           <div className="flex h-12 items-center justify-center">
-            <span aria-hidden="true" className="size-5 rounded-tag bg-ink" />
+            <BrandTile className="size-6" />
           </div>
           <button type="button" aria-label="Start a new conversation" onClick={() => go({ name: 'new' })} className={railButtonClass(route.name === 'new')}>
             <PlusCircleIcon aria-hidden="true" className="size-5.5" />

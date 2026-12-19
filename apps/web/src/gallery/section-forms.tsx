@@ -95,7 +95,7 @@ function TabsSpecimen() {
           <p className="text-body text-ink-2">The sealed confirmation.</p>
         </TabPanel>
       </Tabs>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <span className="text-small font-medium text-ink">Model route</span>
         <SegmentedControl
           label="Model route"

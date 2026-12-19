@@ -16,12 +16,14 @@
     "scan:no-sample": "node tools/scan-no-sample.mjs .",
     "check:isomorphic": "node tools/check-isomorphic.mjs",
     "check:bundle": "node tools/check-bundle.mjs apps/web/dist",
+    "brand:icons": "node tools/brand/render-icons.mjs",
     "dev": "node tools/dev.mjs",
     "verify": "node tools/verify.mjs",
     "e2e": "tsx e2e/run.ts",
     "desktop": "pnpm --filter @lifeos/app-desktop start"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "@types/node": "^22.10.0",
     "@vitest/coverage-v8": "^3.0.0",
     "esbuild": "^0.24.0",

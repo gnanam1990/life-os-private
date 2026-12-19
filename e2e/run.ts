@@ -5,6 +5,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, request as playwrightRequest } from 'playwright';
 import { devCommands } from '../tools/dev-commands.mjs';
 import { caseJourney, navJourney } from './journeys.js';
+import { observePerformance, perfJourney } from './perf.js';
 import { threadJourney } from './threads.js';
 
 // M16 end-to-end journeys. Everything here runs against the real service
@@ -220,6 +221,9 @@ async function main(): Promise<void> {
     await navJourney(page, check);
     await page.goto(WEB_BASE);
     await caseJourney(page, check);
+    // Same browser context, so the page keeps its vault; the observer runs from the next load.
+    await page.addInitScript(observePerformance);
+    await perfJourney(page, check, WEB_BASE);
     check('T23 no console errors in any journey', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
     await browser.close();
   }

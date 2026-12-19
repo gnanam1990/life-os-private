@@ -84,7 +84,7 @@ export function TokensSection() {
       <Specimen title="Type" note="Inter (optical sizes) and Geist Mono, bundled">
         <div className="flex flex-col gap-3">
           {TYPE.map(([cls, name, text]) => (
-            <div key={name} className="flex flex-col gap-0.5 border-b border-line pb-3 last:border-b-0 last:pb-0">
+            <div key={name} className="flex flex-col gap-1 border-b border-line pb-3 last:border-b-0 last:pb-0">
               <span className="text-caption text-ink-3">{name}</span>
               <span className={`${cls} text-ink`}>{text}</span>
             </div>

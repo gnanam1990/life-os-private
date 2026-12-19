@@ -230,7 +230,7 @@ function DetailRows({ details }: { details: ExactActionDetails }) {
         {details.permissions.map((permission) => (
           <span
             key={permission}
-            className="mx-1 inline-block rounded-xl bg-black/10 px-2 py-1 text-sm dark:bg-white/10"
+            className="mx-1 inline-block rounded-xl bg-raised px-2 py-1 text-sm"
           >
             {permission}
           </span>
@@ -306,7 +306,7 @@ function ApprovalCard({
 
   if (preview === undefined) {
     return (
-      <article className="my-4 rounded-2xl border border-black/10 bg-[var(--lo-card)] p-4 shadow-sm">
+      <article className="my-4 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
         <h3>{action.target}</h3>
         <p>Preview details are not available. Prepare the action again.</p>
       </article>
@@ -315,7 +315,7 @@ function ApprovalCard({
 
   if (!hashChecked) {
     return (
-      <article className="my-4 rounded-2xl border border-black/10 bg-[var(--lo-card)] p-4 shadow-sm">
+      <article className="my-4 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
         <h3>Exact action</h3>
         <p role="status">Checking whether the action changed…</p>
       </article>
@@ -400,7 +400,7 @@ function ApprovalCard({
 
   return (
     <article
-      className="my-4 rounded-2xl border border-black/10 bg-[var(--lo-card)] p-4 shadow-sm"
+      className="my-4 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm"
       data-testid={`approval-card-${action.id}`}
     >
       <h3 className="mb-3 text-xl font-semibold tracking-tight">Exact action</h3>
@@ -421,7 +421,7 @@ function ApprovalCard({
           </button>
           <button
             type="button"
-            className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium"
+            className="rounded-full border border-line px-4 py-2 text-sm font-medium"
             onClick={() => setRejecting(true)}
           >
             Reject
@@ -431,7 +431,7 @@ function ApprovalCard({
       {!changed && editable && action.level !== 'restricted' ? (
         <button
           type="button"
-          className="mt-3 rounded-full border border-black/10 px-4 py-2 text-sm font-medium"
+          className="mt-3 rounded-full border border-line px-4 py-2 text-sm font-medium"
           onClick={() => setEditing(true)}
         >
           Edit
@@ -601,7 +601,7 @@ export function ApprovalInbox({
           Approval inbox
         </h2>
         <p role="status">Loading approvals</p>
-        <div aria-hidden="true" className="h-32 animate-pulse rounded-2xl bg-black/10 dark:bg-white/10" />
+        <div aria-hidden="true" className="h-32 animate-skeleton rounded-card bg-raised" />
       </section>
     );
   }
