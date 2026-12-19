@@ -113,4 +113,3 @@ export function templateDataClient(): TemplateDataClient {
     async moveItineraryDay() {},
   };
 }
-
