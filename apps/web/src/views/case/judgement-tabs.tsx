@@ -1,7 +1,7 @@
 import { advisorStance, buildPurchaseScenarios, buildScenarios, challengerStance, mirrorStance, type EngineInput, type ScenarioOutput } from '@lifeos/core';
 import { PlanImpact } from '../../features/first-case/plan-impact.js';
 import { Opinions, type OpinionInput } from '../../features/first-case/opinions.js';
-import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
+import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
 
 // Plan impact and opinions are computed here, in the page, from the stored
 // inputs: moving a slider or flipping a toggle never calls a model.
@@ -19,7 +19,8 @@ function NotCalculated({ template }: { template: string }) {
 
 export function PlanTab({ data }: CaseTabProps) {
   if (!CALCULATED_TEMPLATES.has(data.case.template)) return <NotCalculated template={data.case.template} />;
-  return <PlanImpact input={engineInputFor(data)} budgetMissing={budgetMissing(data)} />;
+  const names = Object.fromEntries(data.tripComponents.map((c) => [c.id, c.name]));
+  return <PlanImpact input={engineInputFor(data)} template={data.case.template === 'buy_or_wait' ? 'buy_or_wait' : 'repair_or_replace'} componentNames={names} />;
 }
 
 function missingFigures(data: CasePayload, input: EngineInput): string[] {

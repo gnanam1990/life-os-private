@@ -6,7 +6,7 @@ import type { Offer as StoredOffer } from '@lifeos/contracts';
 import { Compare, type CompareActionName, type Offer } from '../../features/first-case/compare.js';
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { go } from '../../router.js';
-import { boardIds, type CaseTabProps } from './case-data.js';
+import { boardIds, offerIncomplete, type CaseTabProps } from './case-data.js';
 import { FALLBACK_REASONS, lookup as copyFor } from '../../chat/copy.js';
 import { OfferForm } from './offer-form.js';
 import { WatchForm } from './watch-form.js';
@@ -20,9 +20,12 @@ export function toCompareOffer(o: StoredOffer): Offer {
     amountMinor: o.price.value?.amountMinor ?? 0,
     currency: o.price.value?.currency ?? 'XXX',
     observedAt: o.price.observedAt ?? o.fetchedAt,
-    incomplete: [o.price, o.delivery, o.installation].some((m) => m.value === null),
+    // The same rule as the engine: price and delivery are needed; installation and discount
+    // count as nothing when left out.
+    incomplete: offerIncomplete(o),
     excluded: o.excluded,
     possibleVariantMatch: o.match === 'possible',
+    hasLink: o.url !== null,
   };
 }
 
@@ -64,7 +67,8 @@ export function CompareTab(props: CaseTabProps) {
         res.ok ? reload() : setNote(describeFailure(res)),
       );
     } else if (name === 'open_evidence' && offer !== undefined) {
-      window.open(offer.url, '_blank', 'noopener,noreferrer');
+      if (offer.url !== null) window.open(offer.url, '_blank', 'noopener,noreferrer');
+      else setNote(`${offer.seller} was entered by you and has no link.`);
     } else if (name === 'refresh_lookup') {
       void lookup();
     } else if (name === 'decide') {

@@ -299,14 +299,18 @@ describe('lookups', () => {
     const after = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
     const afterOffers = (after.data as { offers: { delivery: { label: string } }[] }).offers;
     expect(afterOffers[0]!.delivery.label).toBe('owner_entered');
-    const preview = await core.handle(
-      req({ method: 'POST', path: `/v1/cases/${caseId}/preview`, body: { scenarios: [] } }),
-    );
-    expect(preview.success).toBe(true);
-    const scenarios = preview.data as { optionId: string; state: string }[];
-    const replace = scenarios.find((s) => s.optionId === 'replace');
-    expect(replace).toBeDefined();
-    expect(replace!.state).not.toBe('incomplete');
+    const previewOf = async () => {
+      const preview = await core.handle(req({ method: 'POST', path: `/v1/cases/${caseId}/preview`, body: { scenarios: [] } }));
+      expect(preview.success).toBe(true);
+      return (preview.data as { optionId: string; state: string; remaining: unknown }[]).find((s) => s.optionId === 'replace');
+    };
+    // No budget stored: what the replacement leaves is unknown, never a shortfall.
+    expect(await previewOf()).toMatchObject({ state: 'incomplete', remaining: null });
+    const usd = (amountMinor: number) => ({ amountMinor, currency: 'USD' });
+    const budget = await core.handle(req({ method: 'PUT', path: `/v1/cases/${caseId}/envelope`, body: { amount: usd(300000), tightMargin: usd(0) } }));
+    expect(budget.success).toBe(true);
+    // With the budget, the owner-entered delivery completes the delivered cost: 300000 - (64000 + 6000).
+    expect(await previewOf()).toMatchObject({ state: 'fits', remaining: usd(230000) });
     await core.dispose();
     await rm(dir, { recursive: true, force: true });
   });

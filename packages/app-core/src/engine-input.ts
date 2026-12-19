@@ -15,7 +15,6 @@ export interface CaseRecords {
 
 export function engineInputFromRecords(records: CaseRecords): EngineInput {
   const { theCase } = records;
-  const zero = { amountMinor: 0, currency: theCase.currency };
   const components = records.tripComponents.filter((c) => c.caseId === theCase.id);
   const quote = records.quotes.find((q) => q.caseId === theCase.id);
   const offers = records.offers.filter((o) => o.caseId === theCase.id && !o.excluded);
@@ -23,8 +22,9 @@ export function engineInputFromRecords(records: CaseRecords): EngineInput {
   const missing = { value: null, label: 'missing' as const };
   return {
     currency: theCase.currency,
-    envelope: records.envelope?.amount ?? zero,
-    tightMargin: records.envelope?.tightMargin ?? zero,
+    // No stored budget is unknown, not zero, so no surface shows a cost as a shortfall.
+    envelope: records.envelope?.amount ?? null,
+    tightMargin: records.envelope?.tightMargin ?? null,
     trip: components.map((c) => ({
       id: c.id,
       amount: c.amount,

@@ -4,25 +4,28 @@ type OfferRecord = NonNullable<Awaited<ReturnType<DataClient['offer']>>>;
 type OptionRecord = Awaited<ReturnType<DataClient['caseOptions']>>[number];
 import { apiPatch, withRevision } from '../../api.js';
 import type { Transport } from '../../transport.js';
-import { caseOptionIds, caseScenarios, type CasePayload } from '../../views/case/case-data.js';
+import { OWNER_ENTERED_SOURCE } from '@lifeos/contracts';
+import { caseOptionIds, caseScenarios, offerIncomplete, optionWord, type CasePayload } from '../../views/case/case-data.js';
 
 // The DataClient a generated board in the thread loads its figures from. Every value comes
 // from the stored case the page already holds (GET /v1/cases/{id}) or is computed from it in
 // code; the program only names IDs. A record the case does not hold answers null, and the
 // component shows "Incomplete".
 
-const label = (id: string): string => {
-  const words = id.replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+const label = optionWord;
+
+// Where an offer with no link came from: the owner typed it (a shop's spoken quote).
+const ENTERED_BY_YOU = 'Entered by you';
 
 function offerRecord(o: CasePayload['offers'][number]): OfferRecord {
   const price = o.price.value;
-  let source = o.url;
-  try {
-    source = new URL(o.url).hostname;
-  } catch {
-    // A stored URL that does not parse is shown as stored.
+  let source = o.url ?? ENTERED_BY_YOU;
+  if (o.url !== null) {
+    try {
+      source = new URL(o.url).hostname;
+    } catch {
+      // A stored URL that does not parse is shown as stored.
+    }
   }
   return {
     id: o.id,
@@ -33,7 +36,8 @@ function offerRecord(o: CasePayload['offers'][number]): OfferRecord {
     ...(o.rating !== undefined && o.rating !== null ? { rating: o.rating } : {}),
     observedAt: o.price.observedAt ?? o.fetchedAt,
     source,
-    incomplete: price === null,
+    // The same rule as the Compare table and the engine: a missing price or delivery.
+    incomplete: offerIncomplete(o),
     excluded: o.excluded,
     possibleVariantMatch: o.match !== 'exact',
   };
@@ -45,7 +49,8 @@ export function caseDataClient(payload: CasePayload, transport: Transport, reloa
     async evidence(id) {
       const offer = payload.offers.find((o) => o.id === id);
       if (offer === undefined) return null;
-      return { id, kind: 'observed', label: offer.title ?? offer.seller, source: offerRecord(offer).source, observedAt: offerRecord(offer).observedAt };
+      const kind = offer.sourceEndpoint === OWNER_ENTERED_SOURCE ? 'owner_entered' : 'observed';
+      return { id, kind, label: offer.title ?? offer.seller, source: offerRecord(offer).source, observedAt: offerRecord(offer).observedAt };
     },
     async caseOptions(caseId) {
       if (!sameCase(caseId)) return [];

@@ -23,6 +23,8 @@
 @import '@fontsource-variable/inter/opsz.css';
 @import '@fontsource-variable/geist-mono/index.css';
 @import 'tailwindcss';
+/* Generated components (OpenUI library) carry kit classes too: build them from the same tokens. */
+@source '../../../../packages/openui-lib/src';
 
 /* Dark mode follows data-theme on <html> (set before first paint in index.html)
    or on any wrapper, so a panel can be previewed in the other theme. */
@@ -529,6 +531,132 @@
 .lo-card:has(button:not(:disabled), a[href], input, select, textarea):hover {
   border-color: var(--lo-line-strong);
   box-shadow: var(--lo-shadow-card), inset 0 1px 0 var(--lo-card-light);
+}
+/* Tabs that scroll sideways: each end fades while tabs are hidden past it, so a cut-off tab reads as
+   "more this way". Driven by the track's own scroll position (no script); a track that fits has no
+   scroll timeline, so it draws no fade. */
+@property --lo-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --lo-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes lo-track-edges {
+  0% {
+    --lo-fade-start: 0px;
+    --lo-fade-end: 40px;
+  }
+  8%,
+  92% {
+    --lo-fade-start: 40px;
+    --lo-fade-end: 40px;
+  }
+  100% {
+    --lo-fade-start: 40px;
+    --lo-fade-end: 0px;
+  }
+}
+.lo-tab-track {
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--lo-fade-start),
+    black calc(100% - var(--lo-fade-end)),
+    transparent 100%
+  );
+  animation: lo-track-edges linear both;
+  animation-timeline: scroll(self inline);
+}
+.lo-tab-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* A generated group record (openui-lib ui.record): its plain markup on the kit's type, hairlines
+   and small secondary buttons. Spacing stays on the 4/8/12/16 scale. */
+.lo-generated-record > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lo-generated-record :is(h3, p, dl, dd) {
+  margin: 0;
+}
+.lo-generated-record h3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.lo-generated-record small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--lo-ink-2);
+}
+.lo-generated-record :is(ul, ol) {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lo-generated-record li {
+  border-top: 1px solid var(--lo-line);
+  padding: 8px 0;
+}
+.lo-generated-record li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.lo-generated-record li:last-child {
+  padding-bottom: 0;
+}
+.lo-generated-record dl {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+}
+.lo-generated-record dt {
+  color: var(--lo-ink-2);
+}
+.lo-generated-record dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lo-generated-record button {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--color-secondary-border);
+  border-radius: 9999px;
+  background: var(--color-secondary);
+  color: var(--color-secondary-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition-property: background-color, border-color;
+  transition-duration: var(--lo-dur-2);
+}
+.lo-generated-record button:hover {
+  border-color: var(--color-secondary-border-hover);
+  background: var(--color-secondary-hover);
+}
+.lo-generated-record button:disabled {
+  opacity: 0.4;
+}
+.lo-generated-record li button {
+  height: 28px;
+  margin-left: 8px;
+  padding: 0 12px;
+  font-size: 12px;
 }
 /* Inside the canvas the panel is the surface: cards go flat, full width and compact. */
 [data-canvas] .lo-card {

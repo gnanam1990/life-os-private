@@ -441,3 +441,20 @@ describe('Vaults', () => {
     expect(await screen.findByText('Could not revoke this grant. Nothing was changed.')).toBeTruthy();
   });
 });
+
+describe('Workspace setup words', () => {
+  it('names every template in title case and shows the proposal on kit cards', () => {
+    render(<WorkspaceSetupScreen onCreate={() => undefined} />);
+    const options = Array.from(screen.getByRole('combobox').querySelectorAll('option')).map((o) => o.textContent);
+    expect(options).toContain('Personal');
+    expect(options).toContain('Custom');
+    expect(options.every((word) => word !== null && /^[A-Z]/.test(word))).toBe(true);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Workspace name' }), { target: { value: 'Home' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare proposal' }));
+    const schema = screen.getByRole('region', { name: 'Proposed schema' });
+    expect(schema.className).toContain('lo-card');
+    expect(schema.getAttribute('style')).toBeNull();
+    expect(screen.getByText('Due dates')).toBeTruthy();
+    expect(screen.getByText('Custom record freshness')).toBeTruthy();
+  });
+});

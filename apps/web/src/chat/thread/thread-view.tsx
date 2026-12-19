@@ -106,7 +106,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
         }
       }}
     >
-      <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
+      <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" tabIndex={-1}>
         <div className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-6 pb-8 md:px-6">
           {data.hasMore ? (
             <Button

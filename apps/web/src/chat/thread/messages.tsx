@@ -50,7 +50,7 @@ function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1500);
         });
       }}
-      className="inline-flex h-7 items-center gap-1 rounded-chip px-2 text-caption text-ink-3 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink"
+      className="inline-flex h-6 items-center gap-1 rounded-chip px-2 text-caption text-ink-3 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink"
     >
       <CopyIcon aria-hidden="true" className="size-3.5" />
       {done ? 'Copied' : 'Copy'}
@@ -68,14 +68,20 @@ function TimeStamp({ iso }: { iso: string }) {
   );
 }
 
-function Bubble({ text, attachments, footer, dim }: { text: string; attachments: readonly { sourceId: string; mime: string; pages?: number | undefined }[]; footer: ReactNode; dim?: boolean }) {
+/**
+ * Thread rhythm (D-card-sizes scale): 24px between messages. A sent message's time and Copy show
+ * on hover from tablet width up, so there they float in that 24px gap instead of adding to it; on
+ * a phone (no hover) they stay in the flow, 4px under the bubble. A pending message's status
+ * always takes its own line.
+ */
+function Bubble({ text, attachments, footer, dim, floatingFooter = false }: { text: string; attachments: readonly { sourceId: string; mime: string; pages?: number | undefined }[]; footer: ReactNode; dim?: boolean; floatingFooter?: boolean }) {
   return (
-    <div className="group flex flex-col items-end gap-2">
+    <div className="group relative flex flex-col items-end gap-1">
       <Attachments items={attachments} />
       {text.length > 0 ? (
         <div className={cn('max-w-[min(80%,72ch)] rounded-[20px] rounded-br-tag bg-raised px-4 py-3 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>{text}</div>
       ) : null}
-      <div className="flex min-h-7 items-center gap-1">{footer}</div>
+      <div className={cn('flex min-h-6 items-center gap-1', floatingFooter && 'md:absolute md:top-full md:right-0 md:min-h-0')}>{footer}</div>
     </div>
   );
 }
@@ -88,6 +94,7 @@ export function OwnerMessage({ message }: { message: Message }) {
       <Bubble
         text={text}
         attachments={attachments}
+        floatingFooter
         footer={
           <span className="flex items-center gap-1 opacity-100 md:opacity-0 md:transition-opacity md:duration-(--lo-dur-2) md:group-focus-within:opacity-100 md:group-hover:opacity-100">
             <TimeStamp iso={message.createdAt} />

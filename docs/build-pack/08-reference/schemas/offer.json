@@ -65,8 +65,16 @@
       ]
     },
     "url": {
-      "type": "string",
-      "pattern": "^https?://"
+      "description": "The listing link. Null only for an owner-entered offer (sourceEndpoint owner_entered), such as a shop's spoken quote. D-offer-url-optional",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "match": {
       "type": "string",

@@ -1,21 +1,65 @@
 // Settings, Connections: the owner types each key into a field. It is sent
 // once with PUT /v1/connections/{service}; the page never keeps it.
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CheckCircleIcon, CircleDashedIcon } from '@phosphor-icons/react';
 import { Card } from '../components/ui/card.js';
+import { Chip } from '../components/ui/chip.js';
+import { apiGet } from '../api.js';
 import type { Transport } from '../transport.js';
 import { PreferencesForm } from './preferences-form.js';
+
+/** Which keys the system key store holds, by service: true or false only, never a key. */
+type KeyPresence = Readonly<Record<string, boolean>>;
+
+const isPresence = (data: unknown): boolean =>
+  data !== null && typeof data === 'object' && Object.values(data as Record<string, unknown>).every((v) => typeof v === 'boolean');
+
+/** GET /v1/connections: whether each key is saved. Null until known, or when it cannot be read. */
+function useKeyPresence(transport: Transport): [KeyPresence | null, (service: string, saved: boolean) => void] {
+  const [presence, setPresence] = useState<KeyPresence | null>(null);
+  useEffect(() => {
+    let live = true;
+    void apiGet<KeyPresence>(transport, '/v1/connections', isPresence).then((res) => {
+      if (live && res.ok) setPresence(res.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [transport]);
+  const mark = (service: string, saved: boolean): void => setPresence((prev) => ({ ...(prev ?? {}), [service]: saved }));
+  return [presence, mark];
+}
+
+/** "Saved" or "Not saved", with its icon. Says only whether a key exists; never shows one. */
+function KeyState({ saved }: { saved: boolean | undefined }) {
+  if (saved === undefined) return null;
+  return saved ? (
+    <Chip data-testid="key-state" icon={<CheckCircleIcon weight="fill" aria-hidden="true" className="text-state-fits" />}>
+      Saved
+    </Chip>
+  ) : (
+    <Chip data-testid="key-state" icon={<CircleDashedIcon aria-hidden="true" className="text-label-missing" />}>
+      Not saved
+    </Chip>
+  );
+}
 
 function KeyField({
   transport,
   service,
   label,
   buttonLabel,
+  saved,
+  onSaved,
 }: {
   transport: Transport;
   service: string;
   label: string;
   buttonLabel: string;
+  /** Whether the key store holds this key; undefined while unknown. */
+  saved: boolean | undefined;
+  onSaved: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
@@ -36,6 +80,7 @@ function KeyField({
       transport.put(`/v1/connections/${service}`, JSON.stringify({ key: value, requestId: crypto.randomUUID() })).then((res) => {
         if (inputRef.current !== null) inputRef.current.value = '';
         setStatus(res.ok ? 'saved' : 'failed');
+        if (res.ok) onSaved();
       });
     });
   };
@@ -44,9 +89,19 @@ function KeyField({
   // never a full-width bar on a wide screen (references.md, Tines settings).
   return (
     <div className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-      <label htmlFor={`key-${service}`}>{label}</label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={`key-${service}`}>{label}</label>
+        <KeyState saved={saved} />
+      </div>
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <input ref={inputRef} id={`key-${service}`} type="password" autoComplete="off" className="md:max-w-sm" />
+        <input
+          ref={inputRef}
+          id={`key-${service}`}
+          type="password"
+          autoComplete="off"
+          className="md:max-w-sm"
+          placeholder={saved === true ? 'Type a new key to replace it' : 'Paste the key'}
+        />
         <button type="button" onClick={save} className="shrink-0">
           {buttonLabel}
         </button>
@@ -72,6 +127,10 @@ function Group({ id, title, caption, children }: { id: string; title: string; ca
 }
 
 export function Settings({ transport }: { transport: Transport }) {
+  const [presence, markSaved] = useKeyPresence(transport);
+  const field = (service: string, label: string, buttonLabel: string) => (
+    <KeyField transport={transport} service={service} label={label} buttonLabel={buttonLabel} saved={presence?.[service]} onSaved={() => markSaved(service, true)} />
+  );
   return (
     <div className="mx-auto flex w-full max-w-180 flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -80,8 +139,8 @@ export function Settings({ transport }: { transport: Transport }) {
       </header>
       <Group id="settings-connections" title="Connections" caption="Each key is sent once to the system key store. This page never keeps it.">
         <div className="flex flex-col divide-y divide-line">
-          <KeyField transport={transport} service="OPENAI_API_KEY" label="OpenAI-compatible model key" buttonLabel="Save model key" />
-          <KeyField transport={transport} service="MONID_API_KEY" label="Monid key" buttonLabel="Save Monid key" />
+          {field('OPENAI_API_KEY', 'OpenAI-compatible model key', 'Save model key')}
+          {field('MONID_API_KEY', 'Monid key', 'Save Monid key')}
         </div>
       </Group>
       <Group id="settings-preferences" title="Preferences" caption="Your market and currency set how prices are looked up and shown.">

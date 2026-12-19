@@ -117,6 +117,26 @@ describe('owner-entered case inputs feed the comparison', () => {
     expect(repair?.remaining?.amountMinor).toBe(5_000_000 - 2_000_000 - 1_200_000);
   });
 
+  it('takes a manual quote with no link (a shop\'s spoken quote), and still refuses a link that is not http(s)', async () => {
+    const core = await freshCore();
+    const id = await openCase(core);
+    const spoken = await call(core, 'POST', `/v1/cases/${id}/offers`, {
+      title: 'Drum bearing replacement', seller: 'Corner repair shop', price: INR(650_000), condition: 'unknown',
+    });
+    expect(spoken.success).toBe(true);
+    expect(spoken.data).toMatchObject({ url: null, sourceEndpoint: 'owner_entered' });
+    const explicitNull = await call(core, 'POST', `/v1/cases/${id}/offers`, {
+      title: 'Second quote', seller: 'Another shop', price: INR(700_000), condition: 'unknown', url: null,
+    });
+    expect(explicitNull.success).toBe(true);
+    const bad = await call(core, 'POST', `/v1/cases/${id}/offers`, {
+      title: 'Bad link', seller: 'Shop', price: INR(1), condition: 'new', url: 'ftp://nope',
+    });
+    expect(bad.error?.code).toBe('VALIDATION_FAILED');
+    const got = (await call(core, 'GET', `/v1/cases/${id}`)).data as { offers: { url: string | null }[] };
+    expect(got.offers.map((o) => o.url)).toEqual([null, null]);
+  });
+
   it('refuses a figure in another currency and an update without a revision', async () => {
     const core = await freshCore();
     const id = await openCase(core);
@@ -263,9 +283,25 @@ describe('engine input mapping', () => {
       offers: [],
       nowIso: '2026-12-19T00:00:00Z',
     });
-    expect(input.envelope).toEqual(INR(0));
+    // A missing budget is unknown, not zero: every host computes the same unknown remaining.
+    expect(input.envelope).toBeNull();
+    expect(input.tightMargin).toBeNull();
     expect(input.repairQuote).toBeNull();
     expect(input.replacement?.price.label).toBe('missing');
+  });
+
+  it('a stored budget passes through as the envelope and tight margin', async () => {
+    const { engineInputFromRecords } = await import('../engine-input.js');
+    const input = engineInputFromRecords({
+      theCase: { id: 'case_A', currency: 'INR' },
+      envelope: { amount: INR(5_000_000), tightMargin: INR(500_000) },
+      tripComponents: [],
+      quotes: [],
+      offers: [],
+      nowIso: '2026-12-19T00:00:00Z',
+    });
+    expect(input.envelope).toEqual(INR(5_000_000));
+    expect(input.tightMargin).toEqual(INR(500_000));
   });
 });
 

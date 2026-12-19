@@ -25,10 +25,11 @@ describe('workspace setup', () => {
     render(<WorkspaceSetupScreen status="success" onCreate={onCreate} />);
     prepareOffice();
     const createButton = screen.getByRole('button', { name: 'Create workspace' }) as HTMLButtonElement;
-    expect(createButton.disabled).toBe(false);
+    // The kit button stays focusable when unavailable: aria-disabled, with the reason shown beside it.
+    expect(createButton.getAttribute('aria-disabled')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Closest template'), { target: { value: 'personal' } });
-    expect((screen.getByRole('button', { name: 'Create workspace' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Create workspace' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText(/Prepare the proposal again/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
     expect(onCreate).not.toHaveBeenCalled();
@@ -53,7 +54,7 @@ describe('workspace setup', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getAllByText('Accepted').length).toBe(2);
     expect((screen.getByLabelText('Workspace name') as HTMLInputElement).value).toBe('Work');
-    expect((screen.getByRole('button', { name: 'Create workspace' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Create workspace' }).getAttribute('aria-disabled')).toBeNull();
   });
 
   it('the empty state offers the starting form and a valid submission advances to the proposal', () => {

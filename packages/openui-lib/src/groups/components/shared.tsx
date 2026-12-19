@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTriggerAction } from '@openuidev/react-lang';
 import { DataClientContext } from '../../library.js';
 import type { CardMeta, TemplateDataClient } from '../data.js';
+import { kitButton, ui } from '../../ui.js';
 
 export type LoadResult<T> =
   | { state: 'loading' }
@@ -27,7 +28,9 @@ export function useCardData<T>(load: (client: TemplateDataClient) => Promise<T |
   const client = useTemplateClient();
   const loadRef = useRef(load);
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ state: 'loading' } | { state: 'error' } | { state: 'loaded'; value: T | null }>({
+  const [result, setResult] = useState<
+    { state: 'loading' } | { state: 'error' } | { state: 'loaded'; value: T | null }
+  >({
     state: 'loading',
   });
   useEffect(() => {
@@ -66,16 +69,16 @@ export function LoadingBlock({ label = 'Loading' }: { label?: string }) {
   return (
     <div aria-busy="true" aria-label={label}>
       <span style={hiddenTextStyle}>Loading</span>
-      <div aria-hidden="true"> </div>
+      <div aria-hidden="true" className={ui.skeleton} />
     </div>
   );
 }
 
 export function LoadFailed({ retry }: { retry: () => void }) {
   return (
-    <div role="alert">
-      <span>Could not load this card.</span>{' '}
-      <button type="button" onClick={retry}>
+    <div role="alert" className={ui.alert}>
+      <span>Could not load this card.</span>
+      <button type="button" {...kitButton} className={ui.button} onClick={retry}>
         Try again
       </button>
     </div>
@@ -95,12 +98,16 @@ export function CardState<T extends CardMeta>({
 }) {
   if (result.state === 'loading') return <LoadingBlock label={`Loading ${label}`} />;
   if (result.state === 'error') return <LoadFailed retry={result.retry} />;
-  if (result.value === null) return <p>{empty}</p>;
+  if (result.value === null) return <p className={ui.meta}>{empty}</p>;
   const value = result.value;
   return (
-    <article aria-label={label}>
-      {value.stale === true ? <p>Stale{value.lastGoodAt !== undefined ? ` — last good value ${value.lastGoodAt}` : ''}</p> : null}
-      {value.masked === true ? <p>Hidden</p> : children(value)}
+    <article aria-label={label} data-size="compact" className={ui.record}>
+      {value.stale === true ? (
+        <p className={ui.tag}>
+          Stale{value.lastGoodAt !== undefined ? ` · last good value ${value.lastGoodAt}` : ''}
+        </p>
+      ) : null}
+      {value.masked === true ? <p className={ui.meta}>Hidden</p> : children(value)}
     </article>
   );
 }

@@ -405,7 +405,11 @@ describe('cards', () => {
     expect((within(quote).getByLabelText(/^Quote/) as HTMLInputElement).value).toBe('4500');
     const offer = await screen.findByRole('form', { name: 'Enter an offer' });
     expect((within(offer).getByLabelText(/^Price/) as HTMLInputElement).value).toBe('32000');
+    // The item comes from the same message, the way the amounts do.
+    expect((within(offer).getByLabelText(/^Item/) as HTMLInputElement).value).toBe('Washing machine');
     expect(within(offer).getByText(/owner-entered/)).toBeTruthy();
+    // A shop's spoken quote has no link: the field is optional.
+    expect((within(offer).getByLabelText(/^Link/) as HTMLInputElement).required).toBe(false);
   });
 
   it('a document answer shows the field the question asks about, observed, with where it was read, and needs no case', async () => {

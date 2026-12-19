@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { Button } from '../../components/ui/button.js';
+import { routeHref } from '../../router.js';
 import { CardGrid, DataCard, WorkspaceScreenFrame, type ScreenStateProps } from './screen-state.js';
 
 const TEMPLATES = [
@@ -23,6 +25,14 @@ const TEMPLATES = [
 ] as const;
 
 type WorkspaceTemplate = (typeof TEMPLATES)[number];
+
+/** "personal" -> "Personal", "busy_intervals" -> "Busy intervals": stored words as a person reads them. */
+export function titleWord(value: string): string {
+  const words = value.replace(/_/g, ' ').trim();
+  return words.length === 0 ? value : `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`;
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 type GrantDecision = 'pending' | 'accepted' | 'refused';
 
 interface ProposedGrant {
@@ -64,7 +74,7 @@ function proposalFor(template: WorkspaceTemplate): WorkspaceProposal {
   const grantExpiry = oneYearFromNowIso();
   const base = {
     schema: ['assets', 'people', 'budget', 'due dates', 'documents'],
-    monitors: [`${template} record freshness`],
+    monitors: [`${titleWord(template)} record freshness`],
     retentionDays: 365,
     participants: ['Owner'],
     connectors: ['Manual file import'],
@@ -72,7 +82,7 @@ function proposalFor(template: WorkspaceTemplate): WorkspaceProposal {
   if (template === 'office') {
     return {
       ...base,
-      monitors: ['office reimbursement due', 'office calendar freshness'],
+      monitors: ['Office reimbursement due', 'Office calendar freshness'],
       grants: [
         { field: 'busy_intervals', targetWorkspace: 'family', purpose: 'plan around work commitments', expiresAt: grantExpiry },
         { field: 'reimbursement_state', targetWorkspace: 'finance', purpose: 'match a posted repayment', expiresAt: grantExpiry },
@@ -101,7 +111,7 @@ function SetupForm({ intro, draft, onChange, onPrepare }: { intro: string; draft
     onPrepare();
   };
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className="my-0 w-full">
       <p>{intro}</p>
       <label>
         Workspace name{' '}
@@ -117,7 +127,7 @@ function SetupForm({ intro, draft, onChange, onPrepare }: { intro: string; draft
           }}
         >
           {TEMPLATES.map((item) => (
-            <option key={item} value={item}>{item}</option>
+            <option key={item} value={item}>{titleWord(item)}</option>
           ))}
         </select>
       </label>{' '}
@@ -127,17 +137,25 @@ function SetupForm({ intro, draft, onChange, onPrepare }: { intro: string; draft
 }
 
 function GrantList({ grants, decisions, disabled, onDecision }: { grants: readonly ProposedGrant[]; decisions: Record<string, GrantDecision>; disabled: boolean; onDecision: (field: string, decision: GrantDecision) => void }) {
-  if (grants.length === 0) return <p>No shared fields proposed.</p>;
+  if (grants.length === 0) return <p className="text-ink-2">No shared fields proposed.</p>;
   return (
-    <ul>
+    <ul className="flex flex-col gap-3">
       {grants.map((grant) => {
         const decision = decisions[grant.field] ?? 'pending';
         return (
-          <li key={grant.field}>
-            Share {grant.field} with {grant.targetWorkspace} for {grant.purpose} until {grant.expiresAt}.{' '}
-            <strong>{decision === 'pending' ? 'Pending decision' : decision === 'accepted' ? 'Accepted' : 'Refused'}</strong>{' '}
-            <button type="button" disabled={disabled} onClick={() => onDecision(grant.field, 'accepted')}>Accept</button>{' '}
-            <button type="button" disabled={disabled} onClick={() => onDecision(grant.field, 'refused')}>Refuse</button>
+          <li key={grant.field} className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
+            <span>
+              Share <strong className="font-medium">{titleWord(grant.field).toLowerCase()}</strong> with {titleWord(grant.targetWorkspace)} to {grant.purpose}, until {DATE_FORMAT.format(new Date(grant.expiresAt))}.
+            </span>
+            <span className="text-small text-ink-2">{decision === 'pending' ? 'Pending decision' : decision === 'accepted' ? 'Accepted' : 'Refused'}</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant={decision === 'accepted' ? 'primary' : 'secondary'} disabled={disabled} aria-pressed={decision === 'accepted'} onClick={() => onDecision(grant.field, 'accepted')}>
+                Accept
+              </Button>
+              <Button size="sm" variant={decision === 'refused' ? 'primary' : 'secondary'} disabled={disabled} aria-pressed={decision === 'refused'} onClick={() => onDecision(grant.field, 'refused')}>
+                Refuse
+              </Button>
+            </span>
           </li>
         );
       })}
@@ -149,20 +167,43 @@ function ProposalView({ proposal, decisions, decisionsDisabled, onDecision }: { 
   return (
     <CardGrid>
       <DataCard title="Proposed schema">
-        <p>This wording is the template's own. The fields come from a fixed list.</p>
-        <ul>{proposal.schema.map((field) => <li key={field}>{field}</li>)}</ul>
+        <p className="text-small text-ink-2">The fields come from the template's fixed list.</p>
+        <ul className="flex flex-row flex-wrap gap-2">
+          {proposal.schema.map((field) => (
+            <li key={field} className="inline-flex h-7 items-center rounded-chip bg-chip px-3 text-small text-ink">
+              {titleWord(field)}
+            </li>
+          ))}
+        </ul>
       </DataCard>
       <DataCard title="Proposed monitors">
-        <ul>{proposal.monitors.map((monitor) => <li key={monitor}>{monitor}: off; outside calls off</li>)}</ul>
+        <p className="text-small text-ink-2">Each starts off, with no outside calls.</p>
+        <ul className="flex flex-col gap-2">
+          {proposal.monitors.map((monitor) => (
+            <li key={monitor} className="flex items-center justify-between gap-3">
+              <span>{monitor}</span>
+              <span className="text-small text-ink-2">Off</span>
+            </li>
+          ))}
+        </ul>
       </DataCard>
       <DataCard title="Shared fields">
-        <p>Nothing is granted by default.</p>
+        <p className="text-small text-ink-2">Nothing is granted by default.</p>
         <GrantList grants={proposal.grants} decisions={decisions} disabled={decisionsDisabled} onDecision={onDecision} />
       </DataCard>
       <DataCard title="Retention, participants and connectors">
-        <p>Retention: {proposal.retentionDays} days</p>
-        <p>Participants: {proposal.participants.join(', ')}</p>
-        <p>Connectors: {proposal.connectors.join(', ')}</p>
+        <dl className="m-0 flex flex-col gap-2">
+          {[
+            ['Retention', `${proposal.retentionDays} days`],
+            ['Participants', proposal.participants.join(', ')],
+            ['Connectors', proposal.connectors.join(', ')],
+          ].map(([term, value]) => (
+            <div key={term} className="flex items-baseline justify-between gap-3">
+              <dt className="text-small text-ink-2">{term}</dt>
+              <dd className="m-0 text-right">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </DataCard>
     </CardGrid>
   );
@@ -222,16 +263,29 @@ export function WorkspaceSetupScreen({
   const intro = status === 'empty' ? emptyText : 'Name the workspace and pick the closest template.';
   return (
     <WorkspaceScreenFrame title="Workspace setup" status={frameStatus} emptyText={emptyText} errorText={errorText} loadingText={loadingText} {...(retry !== undefined ? { onRetry: retry } : {})}>
-      {created ? <p>Workspace created. It is empty. Nothing is shared.</p> : null}
-      <SetupForm intro={intro} draft={draft} onChange={setDraft} onPrepare={prepare} />
-      {proposal !== null ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={created || draftChanged} onDecision={decide} /> : null}
-      {proposal !== null && !created && draftChanged ? <p>The name or template changed. Prepare the proposal again before creating the workspace.</p> : null}
-      {proposal !== null && !created && !draftChanged && undecidedGrants ? <p>Accept or refuse each proposed grant before creating the workspace.</p> : null}
-      {prepared !== null && !created ? (
-        <button type="button" disabled={prepared.draft.name.trim().length === 0 || undecidedGrants || draftChanged} onClick={() => void create()}>
-          Create workspace
-        </button>
-      ) : null}
+      <div className="flex w-full max-w-180 flex-col gap-6">
+        {created ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p role="status" className="m-0">
+              Workspace created. It is empty. Nothing is shared.
+            </p>
+            <Button variant="primary" asChild>
+              <a href={routeHref({ name: 'new' })}>Start a conversation</a>
+            </Button>
+          </div>
+        ) : null}
+        <SetupForm intro={intro} draft={draft} onChange={setDraft} onPrepare={prepare} />
+        {proposal !== null ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={created || draftChanged} onDecision={decide} /> : null}
+        {prepared !== null && !created ? (
+          <div className="flex flex-col items-start gap-3">
+            {proposal !== null && draftChanged ? <p className="m-0 text-ink-2">The name or template changed. Prepare the proposal again before creating the workspace.</p> : null}
+            {proposal !== null && !draftChanged && undecidedGrants ? <p className="m-0 text-ink-2">Accept or refuse each proposed grant before creating the workspace.</p> : null}
+            <Button variant="primary" disabled={prepared.draft.name.trim().length === 0 || undecidedGrants || draftChanged} onClick={() => void create()}>
+              Create workspace
+            </Button>
+          </div>
+        ) : null}
+      </div>
     </WorkspaceScreenFrame>
   );
 }

@@ -157,9 +157,9 @@ it('wait costs nothing and fits when free is above margin', () => {
 
 it('preview applies overrides without mutating the input', () => {
   const input = vectorA();
-  const originalEnvelope = input.envelope.amountMinor;
+  const originalEnvelope = input.envelope?.amountMinor;
   const scenarios = preview(input, { envelope: usd(310000) });
-  expect(input.envelope.amountMinor).toBe(originalEnvelope);
+  expect(input.envelope?.amountMinor).toBe(originalEnvelope);
   expect(byOption(scenarios, 'repair')?.remaining?.amountMinor).toBe(23000);
 });
 

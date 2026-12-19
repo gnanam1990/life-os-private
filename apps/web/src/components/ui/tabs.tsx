@@ -42,7 +42,8 @@ export function Tabs({ items, value, defaultValue, onValueChange, label, childre
       {...(onValueChange !== undefined ? { onValueChange } : {})}
       className={cn('flex flex-col gap-4', className)}
     >
-      <TabsPrimitive.List aria-label={label} className={trackClass}>
+      {/* lo-tab-track (tokens.css): the cut-off ends fade while tabs are hidden past them. */}
+      <TabsPrimitive.List aria-label={label} className={cn(trackClass, 'lo-tab-track')}>
         {items.map((t) => (
           <TabsPrimitive.Trigger
             key={t.value}

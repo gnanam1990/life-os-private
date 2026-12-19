@@ -229,3 +229,14 @@ describe('accessibility', () => {
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 });
+
+describe('Tabs edges', () => {
+  it('marks the track for the edge fade a cut-off tab needs', () => {
+    render(
+      <Tabs label="Board sections" defaultValue="a" items={[{ value: 'a', label: 'One' }, { value: 'b', label: 'Two' }]}>
+        <TabPanel value="a">first</TabPanel>
+      </Tabs>,
+    );
+    expect(screen.getByRole('tablist', { name: 'Board sections' }).className).toContain('lo-tab-track');
+  });
+});

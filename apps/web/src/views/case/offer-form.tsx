@@ -12,9 +12,11 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
   const [saved, setSaved] = useState<string | null>(null);
   const urlHelpId = useId();
   const currency = data.case.currency;
-  // In a chat card the price may start from the owner's message ("new one 32000").
+  // In a chat card the item and the price may start from the owner's message
+  // ("Washing machine stopped spinning ... new one 32000").
   const offer = prefill?.offer ?? null;
-  const fromMessage = offer !== null ? { amount: offer, date: null, offer: null } : null;
+  const item = prefill?.item ?? null;
+  const fromMessage = offer !== null || item !== null ? { amount: offer, date: null, offer: null, item } : null;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const formEl = event.currentTarget;
@@ -29,12 +31,14 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
     };
     const extras = { delivery: optional('delivery'), installation: optional('installation'), discount: optional('discount') };
     if (Object.values(extras).some((v) => v === null)) return setError('Delivery, installation and discount must be numbers when given.');
+    // The link is optional: a shop's spoken quote has none (D-offer-url-optional).
+    const url = formText(form, 'url');
     const body = {
       title: formText(form, 'title'),
       seller: formText(form, 'seller'),
       price: money(price, currency),
       condition: formText(form, 'condition'),
-      url: formText(form, 'url'),
+      ...(url.length > 0 ? { url } : {}),
       ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v !== undefined)),
     };
     setSaved(null);
@@ -49,7 +53,7 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
       <h2>Enter an offer</h2>
       <PrefillNote prefill={fromMessage} currency={currency} />
       <label>
-        Item <input name="title" required />
+        Item <input name="title" required defaultValue={item ?? undefined} />
       </label>
       <label>
         Store <input name="seller" required />
@@ -75,9 +79,9 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
         </select>
       </label>
       <label>
-        Listing link <input name="url" type="url" pattern="https?://.+" required aria-describedby={urlHelpId} />
+        Link (optional) <input name="url" type="url" pattern="https?://.+" aria-describedby={urlHelpId} />
       </label>
-      <small id={urlHelpId}>The page where you saw this price. Every offer keeps its source so it can be checked again.</small>
+      <small id={urlHelpId}>The page where you saw this price, if there is one. Leave it empty for a quote a shop gave you in person or by phone.</small>
       <button type="submit" disabled={busy}>Save offer</button>
       {saved !== null && error === null ? <p role="status">{saved}</p> : null}
       {error !== null ? <p role="alert">{error}</p> : null}

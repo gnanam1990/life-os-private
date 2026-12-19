@@ -2,5 +2,5 @@ export { extractSlots, maskSlots, valueForToken, MAX_SLOTS, type Slot, type Slot
 export { resolveIntentByRules, choiceIntents, caseTemplateFor, caseObjectiveFrom, type RuleInput, type RuleResult } from './rules.js';
 export { checkModelLine, likelyNames, type ModelLineContext, type ModelLineVerdict } from './model-line.js';
 export { COPY, isCopyKey, copySlots, renderCopy, type CopyTableKey } from './copy.js';
-export { caseFigures, formPrefill, type FormPrefill } from './prefill.js';
+export { caseFigures, formPrefill, itemOf, type FormPrefill } from './prefill.js';
 export { documentFieldFor, DOCUMENT_FIELD_LABELS, type DocumentField } from './document-question.js';

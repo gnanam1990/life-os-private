@@ -1,4 +1,4 @@
-import { Component, useMemo, type ReactNode } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Renderer, type ActionEvent } from '@openuidev/react-lang';
 import { DataClientContext, library } from '@lifeos/openui-lib';
 import type { Transport } from '../../transport.js';
@@ -55,7 +55,8 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
     if (event.type === 'decide') ctx.openBoard('decide');
     else if (event.type === 'open_evidence') {
       const offer = payload?.offers.find((o) => o.id === event.params?.['offerId'] || o.id === event.params?.['sourceId']);
-      if (offer !== undefined) window.open(offer.url, '_blank', 'noopener,noreferrer');
+      // An owner-entered quote may have no link (D-offer-url-optional): nothing to open.
+      if (offer !== undefined && offer.url !== null) window.open(offer.url, '_blank', 'noopener,noreferrer');
     } else if (event.type === 'mark_opinion_not_useful') ctx.openBoard('opinions');
     else if (event.type === 'refresh_lookup' || event.type === 'exclude_offer') ctx.openBoard('compare');
   };
@@ -71,12 +72,42 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
     <BoardCard title="Compare offers" onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
       <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'render_failed')} />}>
         <CaseData payload={payload} transport={ctx.transport} reload={ctx.casePayload?.reload ?? (() => {})}>
-          <div data-density="thread" className="max-h-96 overflow-hidden">
+          <ThreadClip>
             <Renderer library={library} response={program} onAction={onAction} />
-          </div>
+          </ThreadClip>
         </CaseData>
       </RenderGuard>
     </BoardCard>
+  );
+}
+
+// In the thread a generated block keeps to 384px; when it runs longer its foot fades out, so the cut
+// reads as "more on the board" (the card's Open board) rather than a broken edge.
+const CLIP_FADE = 'linear-gradient(to bottom, black calc(100% - 48px), transparent 100%)';
+
+function ThreadClip({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null || typeof ResizeObserver === 'undefined') return;
+    const measure = (): void => setClipped(el.scrollHeight > el.clientHeight + 1);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild !== null) observer.observe(el.firstElementChild);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      data-density="thread"
+      data-clipped={clipped ? '' : undefined}
+      className="max-h-96 overflow-hidden"
+      style={clipped ? { maskImage: CLIP_FADE, WebkitMaskImage: CLIP_FADE } : undefined}
+    >
+      <div>{children}</div>
+    </div>
   );
 }
 

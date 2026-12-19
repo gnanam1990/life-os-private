@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowSquareOutIcon } from '@phosphor-icons/react';
 import { CaseStateChip } from './case-state.js';
-import type { Offer } from '@lifeos/contracts';
+import { OWNER_ENTERED_SOURCE, type Offer } from '@lifeos/contracts';
 import { Amount } from '../../components/ui/amount.js';
 import { Button } from '../../components/ui/button.js';
 import { Chip } from '../../components/ui/chip.js';
@@ -11,7 +11,7 @@ import { BudgetEnvelope, type EnvelopeRow } from '../../components/ui/budget-env
 import { BoardCard, CardCaption, ItemCard, SummaryCard, type MetaRow } from '../../components/ui/card-templates.js';
 import { apiPatch, describeFailure, withRevision } from '../../api.js';
 import { BudgetMissingNote } from '../../features/first-case/plan-impact.js';
-import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, shownScenario, type CasePayload } from '../../views/case/case-data.js';
+import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, optionWord, type CasePayload } from '../../views/case/case-data.js';
 import { opinionsFor, scenariosFor } from '../../views/case/judgement-tabs.js';
 import { lookup, CARD_TYPES } from '../copy.js';
 import { exactTime, relativeTime, shortDate } from '../format.js';
@@ -26,7 +26,6 @@ import { isStale } from './use-record.js';
 export { CASE_STATE } from './case-state.js';
 export { CaseStateChip };
 
-const OPTION_WORDS: Record<string, string> = { repair: 'Repair', replace: 'Replace', buy: 'Buy now', wait: 'Wait' };
 const plain = (s: string) => s.replace(/_/g, ' ');
 
 export function StaleCaption({ part, record }: { part: CardPart; record: unknown }) {
@@ -47,7 +46,7 @@ export function CaseSummary({ part, payload }: { part: CardPart; payload: CasePa
   const c = payload.case;
   const meta: MetaRow[] = [
     { label: 'State', value: <CaseStateChip state={c.state} /> },
-    { label: 'Kind', value: plain(c.template) },
+    { label: 'Kind', value: optionWord(c.template) },
     { label: 'Offers', value: <span className="figures">{payload.offers.length}</span> },
   ];
   return (
@@ -124,7 +123,7 @@ export function DecisionRecord({ part, payload }: { part: CardPart; payload: Cas
       eyebrow={lookup(CARD_TYPES, part.cardType)}
       title={
         <>
-          You chose {OPTION_WORDS[d.choice] ?? plain(d.choice)}
+          You chose {optionWord(d.choice)}
         </>
       }
       meta={[
@@ -189,7 +188,9 @@ export function OfferItem({ part, payload, offerId }: { part: CardPart; payload:
       else setNote(describeFailure(res));
     });
   };
+  const enteredByOwner = offer.sourceEndpoint === OWNER_ENTERED_SOURCE;
   const rating = offer.rating !== null ? `${offer.rating.toFixed(1)} rating${offer.reviewCount !== null ? `, ${offer.reviewCount} reviews` : ''}` : 'No rating';
+  const provenance = enteredByOwner ? `Entered ${relativeTime(offer.fetchedAt)}` : `${rating} · fetched ${relativeTime(offer.fetchedAt)}`;
   return (
     <ItemCard
       header={
@@ -199,11 +200,7 @@ export function OfferItem({ part, payload, offerId }: { part: CardPart; payload:
         </>
       }
       figure={<OfferFigure offer={offer} />}
-      meta={
-        <>
-          {rating} · fetched {relativeTime(offer.fetchedAt)}
-        </>
-      }
+      meta={provenance}
       caption={
         <>
           {offer.excluded ? <CardCaption kind="gone">Excluded from the comparison</CardCaption> : null}
@@ -212,11 +209,15 @@ export function OfferItem({ part, payload, offerId }: { part: CardPart; payload:
         </>
       }
       actions={
-        <Button size="sm" asChild>
-          <a href={offer.url} target="_blank" rel="noopener noreferrer">
-            Open listing
-          </a>
-        </Button>
+        offer.url !== null ? (
+          <Button size="sm" asChild>
+            <a href={offer.url} target="_blank" rel="noopener noreferrer">
+              Open listing
+            </a>
+          </Button>
+        ) : (
+          <span className="text-small text-ink-2">Entered by you, no link</span>
+        )
       }
       icons={
         <CardMenu
@@ -277,7 +278,7 @@ export function PlanImpactBoard({ part, payload }: { part: CardPart; payload: Ca
   // Computed here, in the page, from stored inputs (@lifeos/core). No model call.
   const scenarios = scenariosFor(payload, engineInputFor(payload)).filter((s) => s.removedComponentIds.length === 0);
   const missingBudget = budgetMissing(payload);
-  const rows: EnvelopeRow[] = scenarios.map((s) => shownScenario(s, missingBudget)).map((s) => ({ id: s.optionId, name: OPTION_WORDS[s.optionId] ?? plain(s.optionId), remaining: s.remaining, state: s.state }));
+  const rows: EnvelopeRow[] = scenarios.map((s) => ({ id: s.optionId, name: optionWord(s.optionId), remaining: s.remaining, state: s.state }));
   return (
     <BoardCard
       title={lookup(CARD_TYPES, part.cardType)}

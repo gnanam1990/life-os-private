@@ -4,10 +4,8 @@ import { ConnectedDraftStudio } from '../../features/drafts/connected-studio.js'
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { routeHref } from '../../router.js';
 import { shortDate } from '../../chat/format.js';
-import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
+import { CALCULATED_TEMPLATES, engineInputFor, optionWord, type CasePayload, type CaseTabProps } from './case-data.js';
 import { scenariosFor } from './judgement-tabs.js';
-
-const LABELS: Record<string, string> = { repair: 'Repair', replace: 'Replace', buy: 'Buy now', wait: 'Wait' };
 
 export function decideOptions(data: CasePayload): DecideOption[] {
   const scenarios = CALCULATED_TEMPLATES.has(data.case.template) ? scenariosFor(data, engineInputFor(data)) : [];
@@ -16,10 +14,12 @@ export function decideOptions(data: CasePayload): DecideOption[] {
   for (const s of scenarios) {
     if (seen.has(s.optionId) || s.optionId === 'wait') continue;
     seen.add(s.optionId);
-    const invalid = s.state === 'incomplete' || s.state === 'stale';
-    options.push({ id: s.optionId, label: LABELS[s.optionId] ?? s.optionId, valid: !invalid, ...(invalid ? { invalidReason: `its figures are ${s.state}` } : {}) });
+    // An option can be chosen once its own cost is known and current. A missing budget leaves
+    // only what it would leave unknown, which does not withdraw it.
+    const invalid = s.state === 'stale' || (s.state === 'incomplete' && s.cost === null);
+    options.push({ id: s.optionId, label: optionWord(s.optionId), valid: !invalid, ...(invalid ? { invalidReason: `its figures are ${s.state}` } : {}) });
   }
-  options.push({ id: 'wait', label: 'Wait', valid: true });
+  options.push({ id: 'wait', label: optionWord('wait'), valid: true });
   return options;
 }
 
@@ -31,7 +31,7 @@ function Decided({ transport, data }: CaseTabProps) {
     <section aria-label="Decision">
       <h1>Decide</h1>
       <p>
-        You chose <strong>{LABELS[decision.choice] ?? decision.choice}</strong> on {shortDate(decision.decidedAt)}. Check in on {shortDate(decision.checkInDate)}.
+        You chose <strong>{optionWord(decision.choice)}</strong> on {shortDate(decision.decidedAt)}. Check in on {shortDate(decision.checkInDate)}.
       </p>
       {decision.reason.length > 0 ? <p>Reason: {decision.reason}</p> : null}
       <p>Nothing was sent or bought.</p>

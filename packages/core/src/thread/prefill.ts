@@ -12,6 +12,65 @@ export interface FormPrefill {
   date: string | null;
   /** The figure for buying a new one, written after a word such as "new" or "replace". */
   offer: { value: string; currency: string | null } | null;
+  /** The thing the owner names ("Washing machine", "LG fridge"), for an offer's Item field. */
+  item: string | null;
+}
+
+// Words that end an item phrase: verbs and joining words after the thing ("stopped", "is",
+// "for"), and pronouns that stand for it ("new one", "replace it").
+const ITEM_STOP = new Set([
+  'is', 'are', 'was', 'were', 'has', 'have', 'had', 'will', 'can', 'should', 'would', 'could', 'does', 'do', 'did',
+  'stopped', 'stops', 'broke', 'broken', 'keeps', 'kept', 'makes', 'making', 'made', 'needs', 'need', 'started', 'starts',
+  "won't", 'wont', "doesn't", 'doesnt', "isn't", 'isnt', "can't", 'cannot', 'not', 'died', 'failed', 'fails', 'leaks',
+  'leaking', 'sounds', 'smells', 'shows', 'gives', 'and', 'or', 'but', 'with', 'for', 'to', 'at', 'in', 'on', 'of', 'from',
+  'that', 'which', 'quote', 'quoted', 'costs', 'cost', 'repair', 'replace', 'one', 'it', 'them', 'this', 'now', 'today',
+  'just', 'again', 'also', 'after', 'since', 'because', 'so', 'then', 'if', 'when', 'please',
+]);
+// A message that starts with one of these does not start with the thing it is about.
+const NOT_AN_ITEM_START = new Set([
+  'should', 'can', 'could', 'would', 'will', 'is', 'are', 'do', 'does', 'did', 'what', 'which', 'how', 'when', 'where',
+  'why', 'who', 'i', "i'm", 'im', 'we', 'you', 'it', 'this', 'that', 'repair', 'replace', 'buy', 'add', 'open', 'new',
+  'start', 'set', 'help', 'please', 'thinking', 'need', 'want', 'get', 'look', 'find', 'compare', 'quote', 'budget',
+  'hi', 'hello', 'hey', 'my', 'our', 'your', 'there',
+]);
+const OWNER_WORDS = new Set(['my', 'our', 'your']);
+const ARTICLES = new Set(['the', 'a', 'an']);
+const MAX_ITEM_WORDS = 4;
+
+/** Up to four item words from `tokens`, stopping at a stop word, a figure or the end of a clause. */
+function itemPhrase(tokens: readonly string[]): string | null {
+  const words: string[] = [];
+  for (const token of tokens) {
+    const ends = /[.,;:!?)]$/.test(token);
+    const word = token.replace(/[.,;:!?()"]+/g, '');
+    if (words.length === 0 && ARTICLES.has(word.toLowerCase())) continue;
+    if (!/^[A-Za-z][A-Za-z0-9-]*$/.test(word) || ITEM_STOP.has(word.toLowerCase())) break;
+    words.push(word);
+    if (ends || words.length === MAX_ITEM_WORDS) break;
+  }
+  return words.length > 0 ? words.join(' ') : null;
+}
+
+/**
+ * The thing the owner's message is about, read by code: the words after "my", "our" or "a new",
+ * else the words a message starts with when it starts with a thing ("Washing machine stopped
+ * spinning"). Null when it cannot be read for sure; the owner types it. Pure.
+ */
+export function itemOf(text: string): string | null {
+  // "Open a case: ..." and the like: the item is in the words after the request.
+  const body = text.replace(/^[^:]*\bcase\b[^:]*:\s*/i, '').trim();
+  const tokens = body.split(/\s+/).filter((t) => t.length > 0);
+  for (const [i, token] of tokens.entries()) {
+    const lower = token.toLowerCase();
+    const afterNew = lower === 'new' && i > 0 && ARTICLES.has(tokens[i - 1]?.toLowerCase() ?? '');
+    if (OWNER_WORDS.has(lower) || afterNew) {
+      const phrase = itemPhrase(tokens.slice(i + 1));
+      if (phrase !== null) return phrase;
+    }
+  }
+  const first = tokens[0]?.replace(/[.,;:!?()"]+/g, '').toLowerCase();
+  if (first === undefined || NOT_AN_ITEM_START.has(first)) return null;
+  return itemPhrase(tokens);
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -101,6 +160,7 @@ export function formPrefill(text: string, today: string): FormPrefill {
     amount: figures.repair ?? first,
     date: dateSlot !== undefined ? readDate(dateSlot.value, today) : null,
     offer: figures.replace,
+    item: itemOf(text),
   };
 }
 

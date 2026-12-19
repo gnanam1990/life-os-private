@@ -120,7 +120,9 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
     return true;
   };
 
+  // Its own scroller with a reserved gutter: the column keeps its centre when a long list brings the scrollbar in.
   return (
+    <div data-testid="new-chat-scroller" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
     <div className="mx-auto flex w-full max-w-180 flex-col gap-8 px-4 pt-[12vh] pb-12 md:px-6">
       <section aria-labelledby="today-heading" className="flex flex-col gap-4">
         <h1 id="today-heading" className="text-title text-ink">
@@ -183,6 +185,7 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
           </li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }
