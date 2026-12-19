@@ -31,7 +31,9 @@ export async function applyMigrations(
       continue;
     }
     await db.transaction(async (tx) => {
-      await tx.execute(migration.sql);
+      for (const statement of migration.sql.split(';').map((part) => part.trim()).filter((part) => part !== '')) {
+        await tx.execute(statement);
+      }
       await tx.execute(
         'INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)',
         [migration.version, migration.name, checksum, new Date().toISOString()],
