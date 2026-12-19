@@ -73,8 +73,15 @@ export const ItineraryBoard = defineComponent({
 });
 
 
+function localIsoDate(time: number): string {
+  const value = new Date(time);
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
 function refundEndText(refundEndDate: string): string {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localIsoDate(Date.now());
   return `${refundEndDate < today ? 'Refund ended' : 'Refund ends'} on ${refundEndDate}`;
 }
 
