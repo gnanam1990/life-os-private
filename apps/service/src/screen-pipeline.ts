@@ -74,8 +74,11 @@ export async function runScreenPipeline(
     withdrawnReason: s.withdrawnReason,
   }));
   const advisor = advisorStance(scenarioOutputs, theCase.lockedItemIds);
+  // Missing entries are owner free text and may carry names. The model only
+  // ever sees opaque tokens; the real labels stay in the vault for the UI.
+  const missingTokens = theCase.missing.map((_, i) => `missing_item_${i + 1}`);
   const challenger = challengerStance({
-    missing: theCase.missing,
+    missing: missingTokens,
     expiringTerms: [],
     conflictingEvidence: [],
     ruleOfThumbGap: false,
@@ -100,7 +103,7 @@ export async function runScreenPipeline(
     })),
     shops: [],
     evidence: [],
-    missing: theCase.missing.map(snake),
+    missing: missingTokens,
     locked: theCase.lockedItemIds.map((_, i) => `locked_item_${i + 1}`),
     mirrorStatus: snake(mirror.stance),
     advisorStance: snake(advisor.stance),

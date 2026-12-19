@@ -88,7 +88,8 @@ describe('runScreenPipeline', () => {
     // The description carries no amounts and no currency symbols.
     const text = JSON.stringify(seen);
     expect(text).not.toMatch(/5000|INR|[$€£₹¥]/);
-    expect(seen?.missing).toEqual(['repair_quote']);
+    // Missing labels are owner free text; the model only sees opaque tokens.
+    expect(seen?.missing).toEqual(['missing_item_1']);
     expect(seen?.advisor.stance).toBe('replace_now');
   });
 
