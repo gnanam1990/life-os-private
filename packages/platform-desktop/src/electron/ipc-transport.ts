@@ -54,4 +54,9 @@ export class IpcTransport {
     if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
     return { ok: true, value: result.value };
   }
+  async delete(path: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
+    const result = await this.request('DELETE', path);
+    if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
+    return { ok: true, value: result.value };
+  }
 }

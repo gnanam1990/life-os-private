@@ -1,0 +1,124 @@
+import type { FormEvent } from 'react';
+import { formatMoney } from '@lifeos/core';
+import { apiPatch, apiPost, apiPut, withRevision } from '../../api.js';
+import { money, toMinor, type CaseTabProps } from './case-data.js';
+import { formText, useWrite } from './use-write.js';
+
+// Owner-entered figures: the budget envelope, the repair quote and the trip
+// components. Each form writes one record and reloads the case.
+
+export function EnvelopeForm({ transport, data, reload }: CaseTabProps) {
+  const { busy, error, setError, run } = useWrite(reload);
+  const currency = data.case.currency;
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const amount = toMinor(formText(form, 'amount'));
+    const tight = toMinor(formText(form, 'tightMargin') || '0');
+    if (amount === null || tight === null) return setError('Enter the amounts as numbers, for example 50000 or 499.50.');
+    const path = `/v1/cases/${data.case.id}/envelope`;
+    void run(() => apiPut(transport, data.envelope === null ? path : withRevision(path, data.envelope.revision), { amount: money(amount, currency), tightMargin: money(tight, currency) }));
+  };
+  return (
+    <form aria-label="Budget" onSubmit={submit}>
+      <h2>Budget</h2>
+      {data.envelope !== null ? <p>Stored: {formatMoney(data.envelope.amount)}, tight below {formatMoney(data.envelope.tightMargin)} (owner-entered)</p> : <p>No budget entered yet.</p>}
+      <label>
+        Money available ({currency}) <input name="amount" inputMode="decimal" required />
+      </label>
+      <label>
+        Tight below ({currency}) <input name="tightMargin" inputMode="decimal" />
+      </label>
+      <button type="submit" disabled={busy}>Save budget</button>
+      {error !== null ? <p role="alert">{error}</p> : null}
+    </form>
+  );
+}
+
+export function QuoteForm({ transport, data, reload }: CaseTabProps) {
+  const { busy, error, setError, run } = useWrite(reload);
+  const currency = data.case.currency;
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const amount = toMinor(formText(form, 'amount'));
+    const validUntil = formText(form, 'validUntil');
+    if (amount === null || validUntil.length === 0) return setError('Enter the quote as a number and the date it is valid until.');
+    const includes = formText(form, 'includes').split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+    const path = `/v1/cases/${data.case.id}/quote`;
+    const body = { amount: money(amount, currency), includes, validUntil };
+    void run(() => apiPut(transport, data.quote === null ? path : withRevision(path, data.quote.revision), body));
+  };
+  return (
+    <form aria-label="Repair quote" onSubmit={submit}>
+      <h2>Repair quote</h2>
+      {data.quote !== null ? <p>Stored: {formatMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${data.quote.validUntil.slice(0, 10)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
+      <label>
+        Quote ({currency}) <input name="amount" inputMode="decimal" required />
+      </label>
+      <label>
+        Includes (comma separated) <input name="includes" />
+      </label>
+      <label>
+        Valid until <input name="validUntil" type="date" required />
+      </label>
+      <button type="submit" disabled={busy}>Save quote</button>
+      {error !== null ? <p role="alert">{error}</p> : null}
+    </form>
+  );
+}
+
+export function TripForm({ transport, data, reload }: CaseTabProps) {
+  const { busy, error, setError, run } = useWrite(reload);
+  const currency = data.case.currency;
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
+    const amount = toMinor(formText(form, 'amount'));
+    if (amount === null) return setError('Enter the amount as a number.');
+    const refundableUntil = formText(form, 'refundableUntil');
+    const body = { name: formText(form, 'name'), amount: money(amount, currency), locked: form.get('locked') === 'on', refundableUntil: refundableUntil.length > 0 ? refundableUntil : null };
+    void run(() => apiPost(transport, `/v1/cases/${data.case.id}/trip-components`, body)).then((saved) => {
+      if (saved) formEl.reset();
+    });
+  };
+  const toggle = (id: string, revision: number, change: { locked?: boolean; enabled?: boolean }): void => {
+    void run(() => apiPatch(transport, withRevision(`/v1/cases/${data.case.id}/trip-components/${id}`, revision), change));
+  };
+  return (
+    <section aria-label="Other commitments">
+      <h2>Other commitments</h2>
+      <ul>
+        {data.tripComponents.map((c) => (
+          <li key={c.id}>
+            {c.name}: {formatMoney(c.amount)}
+            {c.refundableUntil !== null ? `, refundable until ${c.refundableUntil.slice(0, 10)}` : ', not refundable'}{' '}
+            <button type="button" aria-pressed={c.locked} disabled={busy} onClick={() => toggle(c.id, c.revision, { locked: !c.locked })}>
+              {c.locked ? `Unlock ${c.name}` : `Lock ${c.name}`}
+            </button>{' '}
+            <button type="button" aria-pressed={c.enabled} disabled={busy || c.locked} onClick={() => toggle(c.id, c.revision, { enabled: !c.enabled })}>
+              {c.enabled ? `Leave out ${c.name}` : `Keep ${c.name}`}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form aria-label="Add a commitment" onSubmit={submit}>
+        <label>
+          Name <input name="name" required />
+        </label>
+        <label>
+          Amount ({currency}) <input name="amount" inputMode="decimal" required />
+        </label>
+        <label>
+          Refundable until <input name="refundableUntil" type="date" />
+        </label>
+        <label>
+          <input name="locked" type="checkbox" /> Locked (never cut)
+        </label>
+        <button type="submit" disabled={busy}>Add commitment</button>
+      </form>
+      {error !== null ? <p role="alert">{error}</p> : null}
+    </section>
+  );
+}

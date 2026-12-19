@@ -32,6 +32,7 @@ import { openVault, Repository, allocationsForObligation, entriesForVault, inser
 import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
 import { allocate, buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
+import { engineInputFromRecords } from './engine-input.js';
 import { findRecurring } from './workspaces/subscriptions/service.js';
 import { parseStatementCsv } from '@lifeos/importers';
 import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './routes/watches.js';
@@ -81,6 +82,15 @@ function withQueryFromPath(req: CoreRequest): CoreRequest {
   const query: Record<string, string> = { ...(req.query ?? {}) };
   for (const [k, v] of new URLSearchParams(req.path.slice(mark + 1))) query[k] = v;
   return { ...req, path: req.path.slice(0, mark), query };
+}
+
+// Hosts without a revision header (the in-process and IPC transports) send
+// the expected revision as `?expectedRevision=n`. A header value wins.
+function withRevisionFromQuery(req: CoreRequest): CoreRequest {
+  if (req.context.expectedRevision !== undefined) return req;
+  const raw = req.query?.['expectedRevision'];
+  if (raw === undefined || !/^[1-9]\d{0,8}$/.test(raw)) return req;
+  return { ...req, context: { ...req.context, expectedRevision: Number.parseInt(raw, 10) } };
 }
 
 function ok(data: unknown, meta: Record<string, unknown> = {}): ApiEnvelope {
@@ -229,7 +239,8 @@ export function createLifeOs(ports: Ports): LifeOs {
     return {
       actions: repos.actions,
       profileFor: async (actorId) =>
-        actorId === 'prof_actor' || actorId.startsWith('prof_')
+        // 'owner' is the local device owner every host acts as by default.
+        actorId === 'owner' || actorId.startsWith('prof_')
           ? { id: actorId, displayName: 'actor', role: actorId.endsWith('_viewer') ? 'viewer' : 'owner', isChild: false }
           : null,
       nowIso,
@@ -445,36 +456,14 @@ export function createLifeOs(ports: Ports): LifeOs {
 
   async function engineInputFor(repos: VaultRepos, theCase: Case): Promise<EngineInput> {
     const vaultId = theCase.vaultId;
-    const envelopes = await repos.envelopes.findAll(vaultId);
-    const envelope = envelopes.find((e) => e.caseId === theCase.id);
-    const components = (await repos.tripComponents.findAll(vaultId)).filter((c) => c.caseId === theCase.id);
-    const quotes = (await repos.quotes.findAll(vaultId)).filter((q) => q.caseId === theCase.id);
-    const offers = (await repos.offers.findAll(vaultId)).filter((o) => o.caseId === theCase.id && !o.excluded);
-    const quote = quotes[0];
-    const offer = offers.find((o) => o.match === 'exact') ?? offers[0];
-    const missing = { value: null, label: 'missing' as const };
-    return {
-      currency: theCase.currency,
-      envelope: envelope?.amount ?? { amountMinor: 0, currency: theCase.currency },
-      tightMargin: envelope?.tightMargin ?? { amountMinor: 0, currency: theCase.currency },
-      trip: components.map((c) => ({
-        id: c.id,
-        amount: c.amount,
-        locked: c.locked,
-        enabled: c.enabled,
-        refundableUntil: c.refundableUntil,
-      })),
-      repairQuote: quote ? { amount: quote.amount, validUntil: quote.validUntil } : null,
-      replacement: offer
-        ? {
-            price: offer.price,
-            delivery: offer.delivery,
-            installation: offer.installation,
-            discount: offer.discount,
-          }
-        : { price: missing, delivery: missing, installation: missing, discount: missing },
-      now: nowIso(),
-    };
+    return engineInputFromRecords({
+      theCase,
+      envelope: (await repos.envelopes.findAll(vaultId)).find((e) => e.caseId === theCase.id) ?? null,
+      tripComponents: await repos.tripComponents.findAll(vaultId),
+      quotes: await repos.quotes.findAll(vaultId),
+      offers: await repos.offers.findAll(vaultId),
+      nowIso: nowIso(),
+    });
   }
 
   async function preview(req: CoreRequest, id: string): Promise<ApiEnvelope> {
@@ -911,7 +900,7 @@ export function createLifeOs(ports: Ports): LifeOs {
 
   async function handle(incoming: CoreRequest): Promise<ApiEnvelope> {
     // Hosts that pass the raw path (IPC, in-process) may carry a query string.
-    const req = withQueryFromPath(incoming);
+    const req = withRevisionFromQuery(withQueryFromPath(incoming));
     const { method, path } = req;
     let params: Record<string, string> | null;
     const routed = await routeLists(req);

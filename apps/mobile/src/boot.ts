@@ -1,5 +1,7 @@
 import { composeMobileNativeRuntime, type MobileNativeRuntime } from './native-compose.js';
 import { InProcessTransport } from './transport.js';
+import { captureInvoiceImage, base64Encode } from '@lifeos/platform-mobile';
+import { Camera, Filesystem } from '@lifeos/platform-mobile/native';
 import { runMobileCatchUp } from './background.js';
 
 interface BridgeResult {
@@ -80,4 +82,18 @@ Object.defineProperty(globalThis, '__LIFEOS_MOBILE_DIAGNOSTICS__', {
   configurable: false,
   enumerable: false,
   get: () => ({ lastCatchUpError, lastCatchUpResult }),
+});
+
+// The case screen asks the phone camera for an invoice photo through this
+// global; the bytes go to POST /v1/imports like any other file.
+async function captureInvoice(): Promise<{ mime: string; contentBase64: string }> {
+  const image = await captureInvoiceImage(Camera, Filesystem);
+  return { mime: image.mime, contentBase64: base64Encode(image.bytes) };
+}
+
+Object.defineProperty(globalThis, 'lifeosCamera', {
+  configurable: false,
+  enumerable: false,
+  writable: false,
+  value: { capture: captureInvoice },
 });

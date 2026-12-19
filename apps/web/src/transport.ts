@@ -6,6 +6,16 @@ export interface Transport {
   post(path: string, body: unknown): Promise<{ ok: true; value: unknown } | { ok: false; error: string }>;
   patch(path: string, body: unknown): Promise<{ ok: true; value: unknown } | { ok: false; error: string }>;
   put(path: string, body: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }>;
+  /** Optional: hosts that cannot delete leave it out and the screen says so. */
+  delete?(path: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }>;
+}
+
+/** `CODE: message` from a refused envelope, so screens can name the reason. */
+function envelopeError(json: unknown): string | null {
+  if (typeof json !== 'object' || json === null) return null;
+  const error = (json as { error?: { code?: unknown; message?: unknown } | null }).error;
+  if (error === null || error === undefined || typeof error.code !== 'string') return null;
+  return `${error.code}: ${typeof error.message === 'string' ? error.message : 'request refused'}`;
 }
 
 export class HttpTransport implements Transport {
@@ -37,8 +47,8 @@ export class HttpTransport implements Transport {
       const init: RequestInit = { method, headers: this.headers(method !== 'GET') };
       if (body !== undefined) init.body = typeof body === 'string' ? body : JSON.stringify(body);
       const res = await fetch(`${this.baseUrl}${path}`, init);
-      const json = (await res.json()) as unknown;
-      if (!res.ok) return { ok: false as const, error: `HTTP ${res.status}` };
+      const json = (await res.json().catch(() => null)) as unknown;
+      if (!res.ok) return { ok: false as const, error: envelopeError(json) ?? `HTTP ${res.status}` };
       return { ok: true as const, value: json };
     } catch {
       return { ok: false as const, error: 'network' };
@@ -59,6 +69,10 @@ export class HttpTransport implements Transport {
 
   async put(path: string, body: string) {
     return this.send('PUT', path, body);
+  }
+
+  async delete(path: string) {
+    return this.send('DELETE', path);
   }
 
   /** Confirm the listener is the Life OS service before a key is ever sent. */

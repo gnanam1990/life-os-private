@@ -226,3 +226,51 @@ describe('POST /v1/drafts', () => {
     expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local' })).error?.code).toBe('MODEL_ROUTE_NONE');
   });
 });
+
+describe('hosts without a revision header', () => {
+  it('read the expected revision from the query string, and refuse a stale one', async () => {
+    const core = await freshCore();
+    const caseId = await openCase(core);
+    const created = await call(core, 'PUT', `/v1/cases/${caseId}/envelope`, { amount: INR(1_000_000), tightMargin: INR(100_000) });
+    expect(created.success).toBe(true);
+    const updated = await call(core, 'PUT', `/v1/cases/${caseId}/envelope?expectedRevision=1`, { amount: INR(2_000_000), tightMargin: INR(100_000) });
+    expect(updated.success).toBe(true);
+    const stale = await call(core, 'PUT', `/v1/cases/${caseId}/envelope?expectedRevision=1`, { amount: INR(3_000_000), tightMargin: INR(100_000) });
+    expect(stale.success).toBe(false);
+  });
+});
+
+describe('engine input mapping', () => {
+  it('is shared by the core preview and the page', async () => {
+    const { engineInputFromRecords } = await import('../engine-input.js');
+    const input = engineInputFromRecords({
+      theCase: { id: 'case_A', currency: 'INR' },
+      envelope: null,
+      tripComponents: [],
+      quotes: [],
+      offers: [],
+      nowIso: '2026-12-19T00:00:00Z',
+    });
+    expect(input.envelope).toEqual(INR(0));
+    expect(input.repairQuote).toBeNull();
+    expect(input.replacement?.price.label).toBe('missing');
+  });
+});
+
+describe('the local owner approves', () => {
+  it('resolves the default host actor to an owner profile', async () => {
+    const core = await freshCore();
+    const prepared = await call(core, 'POST', '/v1/actions/prepare', {
+      caseId: `case_${'0'.repeat(25)}1`,
+      level: 'external_commitment',
+      kind: 'send_message',
+      target: 'provider support',
+      details: { amountMinor: 42000, merchant: 'Acme' },
+      ttlSeconds: 3600,
+    });
+    expect(prepared.success).toBe(true);
+    const id = (prepared.data as { action: { id: string } }).action.id;
+    const res = await call(core, 'POST', `/v1/actions/${id}/approve`, { approverId: 'owner', expectedRevision: 1 });
+    expect(res.success).toBe(true);
+  });
+});
