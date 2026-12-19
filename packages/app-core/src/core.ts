@@ -9,6 +9,7 @@ import type {
 
   TripComponent,
   Envelope,
+  ThreadStreamFrame,
 } from '@lifeos/contracts';
 import {
   CaseSchema,
@@ -28,7 +29,9 @@ import {
   TripComponentSchema,
   EnvelopeSchema,
 } from '@lifeos/contracts';
-import { openVault, Repository, allocationsForObligation, entriesForVault, insertAllocation, insertEntry, ledgerMigrations, sha256Hex, type OpenedVault } from '@lifeos/store';
+import { openVault, Repository, ThreadStore, allocationsForObligation, entriesForVault, insertAllocation, insertEntry, ledgerMigrations, sha256Hex, threadMigrations, type OpenedVault } from '@lifeos/store';
+import { ThreadBus } from './threads/bus.js';
+import { ThreadService, type StreamError, type StreamHandle } from './threads/service.js';
 import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
 import { allocate, buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
@@ -108,8 +111,29 @@ function fail(code: ErrorCode, message: string): ApiEnvelope {
 
 export interface LifeOs {
   handle(req: CoreRequest): Promise<ApiEnvelope>;
+  /**
+   * Open a thread event stream (Transport.subscribe on every host). Stored frames after `cursor`
+   * arrive first, then live ones; null starts from now. Call `close` on the handle to stop.
+   */
+  subscribe(
+    context: Pick<CoreRequest['context'], 'vaultId' | 'actorId' | 'workspaceId'>,
+    threadId: string,
+    cursor: string | null,
+    onFrame: (frame: ThreadStreamFrame) => void,
+  ): Promise<{ ok: true; handle: StreamHandle } | { ok: false; error: StreamError }>;
+  /** Resolves when no reply is running (hosts await it before shutdown; tests before asserting). */
+  idle(): Promise<void>;
   dispose(): Promise<void>;
 }
+
+// Composition hooks a host may supply. `screen` runs the case-description pipeline for
+// POST /v1/cases/{id}/screen (the service and desktop hosts pass runScreenPipeline), so replies
+// in a thread get the same generated board as the screen route.
+export interface CoreOptions {
+  screen?: (core: LifeOs, req: CoreRequest, caseId: string) => Promise<ApiEnvelope>;
+}
+
+export type { StreamError, StreamHandle };
 
 interface VaultRepos {
   vault: OpenedVault;
@@ -128,11 +152,12 @@ interface VaultRepos {
   actions: Repository<import('@lifeos/contracts').Action>;
   episodes: Repository<import('@lifeos/contracts').Episode>;
   documents: Repository<DocumentReading>;
+  threads: ThreadStore;
 }
 
-const MIGRATIONS = [...ledgerMigrations];
+const MIGRATIONS = [...ledgerMigrations, ...threadMigrations];
 
-export function createLifeOs(ports: Ports): LifeOs {
+export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
   const vaults = new Map<string, Promise<VaultRepos | null>>();
   const lockByVault = new Map<string, PanicLockState>();
   const journalByVault = new Map<string, JournalEntry[]>();
@@ -178,6 +203,7 @@ export function createLifeOs(ports: Ports): LifeOs {
         actions: new Repository(db, ActionSchema, 'action', key),
         episodes: new Repository(db, EpisodeSchema, 'episode', key),
         documents: new Repository(db, DocumentReadingSchema, 'document_reading', key),
+        threads: new ThreadStore(db, key),
       };
     })();
     vaults.set(vaultId, pending);
@@ -206,7 +232,7 @@ export function createLifeOs(ports: Ports): LifeOs {
     return params;
   }
 
-  function watchDeps(repos: VaultRepos): WatchRouteDeps {
+  function watchDeps(repos: VaultRepos, req: CoreRequest): WatchRouteDeps {
     return {
       watches: repos.watches,
       observations: repos.observations,
@@ -214,8 +240,48 @@ export function createLifeOs(ports: Ports): LifeOs {
       newId,
       ...(ports.lookupBroker !== undefined ? { lookupBroker: ports.lookupBroker } : {}),
       receipts: repos.receipts,
+      // A crossing posts a scheduler message into the case's thread (CHAT-UI 2.1, Watch).
+      onCrossing: async (watch, observation) => {
+        await threads.postScheduled(
+          req.context,
+          watch.caseId,
+          [
+            { kind: 'line', origin: 'code', key: 'watch_target_met', refs: { watch: watch.id, observation: observation.id } },
+            { kind: 'card', template: 'summary', cardType: 'watch_alert', ref: { kind: 'observation', id: observation.id } },
+          ],
+          { objectType: 'watch', objectId: watch.id },
+          `thread:alert:${observation.id}`,
+        );
+      },
     };
   }
+
+  // Chat threads (CHAT-UI 3). The reply pipeline re-enters `handle` for every existing route.
+  const bus = new ThreadBus();
+  const threads = new ThreadService({
+    store: async (vaultId) => (await reposFor(vaultId))?.threads ?? null,
+    call: (context, method, path, body, query) =>
+      handle({ method, path, ...(body !== undefined ? { body } : {}), query: query ?? {}, context }),
+    workspace: async (vaultId, id) => (await reposFor(vaultId))?.workspaces.findById(vaultId, id) ?? null,
+    caseById: async (vaultId, id) => (await reposFor(vaultId))?.cases.findById(vaultId, id) ?? null,
+    documentForSource: async (vaultId, sourceId) => {
+      // An imported file is addressed as src_<ULID>; its reading is doc_<ULID> (same ULID).
+      const match = /^src_([0-9A-HJKMNP-TV-Z]{26})$/.exec(sourceId);
+      if (match === null) return null;
+      return (await reposFor(vaultId))?.documents.findById(vaultId, `doc_${match[1]}`) ?? null;
+    },
+    writeReceipt: async (call) => {
+      const repos = await reposFor(call.vaultId);
+      if (!repos) throw new Error('vault unavailable for receipt write');
+      const written = await repos.receipts.create(call, { requestId: `receipt:${call.id}` });
+      if (!written.ok) throw new Error('receipt write rejected');
+    },
+    isLocked: (vaultId) => lockBlocks(lockByVault.get(vaultId) ?? null, 'outside_operation'),
+    messageReader: ports.messageReader,
+    bus,
+    nowIso,
+    newId,
+  });
 
   function workspaceDeps(repos: VaultRepos): WorkspaceRouteDeps {
     return { workspaces: repos.workspaces, nowIso, newId };
@@ -324,7 +390,7 @@ export function createLifeOs(ports: Ports): LifeOs {
       req,
       written.value.workspaceId,
       episodeDeps(repos),
-      // Two-way templates name their options ("repair_or_replace" → repair, replace).
+      // Two-way templates name their options ("repair_or_replace" â†’ repair, replace).
       { caseId: written.value.id, alternatives: template.includes('_or_') ? template.split('_or_') : [] },
       { containsHealth: false, containsCredentials: false, containsChildRecords: false, containsIdentityDocuments: false },
     );
@@ -636,6 +702,7 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!repos) return fail('LOCKED', 'vault unavailable');
     const found = await repos.cases.findById(req.context.vaultId, id);
     if (!found) return fail('NOT_FOUND', 'no such case');
+    if (options.screen !== undefined) return options.screen(self, req, id);
     if (!ports.screenGenerator) {
       return ok({ fallback: true, reason: 'generator_unavailable' });
     }
@@ -906,6 +973,8 @@ export function createLifeOs(ports: Ports): LifeOs {
     let params: Record<string, string> | null;
     const routed = await routeLists(req);
     if (routed !== null) return routed;
+    const threaded = await threads.route(req);
+    if (threaded !== null) return threaded;
 
     if (method === 'POST' && path === '/v1/cases') return createCase(req);
     if (method === 'GET' && path === '/v1/cases') return listCases(req);
@@ -1198,17 +1267,17 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (method === 'POST' && path === '/v1/watches') {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
-      return createWatch(req, watchDeps(repos));
+      return createWatch(req, watchDeps(repos, req));
     }
     if (method === 'PATCH' && (params = matchPath('/v1/watches/{id}', path))) {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
-      return patchWatch(req, params['id'] as string, watchDeps(repos));
+      return patchWatch(req, params['id'] as string, watchDeps(repos, req));
     }
     if (method === 'POST' && (params = matchPath('/v1/watches/{id}/check', path))) {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
-      return checkWatch(req, params['id'] as string, watchDeps(repos));
+      return checkWatch(req, params['id'] as string, watchDeps(repos, req));
     }
     if (method === 'GET' && (params = matchPath('/v1/cases/{id}/events', path))) {
       void params;
@@ -1217,9 +1286,13 @@ export function createLifeOs(ports: Ports): LifeOs {
     return fail('NOT_FOUND', 'unknown route');
   }
 
-  return {
+  const self: LifeOs = {
     handle,
+    subscribe: (context, threadId, cursor, onFrame) => threads.subscribe(context, threadId, cursor, onFrame),
+    idle: () => threads.idle(),
     async dispose() {
+      // A running reply writes to the vault: let it finish before the databases close.
+      await threads.idle();
       for (const pending of vaults.values()) {
         const repos = await pending;
         if (repos) await repos.vault.db.close();
@@ -1227,4 +1300,5 @@ export function createLifeOs(ports: Ports): LifeOs {
       vaults.clear();
     },
   };
+  return self;
 }

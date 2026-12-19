@@ -1,4 +1,5 @@
 import type { CoreRequest, LifeOs } from '@lifeos/app-core';
+import type { ThreadStreamFrame } from '@lifeos/contracts';
 
 export type TransportResult = { ok: true; value: unknown } | { ok: false; error: string };
 
@@ -56,6 +57,42 @@ export class InProcessTransport {
     } catch {
       return { ok: false, error: 'VALIDATION_FAILED: request body is not JSON' };
     }
+  }
+
+  /**
+   * Transport.subscribe in process: thread frames arrive as direct callbacks from the core.
+   * Returns the function that closes the stream.
+   */
+  subscribe(
+    path: string,
+    cursor: string | null,
+    onEvent: (frame: ThreadStreamFrame) => void,
+    onError?: (code: 'LOCKED' | 'SCOPE_DENIED' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE') => void,
+  ): () => void {
+    const match = /^\/v1\/threads\/(thr_[0-9A-HJKMNP-TV-Z]{26})\/events$/.exec(path);
+    if (match === null) {
+      onError?.('NOT_FOUND');
+      return () => {};
+    }
+    let closed = false;
+    let handle: { close(): void } | null = null;
+    void this.core
+      .subscribe({ vaultId: this.vaultId, actorId: this.actorId }, match[1] as string, cursor, (frame) => {
+        if (!closed) onEvent(frame);
+      })
+      .then((opened) => {
+        if (!opened.ok) {
+          onError?.(opened.error);
+          return;
+        }
+        handle = opened.handle;
+        if (closed) opened.handle.close();
+      })
+      .catch(() => onError?.('SOURCE_UNAVAILABLE'));
+    return () => {
+      closed = true;
+      handle?.close();
+    };
   }
 
   async verifyService(): Promise<boolean> {

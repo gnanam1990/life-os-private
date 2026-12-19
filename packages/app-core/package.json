@@ -7,7 +7,8 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./engine-input": "./src/engine-input.ts"
+    "./engine-input": "./src/engine-input.ts",
+    "./sse": "./src/sse/index.ts"
   },
   "dependencies": {
     "@lifeos/contracts": "workspace:*",

@@ -1,7 +1,7 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { createServer, type Server } from 'node:http';
-import type { Ports } from '@lifeos/contracts';
-import { createLifeOs, type LifeOs } from '@lifeos/app-core';
+import type { Ports, ThreadStreamFrame } from '@lifeos/contracts';
+import { createLifeOs, encodeSseFrame, type CoreOptions, type LifeOs, type StreamHandle } from '@lifeos/app-core';
 
 export function serveOnLoopback(app: Hono, port: number): Server {
   const server = createServer((req, res) => {
@@ -22,7 +22,20 @@ export function serveOnLoopback(app: Hono, port: number): Server {
         });
         const response = await app.fetch(request);
         res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
-        res.end(Buffer.from(await response.arrayBuffer()));
+        if (response.body === null) {
+          res.end();
+          return;
+        }
+        // Bodies are streamed, so a thread event stream reaches the client frame by frame. A
+        // client that goes away cancels the stream, which closes its subscription.
+        const reader = response.body.getReader();
+        res.on('close', () => void reader.cancel().catch(() => undefined));
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(Buffer.from(value));
+        }
+        res.end();
       } catch {
         if (!res.headersSent) res.writeHead(400);
         res.end();
@@ -37,6 +50,51 @@ export interface ServiceOptions {
   ports: Ports;
   sessionToken: string;
   allowedOrigins: readonly string[];
+  coreOptions?: CoreOptions;
+}
+
+const THREAD_EVENTS_PATH = /^\/v1\/threads\/(thr_[0-9A-HJKMNP-TV-Z]{26})\/events$/;
+
+/**
+ * GET /v1/threads/{id}/events with `Accept: text/event-stream`: the thread's events as
+ * Server-Sent Events (CHAT-UI 3.2). The cursor comes from `?cursor=` or `Last-Event-ID`; stored
+ * frames after it arrive first, then live ones, with heartbeats. An expired cursor gets one
+ * `reset` frame. The plain JSON poll on the same path serves clients without streams.
+ */
+async function threadEventStream(core: LifeOs, threadId: string, c: Context): Promise<Response> {
+  const cursorParam = c.req.query('cursor') ?? c.req.header('last-event-id');
+  const cursor = cursorParam !== undefined && /^\d{1,18}$/.test(cursorParam) ? cursorParam : null;
+  const encoder = new TextEncoder();
+  let handle: StreamHandle | null = null;
+  let closed = false;
+  let push: ((frame: ThreadStreamFrame) => void) | null = null;
+  const pending: ThreadStreamFrame[] = [];
+  const opened = await core.subscribe(
+    { vaultId: c.req.header('x-vault-id') ?? '', actorId: c.req.header('x-actor-id') ?? '' },
+    threadId,
+    cursor,
+    (frame) => (push !== null ? push(frame) : pending.push(frame)),
+  );
+  if (!opened.ok) {
+    return c.json({ success: false, data: null, error: { code: opened.error, message: 'the thread stream could not open', fields: {} }, meta: {} }, 422);
+  }
+  handle = opened.handle;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      push = (frame) => {
+        if (!closed) controller.enqueue(encoder.encode(encodeSseFrame(frame)));
+      };
+      for (const frame of pending.splice(0)) push(frame);
+    },
+    cancel() {
+      closed = true;
+      handle?.close();
+    },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' },
+  });
 }
 
 /**
@@ -47,7 +105,7 @@ export interface ServiceOptions {
 export type ServiceApp = Hono & { core: LifeOs; dispose(): Promise<void> };
 
 export function createServiceApp(options: ServiceOptions): ServiceApp {
-  const core = createLifeOs(options.ports);
+  const core = createLifeOs(options.ports, options.coreOptions);
   const app = new Hono();
 
   app.use('*', async (c, next) => {
@@ -77,6 +135,10 @@ export function createServiceApp(options: ServiceOptions): ServiceApp {
   app.get('/v1/health', (c) => c.json({ ok: true }));
 
   app.all('/v1/*', async (c) => {
+    const streamPath = THREAD_EVENTS_PATH.exec(c.req.path);
+    if (streamPath !== null && c.req.method === 'GET' && (c.req.header('accept') ?? '').includes('text/event-stream')) {
+      return threadEventStream(core, streamPath[1] as string, c);
+    }
     const vaultId = c.req.header('x-vault-id') ?? '';
     const actorId = c.req.header('x-actor-id') ?? '';
     const expectedRevisionHeader = c.req.header('x-expected-revision');

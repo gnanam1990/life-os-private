@@ -18,3 +18,12 @@ export {
   type AllocationRow,
 } from './repos/ledger.js';
 export { ledgerMigrations } from '../migrations/001-ledger.js';
+export { threadMigrations } from '../migrations/002-threads.js';
+export {
+  ThreadStore,
+  THREAD_EVENTS_KEPT,
+  type ThreadWriteError,
+  type ThreadListQuery,
+  type EventsSince,
+  type RetryRecord,
+} from './repos/threads.js';

@@ -13,6 +13,7 @@ import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
 import { ModelClient } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
+import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
 import { MacOsKeychainStore, secretStoreFor, detectSecretService } from '@lifeos/platform-desktop/node';
@@ -108,6 +109,8 @@ function keychainSecretStore(store: MacOsKeychainStore): Ports['secretStore'] {
 
 export interface DesktopComposition {
   handle(req: CoreRequest): ReturnType<ReturnType<typeof createLifeOs>['handle']>;
+  // Thread event streams for the IPC event channel (Transport.subscribe on desktop).
+  subscribe: ReturnType<typeof createLifeOs>['subscribe'];
   dispose(): Promise<void>;
 }
 
@@ -199,8 +202,19 @@ export function composeDesktop(dataDir: string): DesktopComposition {
       hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME, ...EFFORT },
       ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...EFFORT } } : {}),
     }),
+    // The chat thread's "Read a message" call: same endpoints as drafts (D-read-message).
+    messageReader: new MessageReaderClient({
+      httpClient: httpClient(),
+      secretStore: secrets,
+      hosted: { baseUrl: MODEL_BASE_URL, model: MODEL_NAME, ...EFFORT },
+      ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...EFFORT } } : {}),
+    }),
   };
 
   const lifeOs = createLifeOs(ports);
-  return { handle: (req) => lifeOs.handle(req), dispose: () => lifeOs.dispose() };
+  return {
+    handle: (req) => lifeOs.handle(req),
+    subscribe: (context, threadId, cursor, onFrame) => lifeOs.subscribe(context, threadId, cursor, onFrame),
+    dispose: () => lifeOs.dispose(),
+  };
 }

@@ -52,6 +52,8 @@ function fakeCore(): LifeOs {
       if (req.path.endsWith('/preview')) return envelope([scenario]);
       return envelope(casePayload);
     },
+    subscribe: async () => ({ ok: false as const, error: 'NOT_FOUND' as const }),
+    idle: async () => {},
     dispose: async () => {},
   };
 }
@@ -97,7 +99,9 @@ describe('runScreenPipeline', () => {
     const core: LifeOs = {
       handle: async (r: CoreRequest) =>
         envelope(r.path === '/v1/settings' ? {} : r.path.endsWith('/preview') ? [scenario] : casePayload),
-      dispose: async () => {},
+      subscribe: async () => ({ ok: false as const, error: 'NOT_FOUND' as const }),
+    idle: async () => {},
+    dispose: async () => {},
     };
     const out = await runScreenPipeline(core, recordingGenerator({ program: 'x' }), req, 'case_01ARZ3NDEKTSV4RRFFQ69G5FAV');
     expect(out.success).toBe(false);
@@ -122,7 +126,9 @@ describe('runScreenPipeline', () => {
         r.path.endsWith('/preview')
           ? ({ success: false, data: null, error: { code: 'NOT_SET_UP', message: 'no calculation', fields: {} }, meta: {} } as ApiEnvelope)
           : envelope(r.path === '/v1/settings' ? { APP_MARKET: 'IN' } : casePayload),
-      dispose: async () => {},
+      subscribe: async () => ({ ok: false as const, error: 'NOT_FOUND' as const }),
+    idle: async () => {},
+    dispose: async () => {},
     };
     const out = await runScreenPipeline(core, recordingGenerator({ program: 'x' }), req, 'case_01ARZ3NDEKTSV4RRFFQ69G5FAV');
     expect(out.success).toBe(false);

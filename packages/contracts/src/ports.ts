@@ -131,6 +131,25 @@ export interface DraftWriter {
   }): Promise<Result<{ text: string }, 'NOT_SET_UP' | 'ROUTE_DENIED' | 'PREVIEW_MISMATCH' | 'UNAVAILABLE'>>;
 }
 
+// The "Read a message" model call (docs/DECISIONS.md D-read-message). The core masks the text
+// before calling and validates the output with ReadMessageOutputSchema; the reader only picks
+// among the closed intent list and never acts. Every attempt that reached an endpoint reports it,
+// so the core can write the receipt row (fields sent: masked_text).
+export type MessageReaderResult =
+  | { status: 'ok'; output: unknown; endpoint: string; latencyMs: number }
+  | { status: 'failed'; endpoint: string; latencyMs: number }
+  | { status: 'not_set_up' }
+  | { status: 'route_denied' };
+
+export interface MessageReader {
+  read(input: {
+    maskedText: string;
+    slots: readonly { token: string; kind: string }[];
+    intents: readonly string[];
+    route: ModelRoute;
+  }): Promise<MessageReaderResult>;
+}
+
 export type LookupKind =
   | 'price'
   | 'shopping'
@@ -213,4 +232,5 @@ export interface Ports {
   screenGenerator?: ScreenGenerator;
   draftWriter?: DraftWriter;
   lookupBroker?: LookupBroker;
+  messageReader?: MessageReader;
 }

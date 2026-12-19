@@ -1,3 +1,4 @@
 export const packageName = '@lifeos/app-core' as const;
 
-export { createLifeOs, type LifeOs, type CoreRequest } from './core.js';
+export { createLifeOs, type LifeOs, type CoreRequest, type CoreOptions, type StreamError, type StreamHandle } from './core.js';
+export { encodeSseFrame, createSseParser, frameCursor, subscribeHttp, type HttpSubscribeOptions, type StreamErrorCode } from './sse/index.js';
