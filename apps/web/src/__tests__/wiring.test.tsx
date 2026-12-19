@@ -79,7 +79,7 @@ describe('case computations in the page', () => {
   it('offer the options the stored figures support', () => {
     const empty = decideOptions(payload());
     expect(empty.find((o) => o.id === 'wait')?.valid).toBe(true);
-    const withQuote = payload({ envelope: { caseId: CASE_ID, amount: INR(5_000_000), tightMargin: INR(0), vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['envelope'], quote: { id: `quote_${'4'.repeat(26)}`, caseId: CASE_ID, amount: INR(1_200_000), includes: [], validUntil: '2027-01-30T23:59:59Z', vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['quote'] });
+    const withQuote = payload({ envelope: { caseId: CASE_ID, amount: INR(5_000_000), tightMargin: INR(0), vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['envelope'], quote: { id: `quote_${'4'.repeat(26)}`, caseId: CASE_ID, amount: INR(1_200_000), includes: [], validUntil: '2027-01-30T23:59:59Z', evidenceId: null, vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['quote'] });
     expect(decideOptions(withQuote).find((o) => o.id === 'repair')?.valid).toBe(true);
     const opinions = opinionsFor(withQuote, STAMP);
     expect(opinions.mirror.status).toBe('no_history');
