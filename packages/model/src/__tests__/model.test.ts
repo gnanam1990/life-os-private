@@ -100,7 +100,7 @@ const httpClient = {
 };
 
 function makeClient(baseUrl: string, key: string | null = 'test-key') {
-  const receipts: { endpoint: string; fieldsSent: string[] }[] = [];
+  const receipts: { endpoint: string; fieldsSent: string[]; status?: string }[] = [];
   const logLines: Record<string, unknown>[] = [];
   const client = new ModelClient({
     httpClient,
