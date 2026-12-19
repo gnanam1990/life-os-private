@@ -30,10 +30,22 @@ for (const file of files) {
     const exported = z.toJSONSchema(schema as z.core.$ZodType) as unknown as JsonSchemaShape;
 
     if (reference.properties) {
-      expect(Object.keys(exported.properties ?? {}).sort()).toEqual(
-        Object.keys(reference.properties).sort(),
-      );
-      expect((exported.required ?? []).sort()).toEqual((reference.required ?? []).sort());
+      // Contract changes are additive (AGENTS.md section 7): every pack field must be
+      // present, and extra optional fields are allowed.
+      const exportedProps = Object.keys(exported.properties ?? {});
+      for (const prop of Object.keys(reference.properties)) {
+        expect(exportedProps, `${name} missing pack field ${prop}`).toContain(prop);
+      }
+      const exportedRequired = exported.required ?? [];
+      for (const req of reference.required ?? []) {
+        expect(exportedRequired, `${name} pack field ${req} must stay required`).toContain(req);
+      }
+      for (const req of exportedRequired) {
+        expect(
+          Object.keys(reference.properties),
+          `${name} requires unknown field ${req}`,
+        ).toContain(req);
+      }
     }
   });
 }
