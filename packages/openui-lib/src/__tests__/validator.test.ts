@@ -87,6 +87,42 @@ describe('validateProgram', () => {
   it('an empty Screen is rejected', () => {
     expect(validate('root = Screen("T", [])\n').ok).toBe(false);
   });
+
+  it('an amount inside a reasons array is rejected', () => {
+    const result = validate(
+      'op = Opinion("repair", ["Costs $640"], [])\ncols = OpinionColumns(op, op, op)\nroot = Screen("T", [cols])\n',
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it('an amount with a currency code is rejected', () => {
+    const result = validate('q = OpenQuestion("Is 640 USD fair?", ["ev-1"])\nroot = Screen("T", [q])\n');
+    expect(result.ok).toBe(false);
+  });
+
+  it('a TripCostCard validates', () => {
+    const result = validate('card = TripCostCard("case-1")\nroot = Screen("T", [card])\n');
+    expect(result.ok).toBe(true);
+  });
+
+  it('an Opinion wrapped in a column array still gets its stance checked', () => {
+    const result = validate(
+      'op = Opinion("replace", [], [])\ncols = OpinionColumns([op], [op], [op])\nroot = Screen("T", [cols])\n',
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it('a reply missing only its final closing parenthesis is rejected', () => {
+    const program = EXAMPLE_PROGRAMS.repairOrReplace;
+    const cut = program.replace(/\)\n$/, '\n');
+    const result = validate(cut);
+    expect(result.ok).toBe(false);
+  });
+
+  it('a root that is not a Screen is rejected', () => {
+    const result = validate('root = Timeline("case-1")\n');
+    expect(result.ok).toBe(false);
+  });
 });
 
 describe('canonical component list', () => {

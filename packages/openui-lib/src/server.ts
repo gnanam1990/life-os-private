@@ -63,7 +63,15 @@ export type ValidationResult = ValidationOk | ValidationFail;
 
 export type ColumnStances = { mirror?: string; advisor?: string; challenger?: string };
 
-const AMOUNT_PATTERN = /[$€£₹]\s?\d|\b\d+\.\d{2}\b/;
+const AMOUNT_PATTERN = /[$€£₹¥]\s?\d|\b\d+\.\d{2}\b|\b\d[\d,]*\s?(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|SGD|AED)\b/i;
+
+function* walkStrings(value: unknown): Generator<string> {
+  if (typeof value === 'string') yield value;
+  else if (Array.isArray(value)) for (const item of value) yield* walkStrings(item);
+  else if (value !== null && typeof value === 'object' && (value as { type?: unknown }).type !== 'element') {
+    for (const item of Object.values(value)) yield* walkStrings(item);
+  }
+}
 
 const ID_PROPS: Record<string, string[]> = {
   EvidenceChip: ['sourceId'],
@@ -113,8 +121,11 @@ function checkIdsAndAmounts(elements: ElementNode[], allowedIds: Set<string>): s
       }
     }
     for (const [key, value] of Object.entries(el.props)) {
-      if (typeof value === 'string' && AMOUNT_PATTERN.test(value)) {
-        problems.push(`amount-like argument in ${el.typeName}.${key}`);
+      for (const text of walkStrings(value)) {
+        if (AMOUNT_PATTERN.test(text)) {
+          problems.push(`amount-like argument in ${el.typeName}.${key}`);
+          break;
+        }
       }
     }
   }
@@ -128,11 +139,16 @@ function checkStances(elements: ElementNode[], expected: ColumnStances): string[
     for (const column of ['mirror', 'advisor', 'challenger'] as const) {
       const want = expected[column];
       if (want === undefined) continue;
-      const child = col.props[column] as ElementNode | undefined;
-      if (child === undefined || child.type !== 'element' || child.typeName !== 'Opinion') continue;
-      const stance = child.props['stance'];
-      if (stance !== want) {
-        problems.push(`stance mismatch in ${column} opinion: program says "${String(stance)}", code computed "${want}"`);
+      const raw = col.props[column];
+      const children = Array.isArray(raw) ? raw : [raw];
+      for (const child of children) {
+        if (child === undefined || child === null) continue;
+        const el = child as ElementNode;
+        if (el.type !== 'element' || el.typeName !== 'Opinion') continue;
+        const stance = el.props['stance'];
+        if (stance !== want) {
+          problems.push(`stance mismatch in ${column} opinion: program says "${String(stance)}", code computed "${want}"`);
+        }
       }
     }
   }
@@ -149,7 +165,9 @@ export function validateProgram(
   const failures: string[] = [];
 
   if (result.meta.statementCount === 0) failures.push('no statements');
+  if (result.meta.incomplete) failures.push('truncated program');
   if (result.root === null) failures.push('no root');
+  else if (result.root.typeName !== 'Screen') failures.push(`root is ${result.root.typeName}, not Screen`);
   if (result.meta.errors.length > 0) failures.push(formatErrors(result));
   if (result.meta.unresolved.length > 0) failures.push(`unresolved: ${result.meta.unresolved.join(', ')}`);
 
