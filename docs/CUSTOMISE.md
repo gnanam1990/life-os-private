@@ -49,6 +49,10 @@ Type sizes are `--text-title`, `--text-section`, `--text-figure`, `--text-card-t
 - Shadows: `--shadow-card`, `--shadow-float` (menus, popovers), `--shadow-sealed` (the sealed frame only), `--shadow-focus`.
 - Spacing uses Tailwind's 4px scale (`p-4` = 16). Content width is `--lo-content-max` (1200, class `max-w-content`), reading width `--container-prose` (72ch), dialogs `--container-dialog` (480).
 
+### One spacing scale
+
+Every padding, margin and gap is on one scale: 4, 8, 12, 16, 24, 32, 48 and 64 px (Tailwind steps 1, 2, 3, 4, 6, 8, 12, 16; `--lo-space-*` in `theme.css`). Step 10 (40 px) is kept only to clear an icon inside a field or row. Cards pad 12/16 (compact), 16 then 24 (standard), 16/24 then 24 (wide). The design-rules test refuses half steps (`gap-1.5`, `px-2.5`), odd steps and arbitrary pixel values in classes, and any off-scale `px` in `tokens.css` and `legacy.css`.
+
 ## Motion
 
 Motion is CSS and the browser's View Transitions; there is no animation library (DECISIONS `D-motion`). Every token sits in `apps/web/src/styles/tokens.css`.

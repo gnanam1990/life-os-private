@@ -28,7 +28,7 @@ function Attachments({ items }: { items: readonly { sourceId: string; mime: stri
   return (
     <ul aria-label="Attachments" className="flex flex-wrap justify-end gap-2">
       {items.map((a) => (
-        <li key={a.sourceId} className="flex size-16 flex-col items-center justify-center gap-0.5 rounded-tag border border-line bg-card text-ink-2">
+        <li key={a.sourceId} className="flex size-16 flex-col items-center justify-center gap-1 rounded-tag border border-line bg-card text-ink-2">
           {a.mime === 'application/pdf' ? <FilePdfIcon aria-hidden="true" className="size-6" /> : <ImageIcon aria-hidden="true" className="size-6" />}
           <span className="text-caption">{a.mime === 'application/pdf' ? (a.pages !== undefined ? `${a.pages} p` : 'PDF') : 'Photo'}</span>
           <span className="sr-only">{a.mime === 'application/pdf' ? 'PDF attachment' : 'Photo attachment'}</span>
@@ -50,7 +50,7 @@ function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1500);
         });
       }}
-      className="inline-flex h-7 items-center gap-1 rounded-chip px-1.5 text-caption text-ink-3 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink"
+      className="inline-flex h-7 items-center gap-1 rounded-chip px-2 text-caption text-ink-3 transition-colors duration-(--lo-dur-2) hover:bg-raised hover:text-ink"
     >
       <CopyIcon aria-hidden="true" className="size-3.5" />
       {done ? 'Copied' : 'Copy'}
@@ -70,10 +70,10 @@ function TimeStamp({ iso }: { iso: string }) {
 
 function Bubble({ text, attachments, footer, dim }: { text: string; attachments: readonly { sourceId: string; mime: string; pages?: number | undefined }[]; footer: ReactNode; dim?: boolean }) {
   return (
-    <div className="group flex flex-col items-end gap-1.5">
+    <div className="group flex flex-col items-end gap-2">
       <Attachments items={attachments} />
       {text.length > 0 ? (
-        <div className={cn('max-w-[min(80%,72ch)] rounded-[20px] rounded-br-tag bg-raised px-4 py-2.5 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>{text}</div>
+        <div className={cn('max-w-[min(80%,72ch)] rounded-[20px] rounded-br-tag bg-raised px-4 py-3 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>{text}</div>
       ) : null}
       <div className="flex min-h-7 items-center gap-1">{footer}</div>
     </div>
@@ -198,7 +198,7 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest,
   return (
     <article aria-label="Life OS" className="flex gap-3">
       {/* The mark marks who is speaking; on a phone the column keeps its full width. */}
-      <BrandTile className="mt-0.5 size-7 rounded-chip max-md:hidden" />
+      <BrandTile className="mt-1 size-7 rounded-chip max-md:hidden" />
       <div className="@container flex min-w-0 flex-1 flex-col gap-3">
         {message.parts.length === 0 && running ? <WorkingLine /> : null}
         {blocksOf(message.parts).map((block) =>

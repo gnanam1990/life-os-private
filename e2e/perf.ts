@@ -59,7 +59,11 @@ export async function perfJourney(page: Page, check: Check, webBase: string): Pr
     await page.waitForURL(/#\/t\//, { timeout: 15_000 });
   } catch (error) {
     const text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
-    check('T32 a conversation starts from the new-chat screen', false, `${String(error).split('\n')[0]} | ${page.url()} | ${text.slice(-300)}`);
+    check(
+      'T32 a conversation starts from the new-chat screen',
+      false,
+      `${String(error).split('\n')[0]} | ${page.url()} | ${text.slice(-300)}`,
+    );
     return;
   }
   await page.waitForTimeout(3000);

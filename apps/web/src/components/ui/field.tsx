@@ -43,7 +43,7 @@ export function Field({ label, children, help, error, labelAside, optional = fal
     : children;
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={id} className="text-small font-medium text-ink">
           {label}
@@ -54,7 +54,7 @@ export function Field({ label, children, help, error, labelAside, optional = fal
       {control}
       {error !== undefined ? (
         <p id={errorId} className="flex items-start gap-1 text-small text-ink">
-          <WarningIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger" />
+          <WarningIcon aria-hidden="true" className="mt-1 size-4 shrink-0 text-danger" />
           {error}
         </p>
       ) : null}

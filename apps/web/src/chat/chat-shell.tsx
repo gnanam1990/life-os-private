@@ -148,7 +148,7 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
   } else {
     content = (
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={cn('mx-auto w-full max-w-content px-4 pt-6 pb-10 md:px-6 xl:px-8 xl:pt-8', LEGACY_BODY)}>
+        <div className={cn('mx-auto w-full max-w-content px-4 pt-6 pb-12 md:px-6 xl:px-8 xl:pt-8', LEGACY_BODY)}>
           {route.name === 'case' ? (
             <Lazy>
               <CaseRoute transport={transport} id={route.id} tab={route.tab} />

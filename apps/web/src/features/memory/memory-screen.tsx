@@ -310,7 +310,7 @@ function EpisodeDetail({
   const [whyOpen, setWhyOpen] = useState(false);
 
   return (
-    <article aria-label="Selected memory episode" className="grid gap-5 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
+    <article aria-label="Selected memory episode" className="grid gap-6 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
       <h2 className={H2_CLASS}>{episodeTitle(episode)}</h2>
       {actionError !== null ? <p role="alert">{actionError}</p> : null}
       <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">

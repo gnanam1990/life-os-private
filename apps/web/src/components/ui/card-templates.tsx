@@ -40,9 +40,9 @@ function Eyebrow({ children }: { children: ReactNode }) {
 function MetaList({ rows }: { rows: readonly MetaRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <dl className="mt-3 flex flex-col gap-1.5">
+    <dl className="mt-3 flex flex-col gap-2">
       {rows.slice(0, 3).map((row) => (
-        <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-small">
+        <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-small">
           <dt className="text-ink-2">{row.label}</dt>
           <dd className="min-w-0 text-right text-ink">{row.value}</dd>
         </div>

@@ -140,7 +140,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
           <button
             type="button"
             onClick={() => scrollToBottom()}
-            className="absolute -top-12 left-1/2 flex h-9 -translate-x-1/2 animate-fade-in items-center gap-1.5 rounded-pill border border-line bg-card px-3 text-small text-ink shadow-float transition-colors duration-(--lo-dur-2) hover:bg-raised motion-reduce:animate-none"
+            className="absolute -top-12 left-1/2 flex h-9 -translate-x-1/2 animate-fade-in items-center gap-2 rounded-pill border border-line bg-card px-3 text-small text-ink shadow-float transition-colors duration-(--lo-dur-2) hover:bg-raised motion-reduce:animate-none"
           >
             <ArrowDownIcon aria-hidden="true" className="size-4" />
             Jump to latest

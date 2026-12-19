@@ -516,15 +516,15 @@
   transition-timing-function: var(--lo-ease-out);
 }
 .lo-card[data-size='compact'] {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 13px;
 }
 .lo-card[data-size='standard'] {
-  padding: 16px 18px;
+  padding: 16px;
   max-width: 560px;
 }
 .lo-card[data-size='wide'] {
-  padding: 18px 20px;
+  padding: 16px 24px;
 }
 .lo-card:has(button:not(:disabled), a[href], input, select, textarea):hover {
   border-color: var(--lo-line-strong);
@@ -538,10 +538,10 @@
 }
 @media (min-width: 768px) {
   .lo-card[data-size='standard'] {
-    padding: 20px 22px;
+    padding: 24px;
   }
   .lo-card[data-size='wide'] {
-    padding: 22px 24px;
+    padding: 24px;
   }
 }
 

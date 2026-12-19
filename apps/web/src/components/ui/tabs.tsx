@@ -9,9 +9,9 @@ import { cn } from './cn.js';
 // SegmentedControl: the same look for a single choice that is not a set of
 // panels (theme, watch setting, model route). It is a radio-like group.
 
-const trackClass = 'inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-input bg-raised p-0.5';
+const trackClass = 'inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-input bg-raised p-1';
 const itemClass = cn(
-  'inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center justify-center gap-1.5 rounded-chip px-3 text-small font-medium whitespace-nowrap text-ink-2',
+  'inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center justify-center gap-2 rounded-chip px-3 text-small font-medium whitespace-nowrap text-ink-2',
   'transition-[background-color,color] duration-(--lo-dur-2) ease-out hover:text-ink',
   'disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4',
 );

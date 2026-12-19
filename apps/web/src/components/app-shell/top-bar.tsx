@@ -31,7 +31,7 @@ export interface TopBarControlsProps {
 }
 
 const controlClass = cn(
-  'relative inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-pill px-2.5 text-small font-medium text-ink-2',
+  'relative inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-pill px-3 text-small font-medium text-ink-2',
   'transition-colors duration-(--lo-dur-2) ease-out hover:bg-raised hover:text-ink',
   '[&_svg]:size-4.5 [&_svg]:shrink-0',
 );

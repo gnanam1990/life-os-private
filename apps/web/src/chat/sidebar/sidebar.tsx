@@ -69,7 +69,7 @@ export interface SidebarProps {
 
 function SectionLabel({ children, count }: { children: ReactNode; count?: number }) {
   return (
-    <span className="flex items-center gap-1.5 px-2.5 text-caption font-medium text-ink-3">
+    <span className="flex items-center gap-2 px-3 text-caption font-medium text-ink-3">
       {children}
       {count !== undefined ? <span className="figures">{count}</span> : null}
     </span>
@@ -81,7 +81,7 @@ function WorkspaceSection({ group, render, defaultOpen }: { group: WorkspaceGrou
   const [shown, setShown] = useState<Record<string, number>>({});
   return (
     <Collapsible.Root open={open} onOpenChange={setOpen} className="flex flex-col gap-1">
-      <Collapsible.Trigger className="flex h-8 items-center gap-1.5 rounded-chip px-1 text-left text-caption font-medium text-ink-3 transition-colors duration-(--lo-dur-2) hover:text-ink">
+      <Collapsible.Trigger className="flex h-8 items-center gap-2 rounded-chip px-1 text-left text-caption font-medium text-ink-3 transition-colors duration-(--lo-dur-2) hover:text-ink">
         <CaretRightIcon aria-hidden="true" className={cn('size-3 shrink-0 transition-transform duration-(--lo-dur-2)', open && 'rotate-90')} />
         <span className="min-w-0 flex-1 truncate">{group.name}</span>
         <span className="figures">{group.count}</span>
@@ -90,11 +90,11 @@ function WorkspaceSection({ group, render, defaultOpen }: { group: WorkspaceGrou
         {group.buckets.map((bucket) => {
           const limit = shown[bucket.key] ?? BUCKET_PAGE;
           return (
-            <div key={bucket.key} className="flex flex-col gap-0.5">
-              <span className="px-2.5 pt-1 text-caption text-ink-3">{bucket.label}</span>
-              <ul className="flex flex-col gap-0.5">{bucket.threads.slice(0, limit).map(render)}</ul>
+            <div key={bucket.key} className="flex flex-col gap-1">
+              <span className="px-3 pt-1 text-caption text-ink-3">{bucket.label}</span>
+              <ul className="flex flex-col gap-1">{bucket.threads.slice(0, limit).map(render)}</ul>
               {bucket.threads.length > limit ? (
-                <button type="button" onClick={() => setShown((s) => ({ ...s, [bucket.key]: limit + BUCKET_PAGE }))} className="self-start rounded-chip px-2.5 py-1 text-caption text-ink-2 hover:text-ink">
+                <button type="button" onClick={() => setShown((s) => ({ ...s, [bucket.key]: limit + BUCKET_PAGE }))} className="self-start rounded-chip px-3 py-1 text-caption text-ink-2 hover:text-ink">
                   Show more
                 </button>
               ) : null}
@@ -137,7 +137,7 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
+      <div className="flex h-14 shrink-0 items-center gap-3 px-4">
         <BrandTile className="size-6" />
         <span className="flex-1 text-card-title font-semibold text-ink">Life OS</span>
         {onCollapse !== undefined ? (
@@ -167,49 +167,49 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
             autoFocus={autoFocusSearch}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search titles"
-            className="h-9 w-full rounded-input border border-line bg-card pr-3 pl-9 text-small text-ink"
+            className="h-9 w-full rounded-input border border-line bg-card pr-3 pl-10 text-small text-ink"
           />
         </label>
       </div>
       <nav ref={listRef} aria-label="Conversations" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3">
         {loadError !== null ? (
-          <p role="alert" className="px-2.5 text-small text-ink-2">
+          <p role="alert" className="px-3 text-small text-ink-2">
             {loadError}
           </p>
         ) : null}
         {grouped.results !== null ? (
           <div className="flex flex-col gap-1">
             <SectionLabel count={grouped.results.length}>Results</SectionLabel>
-            {grouped.results.length === 0 ? <p className="px-2.5 text-small text-ink-2">No conversation has that in its title.</p> : <ul className="flex flex-col gap-0.5">{grouped.results.map(row)}</ul>}
+            {grouped.results.length === 0 ? <p className="px-3 text-small text-ink-2">No conversation has that in its title.</p> : <ul className="flex flex-col gap-1">{grouped.results.map(row)}</ul>}
           </div>
         ) : (
           <>
             {grouped.pinned.length > 0 ? (
               <div className="flex flex-col gap-1">
                 <SectionLabel>Pinned</SectionLabel>
-                <ul className="flex flex-col gap-0.5">{grouped.pinned.map(row)}</ul>
+                <ul className="flex flex-col gap-1">{grouped.pinned.map(row)}</ul>
               </div>
             ) : null}
             {grouped.groups.map((g) => (
               <WorkspaceSection key={g.workspaceId} group={g} render={row} defaultOpen={currentWorkspace === null || g.workspaceId === currentWorkspace} />
             ))}
-            {loadError === null && threads.length === 0 ? <p className="px-2.5 text-small text-ink-2">No conversations yet.</p> : null}
+            {loadError === null && threads.length === 0 ? <p className="px-3 text-small text-ink-2">No conversations yet.</p> : null}
             {grouped.archived.length > 0 ? (
               <Collapsible.Root open={archivedOpen} onOpenChange={setArchivedOpen} className="flex flex-col gap-1">
-                <Collapsible.Trigger className="flex h-8 items-center gap-1.5 rounded-chip px-1 text-left text-caption font-medium text-ink-3 hover:text-ink">
+                <Collapsible.Trigger className="flex h-8 items-center gap-2 rounded-chip px-1 text-left text-caption font-medium text-ink-3 hover:text-ink">
                   <CaretRightIcon aria-hidden="true" className={cn('size-3 transition-transform duration-(--lo-dur-2)', archivedOpen && 'rotate-90')} />
                   <span className="flex-1">Archived</span>
                   <span className="figures">{grouped.archived.length}</span>
                 </Collapsible.Trigger>
                 <Collapsible.Content>
-                  <ul className="flex flex-col gap-0.5">{grouped.archived.map(row)}</ul>
+                  <ul className="flex flex-col gap-1">{grouped.archived.map(row)}</ul>
                 </Collapsible.Content>
               </Collapsible.Root>
             ) : null}
           </>
         )}
       </nav>
-      <div className="flex shrink-0 flex-col gap-0.5 border-t border-line px-3 py-3">
+      <div className="flex shrink-0 flex-col gap-1 border-t border-line px-3 py-3">
         <Collapsible.Root open={libraryOpen} onOpenChange={setLibraryOpen}>
           <Collapsible.Trigger className={cn(rowClass, 'font-medium')}>
             <BooksIcon aria-hidden="true" className="size-4.5 shrink-0" />
@@ -218,7 +218,7 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
           </Collapsible.Trigger>
           <Collapsible.Content>
             <nav aria-label="Library">
-              <ul className="flex flex-col gap-0.5 py-1 pl-3">
+              <ul className="flex flex-col gap-1 py-1 pl-3">
                 {LIBRARY.map((item) => {
                   const ItemIcon = item.icon;
                   const active = item.id === current;

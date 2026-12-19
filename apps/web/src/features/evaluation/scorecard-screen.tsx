@@ -162,7 +162,7 @@ export function ScorecardScreen({ transport }: { transport: Transport }) {
   if (loadState.status === 'error') return <ScorecardError onRetry={() => setRetryCount((count) => count + 1)} />;
 
   return (
-    <section aria-label="Scorecard" className="grid gap-5">
+    <section aria-label="Scorecard" className="grid gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">Scorecard</h1>
       <EvaluationModeSwitch />
       {loadState.scorecard.families.length === 0 ? <EmptyScorecard /> : null}

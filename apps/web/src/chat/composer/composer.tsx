@@ -293,7 +293,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 setNote(attachments.addFiles(files));
               }
             }}
-            className="min-h-11 flex-1 resize-none self-center bg-transparent px-2 py-2.5 text-body text-ink outline-none disabled:cursor-not-allowed"
+            className="min-h-11 flex-1 resize-none self-center bg-transparent px-2 py-3 text-body text-ink outline-none disabled:cursor-not-allowed"
           />
           <IconButton label="Ask by voice" icon={<MicrophoneIcon aria-hidden="true" />} onClick={startVoice} disabled={fieldDisabled} />
           {running ? (
@@ -336,7 +336,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           }}
         />
       </div>
-      <div className="flex flex-col gap-0.5 px-1 text-small">
+      <div className="flex flex-col gap-1 px-1 text-small">
         {reason !== null ? (
           <p id={reasonId} className="text-ink-2">
             {reason}

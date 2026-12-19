@@ -14,7 +14,7 @@ export type CaseStateName = 'open' | 'waiting' | 'watching' | 'done';
 const STATE_ICON: Record<CaseStateName, Icon> = { open: FoldersIcon, waiting: HourglassMediumIcon, watching: BinocularsIcon, done: CheckCircleIcon };
 
 export const rowClass = cn(
-  'group relative flex h-9 w-full items-center gap-2.5 rounded-chip px-2.5 text-small text-ink-2',
+  'group relative flex h-9 w-full items-center gap-3 rounded-chip px-3 text-small text-ink-2',
   'transition-colors duration-(--lo-dur-2) ease-out hover:bg-raised hover:text-ink',
 );
 export const activeRowClass = cn(
@@ -67,7 +67,7 @@ export function ThreadRow({ thread, current, unread, caseState, onOpen, onRename
               setEditing(false);
             }
           }}
-          className="h-9 w-full rounded-input border border-line-strong bg-card px-2.5 text-small text-ink"
+          className="h-9 w-full rounded-input border border-line-strong bg-card px-3 text-small text-ink"
         />
         {error !== null ? (
           <p role="alert" className="px-1 text-caption text-ink">
@@ -90,7 +90,7 @@ export function ThreadRow({ thread, current, unread, caseState, onOpen, onRename
         href={`#/t/${thread.id}`}
         aria-current={current ? 'page' : undefined}
         onClick={onOpen}
-        className={cn(rowClass, 'pr-9', current && activeRowClass)}
+        className={cn(rowClass, 'pr-10', current && activeRowClass)}
       >
         <StateIcon aria-hidden="true" weight={current ? 'fill' : 'regular'} className="size-4.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">

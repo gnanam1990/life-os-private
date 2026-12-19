@@ -1,4 +1,4 @@
-export const recoveryPanelClass = 'space-y-4 rounded-2xl border border-line bg-card p-5 shadow-sm';
+export const recoveryPanelClass = 'space-y-4 rounded-2xl border border-line bg-card p-6 shadow-sm';
 export const recoveryHeadingClass = 'text-lg font-semibold text-ink';
 export const recoveryCopyClass = 'text-sm leading-6 text-ink-2';
 export const recoveryPrimaryButtonClass =

@@ -65,7 +65,7 @@ export function CardFooter({ className, ...props }: DivProps) {
 }
 
 export const MutedPanel = forwardRef<HTMLDivElement, DivProps>(function MutedPanel({ className, ...props }, ref) {
-  return <div ref={ref} className={cn('rounded-panel bg-muted p-4 text-ink md:p-5', className)} {...props} />;
+  return <div ref={ref} className={cn('rounded-panel bg-muted p-4 text-ink md:p-6', className)} {...props} />;
 });
 
 export interface SealedFrameProps extends DivProps {

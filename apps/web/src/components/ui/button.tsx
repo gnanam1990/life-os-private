@@ -29,7 +29,7 @@ export const buttonVariants = cva(
         text: 'h-auto border-transparent bg-transparent px-0 text-ink underline-offset-4 hover:underline',
       },
       size: {
-        md: 'h-11 px-5',
+        md: 'h-11 px-6',
         // 36 drawn, 44 hit area on touch screens
         sm: "h-9 px-4 text-small font-medium pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
       },

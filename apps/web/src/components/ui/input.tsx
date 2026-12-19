@@ -31,5 +31,5 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   { className, rows, ...props },
   ref,
 ) {
-  return <textarea ref={ref} rows={rows ?? 4} className={cn(controlClass, 'min-h-24 py-2.5', className)} {...props} />;
+  return <textarea ref={ref} rows={rows ?? 4} className={cn(controlClass, 'min-h-24 py-3', className)} {...props} />;
 });

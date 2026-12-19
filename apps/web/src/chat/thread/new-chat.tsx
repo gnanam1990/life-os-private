@@ -120,7 +120,7 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-180 flex-col gap-8 px-4 pt-[12vh] pb-10 md:px-6">
+    <div className="mx-auto flex w-full max-w-180 flex-col gap-8 px-4 pt-[12vh] pb-12 md:px-6">
       <section aria-labelledby="today-heading" className="flex flex-col gap-4">
         <h1 id="today-heading" className="text-title text-ink">
           Today <span className="text-ink-3">{longDate(now)}</span>
@@ -168,14 +168,14 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
                   composer.current?.fill(s.fill);
                   if (s.pick) composer.current?.openFilePicker();
                 }}
-                className="press flex h-full w-full items-center rounded-input border border-line bg-card px-3.5 py-3 text-left text-small text-ink-2 hover:border-line-strong hover:text-ink"
+                className="press flex h-full w-full items-center rounded-input border border-line bg-card px-4 py-3 text-left text-small text-ink-2 hover:border-line-strong hover:text-ink"
               >
                 {s.label}
               </button>
             </li>
           ))}
           <li>
-            <button type="button" onClick={() => go({ name: 'open-case' })} className="press flex h-full w-full items-center rounded-input border border-line bg-card px-3.5 py-3 text-left text-small text-ink-2 hover:border-line-strong hover:text-ink">
+            <button type="button" onClick={() => go({ name: 'open-case' })} className="press flex h-full w-full items-center rounded-input border border-line bg-card px-4 py-3 text-left text-small text-ink-2 hover:border-line-strong hover:text-ink">
               Open a case
             </button>
           </li>

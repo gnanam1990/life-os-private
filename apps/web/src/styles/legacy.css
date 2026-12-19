@@ -21,7 +21,7 @@
     font-weight: 600;
   }
   .lo-legacy h2 {
-    margin: 28px 0 12px;
+    margin: 32px 0 12px;
     font-size: 20px;
     line-height: 28px;
     letter-spacing: -0.01em;
@@ -70,7 +70,7 @@
     display: inline-flex;
     align-items: center;
     height: 32px;
-    padding: 0 14px;
+    padding: 0 16px;
     border-radius: 9999px;
     font-size: 14px;
     color: var(--lo-ink-2);
@@ -123,7 +123,7 @@
     }
   }
   .lo-legacy th {
-    padding: 10px 16px;
+    padding: 8px 16px;
     text-align: left;
     font-weight: 500;
     color: var(--lo-ink-2);
@@ -140,14 +140,14 @@
     font-size: 14px;
   }
   .lo-legacy td button + button {
-    margin-left: 6px;
+    margin-left: 8px;
   }
 
   /* An empty list says so in one quiet panel. */
   .lo-legacy .lo-empty-note {
     margin: 0;
     max-width: none;
-    padding: 16px 18px;
+    padding: 16px;
     border: 1px dashed var(--lo-line-strong);
     border-radius: 16px;
     color: var(--lo-ink-2);
@@ -155,10 +155,10 @@
   .lo-legacy ul.lo-chips {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
   }
   .lo-legacy .lo-chips > li {
-    padding: 4px 10px;
+    padding: 4px 12px;
     border-radius: 10px;
     background: var(--lo-raised);
     font-size: 14px;
@@ -185,7 +185,7 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 4px 12px;
-      padding: 14px 16px;
+      padding: 12px 16px;
     }
     .lo-legacy .lo-cases-table tr + tr {
       border-top: 1px solid var(--lo-line);
@@ -266,9 +266,9 @@
     margin: 16px 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px 16px;
+    gap: 16px;
     align-items: end;
-    padding: 18px;
+    padding: 16px;
     border: 1px solid var(--lo-line);
     border-radius: 16px;
     background: var(--lo-card);
@@ -278,7 +278,7 @@
      pair keeps one column so each label stays above its field. */
   @container (min-width: 440px) {
     .lo-legacy form {
-      padding: 22px 24px;
+      padding: 24px;
     }
     .lo-legacy form:not(:has(> input, > select, > textarea)) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -310,7 +310,7 @@
   .lo-legacy label {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
     font-size: 14px;
     line-height: 20px;
@@ -363,7 +363,7 @@
   .lo-legacy label:has(> input[type='checkbox']) {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 44px;
     padding: 8px 12px;
     border-radius: 10px;
@@ -388,14 +388,14 @@
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 4px 6px 6px;
+    gap: 4px;
+    padding: 4px;
     border: 1px solid var(--lo-line);
     border-radius: 13px;
     background: var(--lo-muted);
   }
   .lo-legacy legend {
-    padding: 0 6px;
+    padding: 0 8px;
     font-size: 12px;
     line-height: 16px;
     font-weight: 500;
@@ -405,19 +405,19 @@
   .lo-legacy section > label + label,
   .lo-legacy section > label + fieldset,
   .lo-legacy section > fieldset + fieldset {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   /* Scenario rows (Plan impact): one quiet row per option, the figure on the right. */
   .lo-legacy .lo-scenarios {
-    margin: 0 0 20px;
+    margin: 0 0 24px;
   }
   .lo-legacy .scenario-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 14px 16px;
+    padding: 12px 16px;
     border: 1px solid var(--lo-line);
     border-radius: 13px;
     background: var(--lo-card);
@@ -431,7 +431,7 @@
     justify-content: center;
     justify-self: start;
     align-self: start;
-    padding: 0 20px;
+    padding: 0 24px;
     border: 1px solid var(--lo-btn-secondary-border);
     border-radius: 9999px;
     background: var(--lo-btn-secondary-bg);

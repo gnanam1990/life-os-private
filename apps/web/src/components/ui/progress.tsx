@@ -19,7 +19,7 @@ export interface ProgressProps {
 export function Progress({ value, max, label, valueText, className }: ProgressProps) {
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex items-baseline justify-between gap-4 text-small">
         <span className="text-ink">{label}</span>
         <span className="figures text-ink-2">{valueText}</span>
@@ -66,7 +66,7 @@ export function Steps({ steps, label, className }: { steps: readonly Step[]; lab
             <span
               aria-hidden="true"
               className={cn(
-                'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-pill border text-caption',
+                'mt-1 flex size-5 shrink-0 items-center justify-center rounded-pill border text-caption',
                 s.state === 'done' && 'border-ink bg-ink text-ink-inverse',
                 s.state === 'current' && 'border-ink bg-card text-ink',
                 s.state === 'waiting' && 'border-line-strong text-ink-3',

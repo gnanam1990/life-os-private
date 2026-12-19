@@ -129,7 +129,10 @@ const BANNED: readonly [RegExp, string][] = [
   [/\btransition-all\b/, 'transition-all: name the properties that move'],
   [/\banimate-(?:pulse|ping|bounce)\b/, 'attention-seeking animation (DIRECTION 6)'],
   [/\bhover:scale-|\bhover:-translate-y/, 'hover lift or zoom (DIRECTION 10)'],
-  [/\bbackdrop-blur/, 'glass blur (DIRECTION 10)'],
+  [
+    /(?<=[\s"'`:])-?(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(?:0\.5|1\.5|2\.5|3\.5|5|7|9|11|14|\[(?![^\]]*(?:env\(|vh|var\()[^\]]*\])[^\]]+\])(?![\w.])/,
+    'off-scale spacing: use 1, 2, 3, 4, 6, 8, 12 or 16 (4 to 64 px); 10 (40 px) only to clear an icon',
+  ],  [/\bbackdrop-blur/, 'glass blur (DIRECTION 10)'],
   [/\bfont-(?:serif|display)\b/, 'second display face: Inter and Geist Mono only'],
   [
     /transition(?:-property)?:[^;]*\b(?:width|height|max-height|top|left|right|bottom|margin|padding)\b|\btransition-\[(?:width|height|max-height|margin|padding|top|left)/,
@@ -158,4 +161,20 @@ describe('anti-slop source rules (DIRECTION 10)', () => {
     const tokenFile = join(SRC, 'styles', 'tokens.css');
     expect(KIT_FILES).not.toContain(tokenFile);
   });
+});
+
+describe('one spacing scale (4, 8, 12, 16, 24, 32, 48, 64 px)', () => {
+  const SCALE = new Set([0, 1, 4, 8, 12, 16, 24, 32, 48, 64]);
+  for (const name of ['tokens.css', 'legacy.css']) {
+    it(`${name}: every padding, margin and gap in px is on the scale`, () => {
+      const hits = readFileSync(join(SRC, 'styles', name), 'utf8')
+        .split('\n')
+        .flatMap((line, i) => {
+          if (!/^\s*(?:padding|margin|gap|row-gap|column-gap)[a-z-]*\s*:/.test(line)) return [];
+          const off = [...line.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((m) => Math.abs(Number(m[1]))).filter((v) => !SCALE.has(v));
+          return off.length > 0 ? [`${name}:${i + 1}: ${line.trim()}`] : [];
+        });
+      expect(hits).toEqual([]);
+    });
+  }
 });

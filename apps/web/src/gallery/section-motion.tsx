@@ -40,7 +40,7 @@ export function MotionSection() {
       </Specimen>
       <Specimen title="A reply arriving: message, then its parts in a stagger" single>
         <div key={`reply-${run}`} className="flex animate-rise-in gap-3">
-          <BrandTile className="mt-0.5 size-7 rounded-chip" />
+          <BrandTile className="mt-1 size-7 rounded-chip" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             {[0, 1, 2].map((i) => (
               <div key={i} className="animate-part-in stagger" style={{ '--i': i } as CSSProperties}>

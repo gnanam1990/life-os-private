@@ -22,7 +22,7 @@ export function TooltipImpl({ content, children, side, defaultOpen }: TooltipImp
             sideOffset={6}
             collisionPadding={8}
             className={cn(
-              'z-50 max-w-xs rounded-chip bg-banner px-2.5 py-1.5 text-small text-banner-ink shadow-float',
+              'z-50 max-w-xs rounded-chip bg-banner px-3 py-2 text-small text-banner-ink shadow-float',
               'origin-(--radix-tooltip-content-transform-origin)',
               'data-[state=closed]:animate-pop-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in',
             )}
