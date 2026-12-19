@@ -20,6 +20,7 @@
 | M29 | Devin | upcoming | pending | authority levels, restricted kinds with no executor, the twelve-state action machine with prepare/approve/reject/handoff routes |
 | M31 | Devin | upcoming | pending | episode lifecycle, per-use permissions, sealed predictions with leakage exclusion, effective counts, revocation cascade and the adapter gate |
 | M33 | Devin | upcoming | pending | panic lock blocks grants/actions/outside ops, AES-256-GCM backup v1 with the key outside the file, empty-install restore with owner isolation, append-only hash-chained audit journal |
+| M34 | Claude | upcoming | pending | recovery shell, backup/restore panels, private-display redaction helpers, and the four-check vault review; Family, Finance and Health pass on the local working tree; S16 pending M20 |
 | M35 | Devin | upcoming | pending | connector manifest contract, conformance kit rejecting undeclared outgoing fields, HMAC webhook checks with replay rejection, local MCP server allow-listed by version; no provider connector ships |
 | M37 | Devin | upcoming | pending | tag-triggered release matrix, checksum file verified in-job, unsigned labelling without owner secrets, Linux install-and-start check, dry-run tool |
 - M04 merged: OpenUI component library (13 components, 5 actions), spec.json generated, server validator (filterStatements + validateProgram) — 14 tests.

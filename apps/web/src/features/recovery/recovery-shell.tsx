@@ -1,0 +1,121 @@
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import type { Transport } from '../../transport.js';
+import { unwrapEnvelope } from './api.js';
+import { recoveryDangerButtonClass, recoveryPrimaryButtonClass } from './ui-classes.js';
+
+interface RecoveryLockState {
+  locked: boolean;
+  busy: boolean;
+  error: string | null;
+  lock(): Promise<void>;
+  unlock(): Promise<void>;
+}
+
+const RecoveryLockContext = createContext<RecoveryLockState | null>(null);
+
+function useRequiredRecoveryLock(): RecoveryLockState {
+  const value = useContext(RecoveryLockContext);
+  if (value === null) throw new Error('recovery lock controls must be inside RecoveryShell');
+  return value;
+}
+
+export function useRecoveryLock(): RecoveryLockState {
+  return useRequiredRecoveryLock();
+}
+
+function lockSucceeded(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && (value as { locked?: unknown }).locked === true;
+}
+
+export function RecoveryShell({ transport, children }: { transport: Transport; children: ReactNode }) {
+  const [locked, setLocked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const state = useMemo<RecoveryLockState>(() => ({
+    locked,
+    busy,
+    error,
+    async lock() {
+      setBusy(true);
+      setError(null);
+      const res = await transport.post('/v1/lock', { reason: 'owner panic lock' });
+      setBusy(false);
+      if (!res.ok) {
+        setError('The panic lock could not be engaged.');
+        return;
+      }
+      const body = unwrapEnvelope<{ locked: boolean }>(res.value);
+      if (!body.ok || !lockSucceeded(body.value)) {
+        setError(body.ok ? 'The service did not confirm the lock.' : body.error);
+        return;
+      }
+      setLocked(true);
+    },
+    async unlock() {
+      setBusy(true);
+      setError(null);
+      const res = await transport.post('/v1/unlock', { proof: 'local-sign-in' });
+      setBusy(false);
+      if (!res.ok) {
+        setError('The app could not be unlocked.');
+        return;
+      }
+      const body = unwrapEnvelope<{ locked: boolean }>(res.value);
+      if (!body.ok) {
+        setError(body.error);
+        return;
+      }
+      setLocked(false);
+    },
+  }), [busy, error, locked, transport]);
+
+  return (
+    <RecoveryLockContext.Provider value={state}>
+      <div data-testid="recovery-shell" data-locked={locked} className="min-h-screen">
+        <aside aria-label="Recovery controls" className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur">
+          <div className="text-sm font-medium text-neutral-950">Recovery</div>
+          <div className="flex items-center gap-3">
+            <PanicLockControl />
+            {locked ? <p role="status" className="text-sm font-medium text-red-700">The app is locked.</p> : null}
+          </div>
+          {error !== null ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+        </aside>
+        {children}
+      </div>
+    </RecoveryLockContext.Provider>
+  );
+}
+
+export function PanicLockControl() {
+  const { locked, busy, lock, unlock } = useRequiredRecoveryLock();
+  if (locked) {
+    return (
+      <button type="button" className={recoveryPrimaryButtonClass} disabled={busy} onClick={() => void unlock()}>
+        I completed device sign-in
+      </button>
+    );
+  }
+  return (
+    <button type="button" className={recoveryDangerButtonClass} disabled={busy} onClick={() => void lock()}>
+      Panic lock
+    </button>
+  );
+}
+
+export function LockSensitiveControl({
+  label,
+  onActivate,
+  disabled = false,
+}: {
+  label: string;
+  onActivate(): void;
+  disabled?: boolean;
+}) {
+  const { locked } = useRequiredRecoveryLock();
+  return (
+    <button type="button" data-outside-action="true" className={recoveryPrimaryButtonClass} disabled={disabled || locked} onClick={onActivate}>
+      {label}
+    </button>
+  );
+}
