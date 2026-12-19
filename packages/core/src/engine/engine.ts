@@ -88,14 +88,19 @@ export function replacementDelivered(parts: ReplacementInput, currency: string):
   const costTotal = sumLabeled(costParts, currency);
   if (costTotal.money === null) return { kind: 'missing' };
   if (costTotal.state === 'incomplete') return { kind: 'incomplete' };
-  if (costParts.some(isStale) || isStale(parts.discount) || isStale(parts.installation)) return { kind: 'stale' };
+  if (costParts.some(isStale) || isStale(parts.discount) || isStale(parts.installation))
+    return { kind: 'stale' };
   let amount = costTotal.money;
   // Currencies are equal here per the guard above; integer minor-unit arithmetic, no floating point.
   if (!isMissing(parts.installation) && parts.installation.value !== null) {
     amount = { amountMinor: amount.amountMinor + parts.installation.value.amountMinor, currency };
   }
   // Only confirmed discounts count: observed or owner-entered, never estimated.
-  if (!isMissing(parts.discount) && parts.discount.value !== null && (parts.discount.label === 'observed' || parts.discount.label === 'owner_entered')) {
+  if (
+    !isMissing(parts.discount) &&
+    parts.discount.value !== null &&
+    (parts.discount.label === 'observed' || parts.discount.label === 'owner_entered')
+  ) {
     amount = { amountMinor: amount.amountMinor - parts.discount.value.amountMinor, currency };
   }
   return { kind: 'ok', amount };
@@ -166,7 +171,10 @@ function scenarioFor(
     };
   }
   // Currencies are equal here per the guard above; integer minor-unit subtraction, no floating point.
-  const remaining: Money = { amountMinor: free.amountMinor - cost.amount.amountMinor, currency: free.currency };
+  const remaining: Money = {
+    amountMinor: free.amountMinor - cost.amount.amountMinor,
+    currency: free.currency,
+  };
   return {
     optionId,
     removedComponentIds,
@@ -198,27 +206,37 @@ export function buildScenarios(input: EngineInput): readonly ScenarioOutput[] {
   }
 
   scenarios.push(
-    scenarioFor('wait', { kind: 'ok', amount: { amountMinor: 0, currency: input.currency } }, baseFree, input.tightMargin, []),
+    scenarioFor(
+      'wait',
+      { kind: 'ok', amount: { amountMinor: 0, currency: input.currency } },
+      baseFree,
+      input.tightMargin,
+      [],
+    ),
   );
 
-  for (const component of input.trip) {
-    if (component.locked || !component.enabled) continue;
-    // Every component here shares the envelope currency: mixed trips returned [] above.
-    const removalFree: Money = { amountMinor: baseFree.amountMinor + component.amount.amountMinor, currency: baseFree.currency };
-    // A removal credits a refund only when its terms exist and have not expired.
-    if (component.refundableUntil === null || expired(component.refundableUntil, input.now)) {
-      scenarios.push({
-        optionId: 'replace',
-        removedComponentIds: [component.id],
-        free: removalFree,
-        cost: null,
-        remaining: null,
-        state: 'incomplete',
-        withdrawnReason: component.refundableUntil === null ? 'refund_unconfirmed' : 'refund_expired',
-      });
-      continue;
-    }
-    if (input.replacement !== null) {
+  // Removal scenarios are replacement variants: with no replacement offer there is nothing to replace with.
+  if (input.replacement !== null) {
+    for (const component of input.trip) {
+      if (component.locked || !component.enabled) continue;
+      // Every component here shares the envelope currency: mixed trips returned [] above.
+      const removalFree: Money = {
+        amountMinor: baseFree.amountMinor + component.amount.amountMinor,
+        currency: baseFree.currency,
+      };
+      // A removal credits a refund only when its terms exist and have not expired.
+      if (component.refundableUntil === null || expired(component.refundableUntil, input.now)) {
+        scenarios.push({
+          optionId: 'replace',
+          removedComponentIds: [component.id],
+          free: removalFree,
+          cost: null,
+          remaining: null,
+          state: 'incomplete',
+          withdrawnReason: component.refundableUntil === null ? 'refund_unconfirmed' : 'refund_expired',
+        });
+        continue;
+      }
       const replCost = replacementDelivered(input.replacement, input.currency);
       scenarios.push(scenarioFor('replace', replCost, removalFree, input.tightMargin, [component.id]));
     }

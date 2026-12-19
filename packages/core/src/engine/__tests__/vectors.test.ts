@@ -210,6 +210,14 @@ it('a removable component with no refund terms is withdrawn as unconfirmed', () 
   expect(withdrawn?.withdrawnReason).toBe('refund_unconfirmed');
 });
 
+it('with no replacement offer, no removal scenario is produced', () => {
+  const input = vectorA();
+  input.replacement = null;
+  const scenarios = buildScenarios(input);
+  expect(scenarios.every((s) => s.removedComponentIds.length === 0)).toBe(true);
+  expect(scenarios.map((s) => s.optionId).sort()).toEqual(['repair', 'wait']);
+});
+
 it('a trip that is entirely foreign-currency yields no scenario against a USD envelope', () => {
   const input = vectorA();
   input.trip = [
