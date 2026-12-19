@@ -9,3 +9,5 @@ allowBuilds:
   electron: true
   electron-winstaller: true
   playwright: true
+patchedDependencies:
+  capacitor-secure-storage-plugin@0.15.0: patches/capacitor-secure-storage-plugin@0.15.0.patch

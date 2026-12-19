@@ -1,0 +1,50 @@
+diff --git a/android/src/main/java/com/whitestein/securestorage/PasswordStorageHelper.java b/android/src/main/java/com/whitestein/securestorage/PasswordStorageHelper.java
+index 836744b322c0fae6a38bfbe9147524277f15303b..894fe22286765a874c8526242dc37e24d6754d35 100644
+--- a/android/src/main/java/com/whitestein/securestorage/PasswordStorageHelper.java
++++ b/android/src/main/java/com/whitestein/securestorage/PasswordStorageHelper.java
+@@ -62,28 +62,38 @@ public class PasswordStorageHelper {
+             Log.e(LOG_TAG, "PasswordStorage initialisation error:" + ex.getMessage(), ex);
+         }
+ 
++        // Life OS: never fall back to plain SharedPreferences when the Android
++        // Keystore cannot be initialised. Vault and connection keys would sit in
++        // app-private preferences as Base64. Fail closed instead: every call
++        // rejects, and the app reports the vault as locked.
+         if (!isInitialized && passwordStorage instanceof PasswordStorageHelper_SDK18) {
+-            passwordStorage = new PasswordStorageHelper_SDK16();
+-            passwordStorage.init(context);
++            passwordStorage = null;
++        }
++    }
++
++    private PasswordStorageImpl storage() {
++        if (passwordStorage == null) {
++            throw new IllegalStateException("Android Keystore is unavailable; secure storage is locked");
+         }
++        return passwordStorage;
+     }
+ 
+     public void setData(String key, byte[] data) {
+-        passwordStorage.setData(key, data);
++        storage().setData(key, data);
+     }
+ 
+     public byte[] getData(String key) {
+-        return passwordStorage.getData(key);
++        return storage().getData(key);
+     }
+ 
+-    public String[] keys() { return passwordStorage.keys(); }
++    public String[] keys() { return passwordStorage == null ? new String[0] : passwordStorage.keys(); }
+ 
+     public void remove(String key) {
+-        passwordStorage.remove(key);
++        storage().remove(key);
+     }
+ 
+     public void clear() {
+-        passwordStorage.clear();
++        storage().clear();
+     }
+ 
+     private interface PasswordStorageImpl {

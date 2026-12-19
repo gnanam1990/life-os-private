@@ -100,3 +100,30 @@ describe('mobile secure storage', () => {
     await expect(provider.importVaultKey?.(vaultId, crypto.getRandomValues(new Uint8Array(32)))).rejects.toThrow('different key');
   });
 });
+
+// The patched Android plugin (patches/capacitor-secure-storage-plugin@0.15.0.patch)
+// rejects every call when the Keystore cannot start, instead of falling back to
+// plain SharedPreferences. The adapters must then fail closed.
+class KeystoreUnavailableStorage extends MemorySecureStorage {
+  private fail(): never {
+    throw new Error('Android Keystore is unavailable; secure storage is locked');
+  }
+  override async get(): Promise<{ value: string }> {
+    return this.fail();
+  }
+  override async set(): Promise<{ value: boolean }> {
+    return this.fail();
+  }
+}
+
+describe('Keystore unavailable', () => {
+  it('reports the vault key as locked and refuses to create or store keys', async () => {
+    const storage = new KeystoreUnavailableStorage();
+    const keys = new MobileKeyProvider(storage, () => true);
+    expect(await keys.getVaultKey('vault_1')).toEqual({ ok: false, error: 'LOCKED' });
+    await expect(keys.createVaultKey('vault_1')).rejects.toThrow(/Keystore is unavailable/);
+    const secrets = new MobileSecretStore(storage, () => true);
+    await expect(secrets.set('MONID_API_KEY', 'typed-by-owner')).rejects.toThrow(/Keystore is unavailable/);
+    await expect(secrets.get('MONID_API_KEY')).rejects.toThrow(/Keystore is unavailable/);
+  });
+});

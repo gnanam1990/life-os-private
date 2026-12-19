@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  capacitor-secure-storage-plugin@0.15.0: 9300574b3654c43abe37600a3bce825bcd1bf255c04390dee65c44c904c4a63a
+
 importers:
 
   .:
@@ -286,7 +289,7 @@ importers:
         version: link:../../packages/store
       capacitor-secure-storage-plugin:
         specifier: 0.15.0
-        version: 0.15.0(@capacitor/core@9.2.0)
+        version: 0.15.0(patch_hash=9300574b3654c43abe37600a3bce825bcd1bf255c04390dee65c44c904c4a63a)(@capacitor/core@9.2.0)
     devDependencies:
       '@capacitor/android':
         specifier: 9.2.0
@@ -539,7 +542,7 @@ importers:
         version: link:../contracts
       capacitor-secure-storage-plugin:
         specifier: 0.15.0
-        version: 0.15.0(@capacitor/core@9.2.0)
+        version: 0.15.0(patch_hash=9300574b3654c43abe37600a3bce825bcd1bf255c04390dee65c44c904c4a63a)(@capacitor/core@9.2.0)
     devDependencies:
       '@lifeos/store':
         specifier: workspace:*
@@ -5989,7 +5992,7 @@ snapshots:
 
   caniuse-lite@1.0.30001835: {}
 
-  capacitor-secure-storage-plugin@0.15.0(@capacitor/core@9.2.0):
+  capacitor-secure-storage-plugin@0.15.0(patch_hash=9300574b3654c43abe37600a3bce825bcd1bf255c04390dee65c44c904c4a63a)(@capacitor/core@9.2.0):
     dependencies:
       '@capacitor/core': 9.2.0
 

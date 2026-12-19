@@ -11,9 +11,9 @@
   "scripts": {
     "build:boot": "esbuild src/boot.ts --bundle --format=iife --platform=browser --target=es2022 --outfile=dist/mobile-boot.js",
     "prepare:web": "pnpm --filter @lifeos/app-web build && pnpm run build:boot && node scripts/prepare-web.mjs",
-    "sync": "pnpm run prepare:web && cap copy && cap update",
-    "build:android": "pnpm run prepare:web && cap copy android && cap update android && cd android && ./gradlew assembleDebug",
-    "build:ios": "pnpm run prepare:web && cap copy ios && cap update ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build"
+    "sync": "pnpm run prepare:web && node scripts/cap.mjs copy && node scripts/cap.mjs update",
+    "build:android": "pnpm run prepare:web && node scripts/cap.mjs copy android && node scripts/cap.mjs update android && node scripts/gradle.mjs :app:assembleDebug",
+    "build:ios": "pnpm run prepare:web && node scripts/cap.mjs copy ios && node scripts/cap.mjs update ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "9.0.0",

@@ -246,6 +246,9 @@ describe('InProcessTransport and mobile composition', () => {
     if (!verifyDb.ok) return;
     const decisions = await new Repository(verifyDb.value.db, DecisionSchema, 'decision', verifyDb.value.key).findAll(VAULT);
     expect(decisions.map((d) => d.choice)).toEqual(['wait']);
+    // Release this extra reference too, or the ref-counted connection stays open
+    // and Windows cannot delete the vault file afterwards.
+    await verifyDb.value.db.close();
     await second.composed.dispose();
   });
 
