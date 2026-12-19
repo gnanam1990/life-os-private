@@ -15,3 +15,10 @@ export function activeStep(bands: readonly Band[], line: number): number {
   // In a gap between two steps the earlier one holds.
   return Math.max(0, passed - 1);
 }
+
+/** How far the reading line has travelled down the rail, from 0 to 1. */
+export function railProgress(band: Band, line: number): number {
+  const height = band.bottom - band.top;
+  if (height <= 0) return 0;
+  return Math.min(1, Math.max(0, (line - band.top) / height));
+}

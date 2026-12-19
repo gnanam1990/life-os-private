@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeStep } from '../steps';
+import { activeStep, railProgress } from '../steps';
 
 const bands = [
   { top: -400, bottom: -40 },
@@ -24,5 +24,20 @@ describe('activeStep', () => {
 
   it('returns 0 for an empty list', () => {
     expect(activeStep([], 400)).toBe(0);
+  });
+});
+
+describe('railProgress', () => {
+  it('is 0 before the rail reaches the line, 1 after it has passed', () => {
+    expect(railProgress({ top: 500, bottom: 1500 }, 400)).toBe(0);
+    expect(railProgress({ top: -1500, bottom: -500 }, 400)).toBe(1);
+  });
+
+  it('is the share of the rail above the line', () => {
+    expect(railProgress({ top: 0, bottom: 1000 }, 250)).toBe(0.25);
+  });
+
+  it('is 0 for an empty rail', () => {
+    expect(railProgress({ top: 10, bottom: 10 }, 400)).toBe(0);
   });
 });

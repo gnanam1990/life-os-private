@@ -3,7 +3,8 @@
 // only adds motion and the theme choice.
 import './styles.css';
 import { countAt, tiltFor } from './motion';
-import { activeStep } from './steps';
+import { platformFor } from './platform';
+import { activeStep, railProgress } from './steps';
 import { THEME_KEY, darkSourceMedia, nextTheme, readStoredTheme, resolveTheme, type Theme } from './theme';
 
 const root = document.documentElement;
@@ -79,8 +80,14 @@ function setUpWalkthrough(): void {
   let current = -1;
   let queued = false;
 
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
+  const track = rail?.parentElement ?? null;
+
   const update = (): void => {
     queued = false;
+    if (rail && track && wide.matches) {
+      rail.style.setProperty('--p', String(railProgress(track.getBoundingClientRect(), window.innerHeight * 0.5)));
+    }
     const index = wide.matches
       ? activeStep(
           [...steps].map((s) => s.getBoundingClientRect()),
@@ -208,8 +215,51 @@ function setUpFilm(): void {
   observer.observe(video);
 }
 
+// The luminous border on a card follows the pointer. Only two custom
+// properties change; the border itself fades in by opacity.
+function setUpGlow(): void {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  for (const card of document.querySelectorAll<HTMLElement>('[data-glow]')) {
+    card.addEventListener('pointermove', (event) => {
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+      card.style.setProperty('--my', `${event.clientY - box.top}px`);
+    });
+  }
+}
+
+// A link to a disclosure ("Run in your browser", the iPhone question) opens it
+// before the page jumps there, so the answer is visible on arrival.
+function setUpDisclosureLinks(): void {
+  const openFor = (hash: string): void => {
+    const id = decodeURIComponent(hash.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  };
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+    link.addEventListener('click', () => openFor(link.getAttribute('href') ?? ''));
+  }
+  openFor(window.location.hash);
+  window.addEventListener('hashchange', () => openFor(window.location.hash));
+}
+// The card for the visitor's own device gets the primary button and a note.
+function setUpRecommended(): void {
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const id = platformFor(navigator.userAgent, nav.userAgentData?.platform ?? '');
+  if (!id) return;
+  const button = document.querySelector<HTMLAnchorElement>(`[data-download="${id}"]`);
+  const card = button?.closest<HTMLElement>('.lp-dl');
+  if (!button || !card) return;
+  button.classList.replace('lp-btn-secondary', 'lp-btn-primary');
+  card.setAttribute('data-recommended', '');
+  card.querySelector<HTMLElement>('[data-for-you]')?.removeAttribute('hidden');
+}
+
 setUpTheme();
 setUpHeader();
+setUpRecommended();
+setUpGlow();
+setUpDisclosureLinks();
 setUpReveals();
 setUpWalkthrough();
 setUpCopy();

@@ -6,7 +6,7 @@
     <title>Life OS: decide with your own numbers, on your own device</title>
     <meta
       name="description"
-      content="Describe a decision in one sentence. Life OS opens a case, lays out live cards for your budget and plans, and saves only when you press Save. The vault stays encrypted on your device."
+      content="Describe a decision in one sentence. Life OS opens a case, lays out live cards for your budget and plans, and saves only when you press Save. For Windows, macOS, Android and the web. The vault stays encrypted on your device."
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
@@ -23,7 +23,7 @@
     <meta property="og:image" content="/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Life OS app with a case opened for a washing machine repair, budget 40000.00 INR marked Owner-entered." />
+    <meta property="og:image:alt" content="The Life OS app with a case opened for a washing machine repair, budget ₹40,000 marked Owner-entered." />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       // Set the theme before first paint so the page never flashes the wrong one.
@@ -50,14 +50,14 @@
     <header class="lp-header" data-header>
       <div class="lp-wrap flex h-16 items-center justify-between gap-6">
         <a href="#top" class="flex items-center gap-2.5 font-semibold tracking-tight" aria-label="Life OS, back to top">
-          <svg class="block size-7 text-ink" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 13h8v29h28v8H14z" fill="currentColor"/><circle cx="37.5" cy="28.5" r="9" stroke="currentColor" stroke-width="7"/></svg>
+          <span class="lp-logo" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M14 13h8v29h28v8H14z" fill="currentColor"/><circle cx="37.5" cy="28.5" r="9" stroke="currentColor" stroke-width="7"/></svg></span>
           <span class="whitespace-nowrap text-[17px]">Life OS</span>
         </a>
         <nav class="lp-nav hidden items-center gap-7 whitespace-nowrap text-small lg:flex" aria-label="Sections">
           <a href="#how">How it works</a>
           <a href="#cards">Cards</a>
           <a href="#privacy">Privacy</a>
-          <a href="#platforms">Platforms</a>
+          <a href="#download">Download</a>
           <a href="#faq">Questions</a>
         </nav>
         <div class="flex items-center gap-2">
@@ -70,68 +70,65 @@
             <svg class="lp-icon lp-sun absolute" aria-hidden="true"><use href="icons.svg#sun" /></svg>
             <svg class="lp-icon lp-moon absolute" aria-hidden="true"><use href="icons.svg#moon" /></svg>
           </button>
-          <a class="lp-btn lp-btn-secondary !h-10 !px-4 text-small" href="https://github.com/gnanam1990/life-os" rel="noopener">
+          <a class="lp-btn lp-btn-secondary !h-10 !w-10 justify-center !px-0" href="https://github.com/gnanam1990/life-os" rel="noopener" aria-label="Life OS on GitHub">
             <svg class="lp-icon" aria-hidden="true"><use href="icons.svg#github-logo" /></svg>
-            <span class="hidden sm:inline">GitHub</span><span class="sr-only sm:hidden">GitHub</span>
           </a>
+          <a class="lp-btn lp-btn-primary !h-10 !px-4 text-small" href="#download">Download</a>
         </div>
       </div>
     </header>
 
     <main id="main">
       <!-- Hero -->
-      <section id="top" class="overflow-hidden pt-16 pb-6 md:pt-24 lg:pb-24" aria-labelledby="hero-title">
-        <div class="lp-wrap text-center">
-          <p class="lp-rise lp-label inline-flex items-center gap-2 rounded-pill border border-line-strong px-3 py-1.5" style="--i: 0">
-            <span class="block size-1.5 rounded-full bg-success-fill" aria-hidden="true"></span>
-            Local-first. Runs on your own model.
+      <section id="top" class="lp-hero" aria-labelledby="hero-title">
+        <div class="lp-field" aria-hidden="true">
+          <div class="lp-field-grid"></div>
+          <div class="lp-field-glow lp-field-glow-a"></div>
+          <div class="lp-field-glow lp-field-glow-b"></div>
+          <div class="lp-field-scan"><div class="lp-field-beam"></div></div>
+        </div>
+        <div class="lp-wrap relative text-center">
+          <p class="lp-rise lp-pill" style="--i: 0">
+            <span class="lp-pill-dot" aria-hidden="true"></span>
+            Version {{dl.version}} · local-first
           </p>
           <h1 id="hero-title" class="lp-rise lp-display mx-auto mt-6 max-w-[16ch]" style="--i: 1">
             Decide with your own numbers, on your own device.
           </h1>
-          <p class="lp-rise lp-lede mx-auto mt-6 max-w-[60ch]" style="--i: 2">
-            Describe what happened in one sentence. Life OS opens a case, lays out your budget, the plans you have
-            protected and three opinions worked out in code, then waits for you to press Save. The vault stays
-            encrypted on this device.
+          <p class="lp-rise lp-lede mx-auto mt-6 max-w-[56ch]" style="--i: 2">
+            Describe what happened in one sentence. Life OS lays out your budget, the plans you have protected and
+            three opinions worked out in code, then waits for you to press Save. Your vault stays encrypted on your
+            device.
           </p>
-          <div class="lp-rise mt-9 flex flex-wrap items-center justify-center gap-3" style="--i: 3">
-            <a class="lp-btn lp-btn-primary" href="#run">
-              Run it on your computer
+          <div class="lp-rise mt-10 flex flex-wrap items-center justify-center gap-3" style="--i: 3">
+            <a class="lp-btn lp-btn-primary lp-btn-lg" href="#download">
+              <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#download" /></svg>
+              Download
+            </a>
+            <a class="lp-btn lp-btn-secondary lp-btn-lg" href="#how">
+              See a real run
               <svg class="lp-icon lp-arrow !size-4" aria-hidden="true"><use href="icons.svg#arrow-right" /></svg>
             </a>
-            <a class="lp-btn lp-btn-secondary" href="#how">See a real run</a>
           </div>
-          <p class="lp-rise mt-5 text-small text-ink-3" style="--i: 4">No account. No telemetry. The source is private for now.</p>
+          <ul class="lp-rise lp-platforms mt-6" style="--i: 4" aria-label="Available for">
+            <li><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#windows-logo" /></svg>Windows</li>
+            <li><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#apple-logo" /></svg>macOS</li>
+            <li><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#android-logo" /></svg>Android</li>
+            <li><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#globe" /></svg>Web</li>
+          </ul>
         </div>
 
-        <div class="lp-wrap mt-14 md:mt-20">
+        <div class="lp-wrap relative mt-14 md:mt-16">
           <div class="lp-settle relative mx-auto max-w-[1200px]">
-            <div class="lp-grid" aria-hidden="true"></div>
-            <div class="lp-frame lp-frame-rise relative">
+            <div class="lp-frame lp-frame-hero lp-frame-rise relative">
               <picture>
-                <source data-dark data-scope="(max-width: 767px)" media="(max-width: 767px) and (prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/phonecase-dark-390.avif 390w, src/shots/phonecase-dark-780.avif 780w" sizes="calc(100vw - 40px)" width="1170" height="2000" />
-                <source data-dark data-scope="(max-width: 767px)" media="(max-width: 767px) and (prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/phonecase-dark-390.webp 390w, src/shots/phonecase-dark-780.webp 780w" sizes="calc(100vw - 40px)" width="1170" height="2000" />
-                <source media="(max-width: 767px)" type="image/avif" srcset="src/shots/phonecase-light-390.avif 390w, src/shots/phonecase-light-780.avif 780w" sizes="calc(100vw - 40px)" width="1170" height="2000" />
-                <source media="(max-width: 767px)" type="image/webp" srcset="src/shots/phonecase-light-390.webp 390w, src/shots/phonecase-light-780.webp 780w" sizes="calc(100vw - 40px)" width="1170" height="2000" />
-                <source
-                  data-dark
-                  media="(prefers-color-scheme: dark)"
-                  type="image/avif"
-                  srcset="src/shots/app-dark-960.avif 960w, src/shots/app-dark-1600.avif 1600w, src/shots/app-dark-2400.avif 2400w"
-                  sizes="(min-width: 1264px) 1200px, calc(100vw - 2 * var(--lp-gutter))"
-                />
-                <source
-                  data-dark
-                  media="(prefers-color-scheme: dark)"
-                  type="image/webp"
-                  srcset="src/shots/app-dark-960.webp 960w, src/shots/app-dark-1600.webp 1600w, src/shots/app-dark-2400.webp 2400w"
-                  sizes="(min-width: 1264px) 1200px, calc(100vw - 2 * var(--lp-gutter))"
-                />
-                <source
-                  type="image/avif"
-                  srcset="src/shots/app-light-960.avif 960w, src/shots/app-light-1600.avif 1600w, src/shots/app-light-2400.avif 2400w"
-                  sizes="(min-width: 1264px) 1200px, calc(100vw - 2 * var(--lp-gutter))"
-                />
+                <source data-dark data-scope="(max-width: 767px)" media="(max-width: 767px) and (prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/phonecase-dark-390.avif 390w, src/shots/phonecase-dark-780.avif 780w" sizes="calc(100vw - 40px)" width="1170" height="2532" />
+                <source data-dark data-scope="(max-width: 767px)" media="(max-width: 767px) and (prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/phonecase-dark-390.webp 390w, src/shots/phonecase-dark-780.webp 780w" sizes="calc(100vw - 40px)" width="1170" height="2532" />
+                <source media="(max-width: 767px)" type="image/avif" srcset="src/shots/phonecase-light-390.avif 390w, src/shots/phonecase-light-780.avif 780w" sizes="calc(100vw - 40px)" width="1170" height="2532" />
+                <source media="(max-width: 767px)" type="image/webp" srcset="src/shots/phonecase-light-390.webp 390w, src/shots/phonecase-light-780.webp 780w" sizes="calc(100vw - 40px)" width="1170" height="2532" />
+                <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/app-dark-960.avif 960w, src/shots/app-dark-1600.avif 1600w, src/shots/app-dark-2400.avif 2400w" sizes="(min-width: 1264px) 1200px, calc(100vw - 2 * var(--lp-gutter))" />
+                <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/app-dark-960.webp 960w, src/shots/app-dark-1600.webp 1600w, src/shots/app-dark-2400.webp 2400w" sizes="(min-width: 1264px) 1200px, calc(100vw - 2 * var(--lp-gutter))" />
+                <source type="image/avif" srcset="src/shots/app-light-960.avif 960w, src/shots/app-light-1600.avif 1600w, src/shots/app-light-2400.avif 2400w" sizes="(min-width: 1264px) 1200px, calc(100vw - 2 * var(--lp-gutter))" />
                 <img
                   src="src/shots/app-light-1600.webp"
                   srcset="src/shots/app-light-960.webp 960w, src/shots/app-light-1600.webp 1600w, src/shots/app-light-2400.webp 2400w"
@@ -140,105 +137,117 @@
                   height="1800"
                   fetchpriority="high"
                   decoding="async"
-                  alt="The Life OS app. A conversation titled with a washing machine problem has opened a case card: budget 40000.00 INR labelled Owner-entered, state Open, kind repair or replace."
+                  alt="The Life OS app. A conversation about a washing machine has opened a case card in the Home workspace: the typed message with ₹6,500, ₹32,000 and ₹40,000, state Waiting, kind repair or replace, and an Open board button."
                 />
               </picture>
             </div>
-            <!-- Real cards from the same run, lifted out of the app to show depth. Wide screens only. -->
-            <figure class="lp-float lp-float-a" aria-hidden="true">
-              <div class="lp-frame">
+            <!-- Real cards from the same run, lifted out of the app one after another. Wide screens only. -->
+            <figure class="lp-float lp-float-a" aria-hidden="true" style="--d: 0">
+              <div class="lp-frame lp-build">
                 <picture>
-                  <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/receiptcard-dark-690.avif 690w, src/shots/receiptcard-dark-1380.avif 1380w" sizes="380px" />
-                  <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/receiptcard-dark-690.webp 690w, src/shots/receiptcard-dark-1380.webp 1380w" sizes="380px" />
-                  <source type="image/avif" srcset="src/shots/receiptcard-light-690.avif 690w, src/shots/receiptcard-light-1380.avif 1380w" sizes="380px" />
-                  <img src="src/shots/receiptcard-light-690.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="380px" width="1380" height="650" loading="lazy" decoding="async" alt="" />
+                  <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/ask-dark-690.avif 690w, src/shots/ask-dark-1380.avif 1380w" sizes="360px" />
+                  <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/ask-dark-690.webp 690w, src/shots/ask-dark-1380.webp 1380w" sizes="360px" />
+                  <source type="image/avif" srcset="src/shots/ask-light-690.avif 690w, src/shots/ask-light-1380.avif 1380w" sizes="360px" />
+                  <img src="src/shots/ask-light-690.webp" srcset="src/shots/ask-light-690.webp 690w, src/shots/ask-light-1380.webp 1380w" sizes="360px" width="1380" height="350" loading="lazy" decoding="async" alt="" />
                 </picture>
               </div>
             </figure>
-            <figure class="lp-float lp-float-b" aria-hidden="true">
-              <div class="lp-frame">
+            <figure class="lp-float lp-float-b" aria-hidden="true" style="--d: 1">
+              <div class="lp-frame lp-build">
                 <picture>
                   <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/saved-dark-690.avif 690w, src/shots/saved-dark-1380.avif 1380w" sizes="400px" />
                   <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/saved-dark-690.webp 690w, src/shots/saved-dark-1380.webp 1380w" sizes="400px" />
                   <source type="image/avif" srcset="src/shots/saved-light-690.avif 690w, src/shots/saved-light-1380.avif 1380w" sizes="400px" />
-                  <img src="src/shots/saved-light-690.webp" srcset="src/shots/saved-light-690.webp 690w, src/shots/saved-light-1380.webp 1380w" sizes="400px" width="1380" height="523" loading="lazy" decoding="async" alt="" />
+                  <img src="src/shots/saved-light-690.webp" srcset="src/shots/saved-light-690.webp 690w, src/shots/saved-light-1380.webp 1380w" sizes="400px" width="1380" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
+              </div>
+            </figure>
+            <figure class="lp-float lp-float-c" aria-hidden="true" style="--d: 2">
+              <div class="lp-frame lp-build">
+                <picture>
+                  <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/receiptcard-dark-690.avif 690w, src/shots/receiptcard-dark-1380.avif 1380w" sizes="380px" />
+                  <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/receiptcard-dark-690.webp 690w, src/shots/receiptcard-dark-1380.webp 1380w" sizes="380px" />
+                  <source type="image/avif" srcset="src/shots/receiptcard-light-690.avif 690w, src/shots/receiptcard-light-1380.avif 1380w" sizes="380px" />
+                  <img src="src/shots/receiptcard-light-690.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="380px" width="1380" height="402" loading="lazy" decoding="async" alt="" />
                 </picture>
               </div>
             </figure>
           </div>
-          <p class="mt-4 text-center text-caption text-ink-3">Real screenshots of the app<span class="md:hidden"> at phone width</span>, running on a laptop with a local model.</p>
+          <p class="mt-6 text-center text-caption text-ink-3">Real screenshots of the app<span class="md:hidden"> at phone width</span>, running on a laptop with a local model.</p>
         </div>
       </section>
 
       <!-- How it works -->
-      <section id="how" class="pt-24 md:pt-32" aria-labelledby="how-title">
+      <section id="how" class="lp-section" aria-labelledby="how-title">
         <div class="lp-wrap">
-          <div class="max-w-[720px]" data-reveal>
-            <p class="lp-label">How it works</p>
-            <h2 id="how-title" class="lp-h2 mt-4">From one sentence to a saved decision.</h2>
-            <p class="lp-lede mt-5">
-              This is one run of the app, recorded on 19 December 2026 with a local model on a laptop GPU. The case was
-              typed in for this page. Every card, timing and receipt below is what the app produced.
+          <div class="lp-head" data-reveal>
+            <p class="lp-eyebrow">How it works</p>
+            <h2 id="how-title" class="lp-h2">From one sentence to a saved decision.</h2>
+            <p class="lp-lede">
+              This is one run of the app, recorded with a local model on a laptop GPU. The case was typed in for this
+              page. Every card, timing and receipt below is what the app produced.
             </p>
           </div>
 
-          <ol class="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3 md:mt-16" aria-label="The three moves">
-            <li class="lp-card p-6" data-reveal style="--i: 0">
+          <ol class="lp-grid-3 lp-body" aria-label="The three moves">
+            <li class="lp-card lp-pad" data-glow data-reveal style="--i: 0">
               <p class="lp-label">01</p>
               <p class="mt-8 text-section">You type</p>
               <p class="mt-2 text-small text-ink-2">What happened, in your own words. A quote, a deadline, a rough price.</p>
             </li>
-            <li class="lp-card p-6" data-reveal style="--i: 1">
+            <li class="lp-card lp-pad" data-glow data-reveal style="--i: 1">
               <p class="lp-label">02</p>
               <p class="mt-8 text-section">Cards appear</p>
               <p class="mt-2 text-small text-ink-2">A case, the budget, plan impact and opinions, each built from what is in the vault.</p>
             </li>
-            <li class="lp-card p-6" data-reveal style="--i: 2">
+            <li class="lp-card lp-pad" data-glow data-reveal style="--i: 2">
               <p class="lp-label">03</p>
               <p class="mt-8 text-section">You decide</p>
               <p class="mt-2 text-small text-ink-2">On a sealed card that only you can save. Nothing is sent or bought.</p>
             </li>
           </ol>
 
-          <div class="mt-20 grid grid-cols-1 gap-12 md:mt-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-            <!-- Steps: on wide screens they scroll past the sticky frame -->
+          <div class="lp-walk mt-20 grid grid-cols-1 gap-12 md:mt-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <!-- Steps: on wide screens they scroll past the sticky frame, along a rail -->
+            <div class="lp-steps">
+            <div class="lp-rail-track" aria-hidden="true"><span class="lp-rail-fill" data-rail></span></div>
             <ol class="flex flex-col gap-16 lg:gap-0" aria-label="The run, step by step">
-              <li class="lp-step lg:flex lg:min-h-[78vh] lg:flex-col lg:justify-center" data-step>
+              <li class="lp-step" data-step>
                 <p class="lp-label">Step 1 of 5</p>
-                <h3 class="mt-3 text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">You describe it.</h3>
+                <h3 class="lp-h3 mt-3">You describe it.</h3>
                 <p class="mt-3 text-ink-2">
-                  “Our washing machine stopped draining. The repair shop quoted 6,500 rupees for a new pump, valid to
-                  2 January. A new one costs about 32,000. Repair or replace?” Life OS opens a case. The budget shows
-                  <em class="not-italic text-ink">Owner-entered</em> because you typed it, not because a model guessed it.
+                  “Our washing machine stopped draining. The repair shop quoted ₹6,500 to replace the drain pump. A new
+                  front-loader costs ₹32,000. My budget this month is ₹40,000.” Life OS opens a repair-or-replace case.
+                  A quote you type in is stored as <em class="not-italic text-ink">Owner-entered</em>, not as something a model guessed.
                 </p>
                 <figure class="lp-frame mt-6 lg:hidden">
                   <picture>
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/case-dark-690.avif 690w, src/shots/case-dark-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/case-dark-690.webp 690w, src/shots/case-dark-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source type="image/avif" srcset="src/shots/case-light-690.avif 690w, src/shots/case-light-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <img src="src/shots/case-light-690.webp" srcset="src/shots/case-light-690.webp 690w, src/shots/case-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="1118" loading="lazy" decoding="async" alt="Case opened card: the message, budget 40000.00 INR Owner-entered, state Open, kind repair or replace, offers 0, and an Open board button." />
+                    <img src="src/shots/case-light-690.webp" srcset="src/shots/case-light-690.webp 690w, src/shots/case-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="1010" loading="lazy" decoding="async" alt="Case opened card: the typed message with its amounts, state Waiting, kind repair or replace, offers 0, and an Open board button." />
                   </picture>
                 </figure>
               </li>
-              <li class="lp-step lg:flex lg:min-h-[78vh] lg:flex-col lg:justify-center" data-step>
+              <li class="lp-step" data-step>
                 <p class="lp-label">Step 2 of 5</p>
-                <h3 class="mt-3 text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">It reads without your numbers.</h3>
+                <h3 class="lp-h3 mt-3">It asks before it guesses.</h3>
                 <p class="mt-3 text-ink-2">
-                  When a message needs reading, the model gets a masked copy. Amounts, dates, links and account numbers
-                  are taken out first. Here a local model on the laptop answered in 632 ms.
+                  When a message could mean more than one thing, code offers the choices and you pick. If a model reads
+                  the message, it gets a masked copy: amounts, dates, links and account numbers are taken out first.
                 </p>
                 <figure class="lp-frame mt-6 lg:hidden">
                   <picture>
-                    <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/read-dark-690.avif 690w, src/shots/read-dark-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/read-dark-690.webp 690w, src/shots/read-dark-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <source type="image/avif" srcset="src/shots/read-light-690.avif 690w, src/shots/read-light-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <img src="src/shots/read-light-690.webp" srcset="src/shots/read-light-690.webp 690w, src/shots/read-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="640" loading="lazy" decoding="async" alt="Step row: Reading your message, Sends: masked text, 632 ms. Below it the reply and a Compare offers card." />
+                    <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/ask-dark-690.avif 690w, src/shots/ask-dark-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
+                    <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/ask-dark-690.webp 690w, src/shots/ask-dark-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
+                    <source type="image/avif" srcset="src/shots/ask-light-690.avif 690w, src/shots/ask-light-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
+                    <img src="src/shots/ask-light-690.webp" srcset="src/shots/ask-light-690.webp 690w, src/shots/ask-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="350" loading="lazy" decoding="async" alt="Which one do you mean? with the choices Find repair shops, Set the budget, Open a case from this, Show what is open and Something else." />
                   </picture>
                 </figure>
               </li>
-              <li class="lp-step lg:flex lg:min-h-[78vh] lg:flex-col lg:justify-center" data-step>
+              <li class="lp-step" data-step>
                 <p class="lp-label">Step 3 of 5</p>
-                <h3 class="mt-3 text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">You choose on a sealed card.</h3>
+                <h3 class="lp-h3 mt-3">You choose on a sealed card.</h3>
                 <p class="mt-3 text-ink-2">
                   Code writes the Decide card, not the model, and only its own button saves. An option with missing
                   figures says so instead of guessing them.
@@ -248,13 +257,13 @@
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/decide-dark-690.avif 690w, src/shots/decide-dark-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/decide-dark-690.webp 690w, src/shots/decide-dark-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source type="image/avif" srcset="src/shots/decide-light-690.avif 690w, src/shots/decide-light-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <img src="src/shots/decide-light-690.webp" srcset="src/shots/decide-light-690.webp 690w, src/shots/decide-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="1220" loading="lazy" decoding="async" alt="Sealed Decide card: Sealed. Code wrote this card and only its button saves. Options Repair, Replace with the note the figures for replace are incomplete, and Wait, then Reason, Check-in date and Save decision." />
+                    <img src="src/shots/decide-light-690.webp" srcset="src/shots/decide-light-690.webp 690w, src/shots/decide-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="1220" loading="lazy" decoding="async" alt="Sealed Decide card: Code wrote this card and only its button saves. Options Repair, Replace and Wait, then Reason, Check-in date and Save decision." />
                   </picture>
                 </figure>
               </li>
-              <li class="lp-step lg:flex lg:min-h-[78vh] lg:flex-col lg:justify-center" data-step>
+              <li class="lp-step" data-step>
                 <p class="lp-label">Step 4 of 5</p>
-                <h3 class="mt-3 text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">It saves. Nothing is bought.</h3>
+                <h3 class="lp-h3 mt-3">It saves. Nothing is bought.</h3>
                 <p class="mt-3 text-ink-2">
                   Saving keeps your choice, your reason and a date to check back. Life OS watches the case until then; it
                   never pays, orders or sends on its own.
@@ -264,27 +273,28 @@
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/saved-dark-690.avif 690w, src/shots/saved-dark-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/saved-dark-690.webp 690w, src/shots/saved-dark-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source type="image/avif" srcset="src/shots/saved-light-690.avif 690w, src/shots/saved-light-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <img src="src/shots/saved-light-690.webp" srcset="src/shots/saved-light-690.webp 690w, src/shots/saved-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="523" loading="lazy" decoding="async" alt="Saved card: Decision saved. Nothing was sent or bought. You chose Repair, check in 15 Feb 2027, with the reason typed by the owner." />
+                    <img src="src/shots/saved-light-690.webp" srcset="src/shots/saved-light-690.webp 690w, src/shots/saved-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="500" loading="lazy" decoding="async" alt="Saved card: Decision saved. Nothing was sent or bought. You chose Repair, with a check-in date and the reason typed by the owner." />
                   </picture>
                 </figure>
               </li>
-              <li class="lp-step lg:flex lg:min-h-[78vh] lg:flex-col lg:justify-center" data-step>
+              <li class="lp-step" data-step>
                 <p class="lp-label">Step 5 of 5</p>
-                <h3 class="mt-3 text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">You get a receipt.</h3>
+                <h3 class="lp-h3 mt-3">You get a receipt.</h3>
                 <p class="mt-3 text-ink-2">
-                  Ask what left the device and you get the list: the endpoint, what was sent, and what was held back.
-                  In this run the only endpoint was the model on the same laptop.
+                  Every outside call is listed: the endpoint, what was sent, and what was held back. In this run the only
+                  endpoint was the model on the same laptop, and it got masked text.
                 </p>
                 <figure class="lp-frame mt-6 lg:hidden">
                   <picture>
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/receiptcard-dark-690.avif 690w, src/shots/receiptcard-dark-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/receiptcard-dark-690.webp 690w, src/shots/receiptcard-dark-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
                     <source type="image/avif" srcset="src/shots/receiptcard-light-690.avif 690w, src/shots/receiptcard-light-1380.avif 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" />
-                    <img src="src/shots/receiptcard-light-690.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="650" loading="lazy" decoding="async" alt="Receipt card: This is what left this device. Endpoint http://127.0.0.1:11434/v1/chat/completions, sent masked_text, not sent amounts, dates, model numbers, links, emails, account numbers, secrets, attachments, result ok." />
+                    <img src="src/shots/receiptcard-light-690.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="calc(100vw - 2 * var(--lp-gutter))" width="1380" height="402" loading="lazy" decoding="async" alt="Receipt: two calls to local_model at http://127.0.0.1:11434, fields sent masked_text, status Ok. Not sent: amounts, dates, model numbers, links, emails, account numbers, secrets, attachments." />
                   </picture>
                 </figure>
               </li>
             </ol>
+            </div>
 
             <!-- Sticky frame: wide screens only -->
             <div class="hidden lg:block" aria-label="Screenshots for each step">
@@ -299,17 +309,17 @@
                         <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/case-dark-690.avif 690w, src/shots/case-dark-1380.avif 1380w" sizes="min(58vw, 700px)" />
                         <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/case-dark-690.webp 690w, src/shots/case-dark-1380.webp 1380w" sizes="min(58vw, 700px)" />
                         <source type="image/avif" srcset="src/shots/case-light-690.avif 690w, src/shots/case-light-1380.avif 1380w" sizes="min(58vw, 700px)" />
-                        <img src="src/shots/case-light-1380.webp" srcset="src/shots/case-light-690.webp 690w, src/shots/case-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="1118" loading="lazy" decoding="async" alt="Case opened card with budget 40000.00 INR labelled Owner-entered." />
+                        <img src="src/shots/case-light-1380.webp" srcset="src/shots/case-light-690.webp 690w, src/shots/case-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="1010" loading="lazy" decoding="async" alt="Case opened card for the washing machine, kind repair or replace." />
                       </picture>
                     </div>
                   </figure>
                   <figure data-frame>
                     <div class="lp-frame">
                       <picture>
-                        <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/read-dark-690.avif 690w, src/shots/read-dark-1380.avif 1380w" sizes="min(58vw, 700px)" />
-                        <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/read-dark-690.webp 690w, src/shots/read-dark-1380.webp 1380w" sizes="min(58vw, 700px)" />
-                        <source type="image/avif" srcset="src/shots/read-light-690.avif 690w, src/shots/read-light-1380.avif 1380w" sizes="min(58vw, 700px)" />
-                        <img src="src/shots/read-light-1380.webp" srcset="src/shots/read-light-690.webp 690w, src/shots/read-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="640" loading="lazy" decoding="async" alt="Reading your message, sends masked text, 632 ms." />
+                        <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/ask-dark-690.avif 690w, src/shots/ask-dark-1380.avif 1380w" sizes="min(58vw, 700px)" />
+                        <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/ask-dark-690.webp 690w, src/shots/ask-dark-1380.webp 1380w" sizes="min(58vw, 700px)" />
+                        <source type="image/avif" srcset="src/shots/ask-light-690.avif 690w, src/shots/ask-light-1380.avif 1380w" sizes="min(58vw, 700px)" />
+                        <img src="src/shots/ask-light-1380.webp" srcset="src/shots/ask-light-690.webp 690w, src/shots/ask-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="350" loading="lazy" decoding="async" alt="Which one do you mean? with five choices written by code." />
                       </picture>
                     </div>
                   </figure>
@@ -329,7 +339,7 @@
                         <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/saved-dark-690.avif 690w, src/shots/saved-dark-1380.avif 1380w" sizes="min(58vw, 700px)" />
                         <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/saved-dark-690.webp 690w, src/shots/saved-dark-1380.webp 1380w" sizes="min(58vw, 700px)" />
                         <source type="image/avif" srcset="src/shots/saved-light-690.avif 690w, src/shots/saved-light-1380.avif 1380w" sizes="min(58vw, 700px)" />
-                        <img src="src/shots/saved-light-1380.webp" srcset="src/shots/saved-light-690.webp 690w, src/shots/saved-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="523" loading="lazy" decoding="async" alt="Decision saved. Nothing was sent or bought. You chose Repair." />
+                        <img src="src/shots/saved-light-1380.webp" srcset="src/shots/saved-light-690.webp 690w, src/shots/saved-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="500" loading="lazy" decoding="async" alt="Decision saved. Nothing was sent or bought. You chose Repair." />
                       </picture>
                     </div>
                   </figure>
@@ -339,7 +349,7 @@
                         <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/receiptcard-dark-690.avif 690w, src/shots/receiptcard-dark-1380.avif 1380w" sizes="min(58vw, 700px)" />
                         <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/receiptcard-dark-690.webp 690w, src/shots/receiptcard-dark-1380.webp 1380w" sizes="min(58vw, 700px)" />
                         <source type="image/avif" srcset="src/shots/receiptcard-light-690.avif 690w, src/shots/receiptcard-light-1380.avif 1380w" sizes="min(58vw, 700px)" />
-                        <img src="src/shots/receiptcard-light-1380.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="650" loading="lazy" decoding="async" alt="Receipt: what left this device, sent masked_text, result ok." />
+                        <img src="src/shots/receiptcard-light-1380.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="min(58vw, 700px)" width="1380" height="402" loading="lazy" decoding="async" alt="Receipt: calls to the local model, masked text only, and the list of what was not sent." />
                       </picture>
                     </div>
                   </figure>
@@ -351,34 +361,34 @@
       </section>
 
       <!-- Cards -->
-      <section id="cards" class="pt-28 md:pt-40" aria-labelledby="cards-title">
+      <section id="cards" class="lp-section" aria-labelledby="cards-title">
         <div class="lp-wrap">
-          <div class="max-w-[720px]" data-reveal>
-            <p class="lp-label">The cards</p>
-            <h2 id="cards-title" class="lp-h2 mt-4">Cards built from your case, not paragraphs.</h2>
-            <p class="lp-lede mt-5">
+          <div class="lp-head" data-reveal>
+            <p class="lp-eyebrow">The cards</p>
+            <h2 id="cards-title" class="lp-h2">Cards built from your case, not paragraphs.</h2>
+            <p class="lp-lede">
               Code computes every figure. The model only arranges what code has already worked out, so a number on a
               card is never a number the model made up.
             </p>
           </div>
 
-          <div class="mt-12 grid grid-cols-1 gap-4 md:mt-16 md:grid-cols-6">
-            <article class="lp-card md:col-span-3" data-tilt data-reveal style="--i: 0">
-              <div class="p-6 md:p-8">
+          <div class="lp-bento lp-body">
+            <article class="lp-card md:col-span-3" data-glow data-tilt data-reveal style="--i: 0">
+              <div class="lp-pad">
                 <h3 class="text-section">The case</h3>
-                <p class="mt-2 text-small text-ink-2">What you are deciding, the budget you set, and how many offers you have. One button opens the full board.</p>
+                <p class="mt-2 text-small text-ink-2">What you are deciding, where it stands, and how many offers you have. One button opens the full board.</p>
               </div>
               <div class="lp-card-shot">
                 <picture>
                   <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/case-dark-690.avif 690w, src/shots/case-dark-1380.avif 1380w" sizes="(min-width: 768px) 600px, calc(100vw - 2 * var(--lp-gutter))" />
                   <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/case-dark-690.webp 690w, src/shots/case-dark-1380.webp 1380w" sizes="(min-width: 768px) 600px, calc(100vw - 2 * var(--lp-gutter))" />
                   <source type="image/avif" srcset="src/shots/case-light-690.avif 690w, src/shots/case-light-1380.avif 1380w" sizes="(min-width: 768px) 600px, calc(100vw - 2 * var(--lp-gutter))" />
-                  <img src="src/shots/case-light-690.webp" srcset="src/shots/case-light-690.webp 690w, src/shots/case-light-1380.webp 1380w" sizes="(min-width: 768px) 600px, calc(100vw - 2 * var(--lp-gutter))" width="1380" height="1118" loading="lazy" decoding="async" alt="The case card from the app." />
+                  <img src="src/shots/case-light-690.webp" srcset="src/shots/case-light-690.webp 690w, src/shots/case-light-1380.webp 1380w" sizes="(min-width: 768px) 600px, calc(100vw - 2 * var(--lp-gutter))" width="1380" height="1010" loading="lazy" decoding="async" alt="The case card from the app." />
                 </picture>
               </div>
             </article>
-            <article class="lp-card md:col-span-3" data-tilt data-reveal style="--i: 1">
-              <div class="p-6 md:p-8">
+            <article class="lp-card md:col-span-3" data-glow data-tilt data-reveal style="--i: 1">
+              <div class="lp-pad">
                 <h3 class="text-section">The sealed Decide card</h3>
                 <p class="mt-2 text-small text-ink-2">The only card that can save a decision. It carries a seal so you can tell it apart from anything a model arranged.</p>
               </div>
@@ -392,7 +402,7 @@
               </div>
             </article>
 
-            <article class="lp-card p-6 md:col-span-2 md:p-8" data-reveal style="--i: 0">
+            <article class="lp-card lp-pad md:col-span-2" data-glow data-reveal style="--i: 0">
               <h3 class="text-section">The board</h3>
               <p class="mt-2 text-small text-ink-2">Every case has one board with a tab for each part of the work.</p>
               <ul class="mt-6 flex flex-wrap gap-2" aria-label="Board tabs">
@@ -410,7 +420,7 @@
                 separate views, each computed in code.
               </p>
             </article>
-            <article class="lp-card p-6 md:col-span-2 md:p-8" data-reveal style="--i: 1">
+            <article class="lp-card lp-pad md:col-span-2" data-glow data-reveal style="--i: 1">
               <h3 class="text-section">Every value is labelled</h3>
               <p class="mt-2 text-small text-ink-2">Each figure says where it came from, in words and with an icon.</p>
               <dl class="mt-6 grid gap-3 text-small">
@@ -421,8 +431,8 @@
                 <div class="flex items-baseline justify-between gap-4"><dt class="lp-chip">Stale</dt><dd class="text-right text-ink-2">too old to trust</dd></div>
               </dl>
             </article>
-            <article class="lp-card md:col-span-2" data-tilt data-reveal style="--i: 2">
-              <div class="p-6 md:p-8">
+            <article class="lp-card md:col-span-2" data-glow data-tilt data-reveal style="--i: 2">
+              <div class="lp-pad">
                 <h3 class="text-section">The receipt</h3>
                 <p class="mt-2 text-small text-ink-2">Each outside call, with its endpoint and what was held back.</p>
               </div>
@@ -431,43 +441,31 @@
                   <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/receiptcard-dark-690.avif 690w, src/shots/receiptcard-dark-1380.avif 1380w" sizes="(min-width: 768px) 400px, calc(100vw - 2 * var(--lp-gutter))" />
                   <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/receiptcard-dark-690.webp 690w, src/shots/receiptcard-dark-1380.webp 1380w" sizes="(min-width: 768px) 400px, calc(100vw - 2 * var(--lp-gutter))" />
                   <source type="image/avif" srcset="src/shots/receiptcard-light-690.avif 690w, src/shots/receiptcard-light-1380.avif 1380w" sizes="(min-width: 768px) 400px, calc(100vw - 2 * var(--lp-gutter))" />
-                  <img src="src/shots/receiptcard-light-690.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="(min-width: 768px) 400px, calc(100vw - 2 * var(--lp-gutter))" width="1380" height="650" loading="lazy" decoding="async" alt="The receipt card from the app." />
+                  <img src="src/shots/receiptcard-light-690.webp" srcset="src/shots/receiptcard-light-690.webp 690w, src/shots/receiptcard-light-1380.webp 1380w" sizes="(min-width: 768px) 400px, calc(100vw - 2 * var(--lp-gutter))" width="1380" height="402" loading="lazy" decoding="async" alt="The receipt card from the app." />
                 </picture>
               </div>
             </article>
 
-            <article class="lp-card p-6 md:col-span-6 md:p-8" data-reveal>
-              <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-12">
-                <div>
-                  <h3 class="text-section">When a generated screen fails, you still get a screen.</h3>
-                  <p class="mt-2 text-small text-ink-2">
-                    Layouts are generated with OpenUI and checked before they are shown. A layout that fails its checks
-                    twice is replaced by the Standard view, and the app tells you so. In the run on this page the local
-                    model's layouts failed, and the Standard view took over every time.
-                  </p>
-                </div>
-                <div class="lp-frame !shadow-none">
-                  <picture>
-                    <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/read-dark-690.avif 690w, src/shots/read-dark-1380.avif 1380w" sizes="(min-width: 768px) 560px, calc(100vw - 4 * var(--lp-gutter))" />
-                    <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/read-dark-690.webp 690w, src/shots/read-dark-1380.webp 1380w" sizes="(min-width: 768px) 560px, calc(100vw - 4 * var(--lp-gutter))" />
-                    <source type="image/avif" srcset="src/shots/read-light-690.avif 690w, src/shots/read-light-1380.avif 1380w" sizes="(min-width: 768px) 560px, calc(100vw - 4 * var(--lp-gutter))" />
-                    <img src="src/shots/read-light-690.webp" srcset="src/shots/read-light-690.webp 690w, src/shots/read-light-1380.webp 1380w" sizes="(min-width: 768px) 560px, calc(100vw - 4 * var(--lp-gutter))" width="1380" height="640" loading="lazy" decoding="async" alt="Standard view tag with the reason: The generated layout failed its checks twice." />
-                  </picture>
-                </div>
-              </div>
+            <article class="lp-card lp-pad md:col-span-6" data-glow data-reveal>
+              <h3 class="text-section">Generated layouts, checked before they show.</h3>
+              <p class="mt-2 max-w-[68ch] text-small text-ink-2">
+                Layouts are generated with OpenUI from figures code has already worked out, and each one is checked
+                before it appears. A layout that fails its checks twice gives way to a plain view built by code, and the
+                app says why. The fixed screens, like Decide and the receipt, are never generated at all.
+              </p>
             </article>
           </div>
         </div>
       </section>
 
       <!-- Privacy -->
-      <section id="privacy" class="pt-28 md:pt-40" aria-labelledby="privacy-title">
+      <section id="privacy" class="lp-section" aria-labelledby="privacy-title">
         <div class="lp-wrap">
           <div class="grid items-end gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-            <div data-reveal>
-              <p class="lp-label">Privacy and local-first</p>
-              <h2 id="privacy-title" class="lp-h2 mt-4">Your vault lives on your device.</h2>
-              <p class="lp-lede mt-5">There is no Life OS cloud to send your data to. The app and its service run on your computer, and you decide what may leave it.</p>
+            <div class="lp-head !mb-0" data-reveal>
+              <p class="lp-eyebrow">Privacy and local-first</p>
+              <h2 id="privacy-title" class="lp-h2">Your vault lives on your device.</h2>
+              <p class="lp-lede">There is no Life OS cloud to send your data to. The app and its service run on your computer, and you decide what may leave it.</p>
             </div>
             <figure class="lp-film m-0" data-reveal style="--i: 1">
               <video data-film muted loop playsinline preload="none" poster="/film/lock-poster.webp" aria-hidden="true">
@@ -478,64 +476,64 @@
             </figure>
           </div>
 
-          <ul class="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 border-t border-line pt-10 sm:grid-cols-2 md:mt-16 lg:grid-cols-3">
+          <ul class="lp-features lp-body">
             <li data-reveal style="--i: 0">
-              <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#vault" /></svg>
-              <h3 class="mt-4 text-card-title">Encrypted on this device</h3>
+              <span class="lp-feature-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#vault" /></svg></span>
+              <h3 class="mt-5 text-card-title">Encrypted on this device</h3>
               <p class="mt-2 text-small text-ink-2">Each role, like family, money or health, keeps its own vault. Records are encrypted with AES-GCM before they are written.</p>
             </li>
             <li data-reveal style="--i: 1">
-              <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#cpu" /></svg>
-              <h3 class="mt-4 text-card-title">Your own model</h3>
+              <span class="lp-feature-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#cpu" /></svg></span>
+              <h3 class="mt-5 text-card-title">Your own model</h3>
               <p class="mt-2 text-small text-ink-2">Point it at a model on your machine through Ollama, or at an endpoint you choose. Text goes only to that endpoint.</p>
             </li>
             <li data-reveal style="--i: 2">
-              <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#hand-tap" /></svg>
-              <h3 class="mt-4 text-card-title">Nothing happens without your press</h3>
+              <span class="lp-feature-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#hand-tap" /></svg></span>
+              <h3 class="mt-5 text-card-title">Nothing happens without your press</h3>
               <p class="mt-2 text-small text-ink-2">Decisions save only from the sealed card. Anything that would act for you waits in the Approvals inbox.</p>
             </li>
             <li data-reveal style="--i: 0">
-              <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#tag" /></svg>
-              <h3 class="mt-4 text-card-title">Labelled values</h3>
+              <span class="lp-feature-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#tag" /></svg></span>
+              <h3 class="mt-5 text-card-title">Labelled values</h3>
               <p class="mt-2 text-small text-ink-2">Observed, owner-entered, estimated, missing or stale. You always know how much to trust a figure.</p>
             </li>
             <li data-reveal style="--i: 1">
-              <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#receipt" /></svg>
-              <h3 class="mt-4 text-card-title">A receipt for every outside call</h3>
+              <span class="lp-feature-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#receipt" /></svg></span>
+              <h3 class="mt-5 text-card-title">A receipt for every outside call</h3>
               <p class="mt-2 text-small text-ink-2">Price lookups go out only with your key and under a spending cap you set, and each one is listed.</p>
             </li>
             <li data-reveal style="--i: 2">
-              <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#shield-check" /></svg>
-              <h3 class="mt-4 text-card-title">No account, no telemetry</h3>
+              <span class="lp-feature-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#shield-check" /></svg></span>
+              <h3 class="mt-5 text-card-title">No account, no telemetry</h3>
               <p class="mt-2 text-small text-ink-2">There is nothing to sign up for. This page has no cookies and no analytics either.</p>
             </li>
           </ul>
 
           <!-- Measured numbers -->
-          <div class="lp-card mt-16 p-6 md:mt-24 md:p-10" data-reveal>
+          <div class="lp-card lp-pad-lg mt-16 md:mt-24" data-glow data-reveal>
             <div class="flex flex-wrap items-baseline justify-between gap-4">
               <h3 class="text-section">Measured, and written down</h3>
               <p class="lp-label">19 Dec 2026 · Windows 11 · RTX 4080 Laptop GPU, 12 GB · Ollama</p>
             </div>
             <dl class="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-              <div>
-                <dt class="text-small text-ink-2">Reading a masked message, gemma4:e4b</dt>
-                <dd class="figures mt-2 text-[40px] leading-[44px] font-semibold tracking-[-0.03em]" data-count="632" data-suffix=" ms">632 ms</dd>
-                <dd class="mt-1 text-caption text-ink-3">The run on this page</dd>
+              <div class="lp-stat">
+                <dt class="text-small text-ink-2">Masked call to gemma4:e4b</dt>
+                <dd class="lp-figure figures" data-count="768" data-suffix=" ms">768 ms</dd>
+                <dd class="mt-1 text-caption text-ink-3">Warm model · from the receipt shown above</dd>
               </div>
-              <div>
+              <div class="lp-stat">
                 <dt class="text-small text-ink-2">Valid screens from gemma4:12b</dt>
-                <dd class="figures mt-2 text-[40px] leading-[44px] font-semibold tracking-[-0.03em]">5 of 5</dd>
+                <dd class="lp-figure figures">5 of 5</dd>
                 <dd class="mt-1 text-caption text-ink-3">Median 2.6 s · docs/LOCAL-MODELS.md</dd>
               </div>
-              <div>
+              <div class="lp-stat">
                 <dt class="text-small text-ink-2">gemma4:e4b, thinking off</dt>
-                <dd class="figures mt-2 text-[40px] leading-[44px] font-semibold tracking-[-0.03em]" data-count="124" data-suffix=" tok/s">124 tok/s</dd>
+                <dd class="lp-figure figures" data-count="124" data-suffix=" tok/s">124 tok/s</dd>
                 <dd class="mt-1 text-caption text-ink-3">docs/LOCAL-MODELS.md</dd>
               </div>
-              <div>
+              <div class="lp-stat">
                 <dt class="text-small text-ink-2">Tests passing in <code class="font-mono text-code">pnpm verify</code></dt>
-                <dd class="figures mt-2 text-[40px] leading-[44px] font-semibold tracking-[-0.03em]" data-count="1123">1,123</dd>
+                <dd class="lp-figure figures" data-count="1221">1,221</dd>
                 <dd class="mt-1 text-caption text-ink-3">Counted 19 Dec 2026, plus the end-to-end journeys</dd>
               </div>
             </dl>
@@ -544,188 +542,235 @@
         </div>
       </section>
 
-      <!-- Platforms -->
-      <section id="platforms" class="pt-28 md:pt-40" aria-labelledby="platforms-title">
+      <!-- Get Life OS -->
+      <section id="download" class="lp-section" aria-labelledby="download-title">
         <div class="lp-wrap">
-          <div class="max-w-[720px]" data-reveal>
-            <p class="lp-label">Platforms</p>
-            <h2 id="platforms-title" class="lp-h2 mt-4">Where it runs today, and where it does not yet.</h2>
+          <div class="lp-head lp-head-center" data-reveal>
+            <p class="lp-eyebrow">Get Life OS</p>
+            <h2 id="download-title" class="lp-h2">On your desk, on your phone, in your browser.</h2>
+            <p class="lp-lede">Version {{dl.version}}. Free, with no account. Pick your device.</p>
           </div>
 
-          <div class="mt-12 grid grid-cols-1 gap-4 md:mt-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <li class="lp-card flex flex-col p-6" data-reveal style="--i: 0">
-                <div class="flex items-center justify-between">
-                  <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#globe" /></svg>
-                  <span class="lp-chip"><span class="block size-1.5 rounded-full bg-success-fill" aria-hidden="true"></span>Runs today</span>
-                </div>
-                <h3 class="mt-6 text-card-title">Web app on your computer</h3>
-                <p class="mt-2 text-small text-ink-2">One command starts the local service and the web app. Every screenshot on this page comes from it.</p>
-              </li>
-              <li class="lp-card flex flex-col p-6" data-reveal style="--i: 1">
-                <div class="flex items-center justify-between">
-                  <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#desktop" /></svg>
-                  <span class="lp-chip"><span class="block size-1.5 rounded-full bg-alert-fill" aria-hidden="true"></span>Builds, no download yet</span>
-                </div>
-                <h3 class="mt-6 text-card-title">Windows, macOS, Linux</h3>
-                <p class="mt-2 text-small text-ink-2">A tray app. The macOS keychain is tested; Windows and Linux builds have not been checked by a person yet. Builds are unsigned.</p>
-              </li>
-              <li class="lp-card flex flex-col p-6" data-reveal style="--i: 2">
-                <div class="flex items-center justify-between">
-                  <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#device-mobile" /></svg>
-                  <span class="lp-chip"><span class="block size-1.5 rounded-full bg-alert-fill" aria-hidden="true"></span>Simulator only</span>
-                </div>
-                <h3 class="mt-6 text-card-title">iPhone</h3>
-                <p class="mt-2 text-small text-ink-2">Runs in the iPhone 17 simulator with an encrypted vault. Not yet run on a phone.</p>
-              </li>
-              <li class="lp-card flex flex-col p-6" data-reveal style="--i: 3">
-                <div class="flex items-center justify-between">
-                  <svg class="lp-icon !size-6" aria-hidden="true"><use href="icons.svg#device-mobile" /></svg>
-                  <span class="lp-chip"><span class="block size-1.5 rounded-full bg-alert-fill" aria-hidden="true"></span>Builds only</span>
-                </div>
-                <h3 class="mt-6 text-card-title">Android</h3>
-                <p class="mt-2 text-small text-ink-2">A debug build compiles on Windows. Not yet run on a device or an emulator.</p>
-              </li>
-              <li class="sm:col-span-2" data-reveal>
-                <button type="button" class="lp-btn lp-btn-secondary cursor-not-allowed opacity-60" disabled aria-describedby="download-note">
-                  <svg class="lp-icon !size-4" aria-hidden="true"><use href="icons.svg#desktop" /></svg>
-                  Desktop download, coming soon
-                </button>
-                <p id="download-note" class="mt-3 text-small text-ink-3">The button turns on when a signed release exists. Until then, run it from source.</p>
-              </li>
-            </ul>
-            <figure class="lp-card m-0 flex items-end justify-center overflow-hidden bg-raised px-8 pt-10" data-reveal>
-              <div class="lp-frame w-full max-w-[300px] !rounded-b-none !border-b-0">
-                <picture>
-                  <source data-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="src/shots/phone-dark-390.avif 390w, src/shots/phone-dark-780.avif 780w" sizes="300px" />
-                  <source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="src/shots/phone-dark-390.webp 390w, src/shots/phone-dark-780.webp 780w" sizes="300px" />
-                  <source type="image/avif" srcset="src/shots/phone-light-390.avif 390w, src/shots/phone-light-780.avif 780w" sizes="300px" />
-                  <img src="src/shots/phone-light-390.webp" srcset="src/shots/phone-light-390.webp 390w, src/shots/phone-light-780.webp 780w" sizes="300px" width="1170" height="2532" loading="lazy" decoding="async" class="aspect-[1170/1900] object-cover object-top" alt="The app at phone width, showing the sealed Decide card with Repair, Replace and Wait." />
-                </picture>
+          <ul class="lp-downloads lp-body">
+            <li class="lp-card lp-dl" data-glow data-reveal style="--i: 0">
+              <div class="lp-dl-top">
+                <span class="lp-dl-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#windows-logo" /></svg></span>
+                <span class="lp-label">{{dl.windows.requires}}</span>
               </div>
-              <figcaption class="sr-only">The web app at 390 pixels wide.</figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
+              <div class="lp-dl-row"><h3 class="lp-dl-name">Windows</h3><span class="lp-for-you" data-for-you hidden>Your device</span></div>
+              <p class="lp-dl-text">The desktop app, with a tray icon and the local service built in.</p>
+              <a class="lp-btn lp-btn-secondary lp-dl-btn" href="{{dl.windows.href}}" data-download="windows">
+                <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#download" /></svg>
+                Download for Windows
+              </a>
+              <p class="lp-dl-meta">{{dl.windows.meta}} · .exe installer</p>
+            </li>
+            <li class="lp-card lp-dl" data-glow data-reveal style="--i: 1">
+              <div class="lp-dl-top">
+                <span class="lp-dl-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#apple-logo" /></svg></span>
+                <span class="lp-label">{{dl.macos.requires}}</span>
+              </div>
+              <div class="lp-dl-row"><h3 class="lp-dl-name">macOS</h3><span class="lp-for-you" data-for-you hidden>Your device</span></div>
+              <p class="lp-dl-text">The desktop app, with a menu bar icon and your secrets in the Keychain.</p>
+              <a class="lp-btn lp-btn-secondary lp-dl-btn" href="{{dl.macos.href}}" data-download="macos">
+                <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#download" /></svg>
+                Download for Mac
+              </a>
+              <p class="lp-dl-meta">{{dl.macos.meta}} · .dmg disk image</p>
+            </li>
+            <li class="lp-card lp-dl" data-glow data-reveal style="--i: 2">
+              <div class="lp-dl-top">
+                <span class="lp-dl-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#android-logo" /></svg></span>
+                <span class="lp-label">{{dl.android.requires}}</span>
+              </div>
+              <div class="lp-dl-row"><h3 class="lp-dl-name">Android</h3><span class="lp-for-you" data-for-you hidden>Your device</span></div>
+              <p class="lp-dl-text">The phone app, with an encrypted vault that never leaves the phone.</p>
+              <a class="lp-btn lp-btn-secondary lp-dl-btn" href="{{dl.android.href}}" data-download="android">
+                <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#download" /></svg>
+                Download for Android
+              </a>
+              <p class="lp-dl-meta">{{dl.android.meta}} · .apk</p>
+            </li>
+            <li class="lp-card lp-dl lp-dl-wide" data-glow data-reveal style="--i: 0">
+              <div class="lp-dl-top">
+                <span class="lp-dl-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#globe" /></svg></span>
+                <span class="lp-label">Any modern browser</span>
+              </div>
+              <div class="lp-dl-row"><h3 class="lp-dl-name">Web</h3></div>
+              <p class="lp-dl-text">Run the service and the web app on your own computer, then open it in your browser. Every screenshot on this page comes from it.</p>
+              <a class="lp-btn lp-btn-secondary lp-dl-btn" href="#source">
+                <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#terminal" /></svg>
+                Run in your browser
+              </a>
+              <p class="lp-dl-meta">From source · four commands</p>
+            </li>
+            <li class="lp-card lp-dl lp-dl-wide" data-glow data-reveal style="--i: 1">
+              <div class="lp-dl-top">
+                <span class="lp-dl-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#apple-logo" /></svg></span>
+                <span class="lp-label">iOS</span>
+              </div>
+              <div class="lp-dl-row"><h3 class="lp-dl-name">iPhone</h3></div>
+              <p class="lp-dl-text">The same phone app as on Android, with the vault kept in the iPhone's secure storage.</p>
+              <p class="lp-soon lp-dl-btn" role="note">
+                <span class="lp-pill-dot" aria-hidden="true"></span>
+                Coming soon
+              </p>
+              <p class="lp-dl-meta"><a class="lp-link" href="#faq-iphone">Why not yet</a></p>
+            </li>
+          </ul>
 
-      <!-- Run it -->
-      <section id="run" class="pt-28 md:pt-40" aria-labelledby="run-title">
-        <div class="lp-wrap">
-          <div class="lp-card grid gap-10 p-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:p-10" data-reveal>
-            <div>
-              <p class="lp-label">Run it</p>
-              <h2 id="run-title" class="lp-h2 mt-4">Four commands on your own machine.</h2>
-              <p class="mt-5 text-ink-2">
+          <p class="lp-dl-foot" data-reveal>
+            Every file, with its SHA-256 checksum, is on the
+            <a class="lp-link" href="{{dl.releases}}" rel="noopener">{{dl.tag}} release page</a>.
+          </p>
+
+          <!-- Run from source -->
+          <details id="source" class="lp-card lp-source" data-reveal>
+            <summary class="lp-source-summary">
+              <span class="lp-dl-icon"><svg class="lp-icon" aria-hidden="true"><use href="icons.svg#terminal" /></svg></span>
+              <span class="flex-1">
+                <span class="block text-card-title">Run from source</span>
+                <span class="block text-small text-ink-2">For the web app, or to build any of the apps yourself.</span>
+              </span>
+              <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
+            </summary>
+            <div class="lp-source-body">
+              <p class="text-small text-ink-2">
                 You need Node 22.13 or newer and access to the repository, which is private for now. The web app opens on
                 <code class="font-mono text-code text-ink">localhost:5173</code>. Keys go into the app's Connections screen, typed by you.
               </p>
-            </div>
-            <div class="rounded-input border border-line bg-page">
-              <div class="flex items-center justify-between border-b border-line px-4 py-2.5">
-                <span class="lp-label">Terminal</span>
-                <button type="button" class="lp-btn lp-btn-secondary !h-8 !px-3 text-caption" data-copy="run-commands" data-copy-status="copy-status">
-                  <span data-copy-label>Copy</span>
-                </button>
-              </div>
-              <pre class="lp-code overflow-x-auto p-4"><code id="run-commands">corepack enable
+              <div class="lp-term">
+                <div class="lp-term-bar">
+                  <span class="lp-label">Terminal</span>
+                  <button type="button" class="lp-btn lp-btn-secondary !h-8 !px-3 text-caption" data-copy="run-commands" data-copy-status="copy-status">
+                    <span data-copy-label>Copy</span>
+                  </button>
+                </div>
+                <pre class="lp-code overflow-x-auto p-4"><code id="run-commands">corepack enable
 export DO_NOT_TRACK=1
 pnpm install --frozen-lockfile
 pnpm dev</code></pre>
-              <p class="border-t border-line px-4 py-3 text-caption text-ink-3">
-                <code class="font-mono">DO_NOT_TRACK=1</code> turns off a telemetry hook in one install script.
-              </p>
-              <p id="copy-status" class="sr-only" aria-live="polite"></p>
+                <p class="lp-term-note"><code class="font-mono">DO_NOT_TRACK=1</code> turns off a telemetry hook in one install script.</p>
+                <p id="copy-status" class="sr-only" aria-live="polite"></p>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
       </section>
 
       <!-- FAQ -->
-      <section id="faq" class="pt-28 pb-24 md:pt-40 md:pb-32" aria-labelledby="faq-title">
-        <div class="lp-wrap grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-          <div data-reveal>
-            <p class="lp-label">Questions</p>
-            <h2 id="faq-title" class="lp-h2 mt-4">Plain answers.</h2>
+      <section id="faq" class="lp-section" aria-labelledby="faq-title">
+        <div class="lp-wrap grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+          <div class="lp-head !mb-0" data-reveal>
+            <p class="lp-eyebrow">Questions</p>
+            <h2 id="faq-title" class="lp-h2">Plain answers.</h2>
           </div>
           <div class="border-t border-line" data-reveal>
             <details class="lp-faq border-b border-line">
-              <summary class="flex items-center justify-between gap-6 py-5 text-card-title">
+              <summary>
                 Does my data leave my computer?
                 <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
               </summary>
-              <p class="pb-6 text-ink-2">
+              <p>
                 Only what you allow. The vault stays on the device. When a model reads a message it gets a masked copy,
                 with amounts, dates, links and account numbers taken out. Price lookups go out only with your key and
                 under your spending cap. Every call is on the receipt.
               </p>
             </details>
             <details class="lp-faq border-b border-line">
-              <summary class="flex items-center justify-between gap-6 py-5 text-card-title">
+              <summary>
                 Which model does it need?
                 <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
               </summary>
-              <p class="pb-6 text-ink-2">
+              <p>
                 Any endpoint that speaks the OpenAI chat format, including Ollama on your own machine. The numbers on
                 this page are for gemma4 models on a laptop GPU. With no model set up, the app says so and lets you enter
                 everything by hand; it never fills in a number for you.
               </p>
             </details>
             <details class="lp-faq border-b border-line">
-              <summary class="flex items-center justify-between gap-6 py-5 text-card-title">
+              <summary>
                 Do I need an account?
                 <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
               </summary>
-              <p class="pb-6 text-ink-2">No. There is no sign-up and no telemetry.</p>
+              <p>No. There is no sign-up and no telemetry.</p>
             </details>
             <details class="lp-faq border-b border-line">
-              <summary class="flex items-center justify-between gap-6 py-5 text-card-title">
+              <summary>
+                Is the installer signed?
+                <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
+              </summary>
+              <p>
+                Not yet. The Windows installer and the Mac app in {{dl.version}} are not code-signed, so the first time
+                you open them Windows SmartScreen asks you to choose <em class="not-italic text-ink">Run anyway</em>, and
+                macOS asks you to allow the app under System Settings, Privacy and Security. Compare the SHA-256 on the
+                release page with your download before you do. Signed builds come in a later release.
+              </p>
+            </details>
+            <details class="lp-faq border-b border-line">
+              <summary>
+                How do I install the Android app?
+                <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
+              </summary>
+              <p>
+                It is not on Google Play yet. Download the .apk on your phone, open it, and allow your browser to
+                install apps when Android asks. {{dl.android.signing}}
+              </p>
+            </details>
+            <details id="faq-iphone" class="lp-faq border-b border-line">
+              <summary>
+                Does it run on iPhone?
+                <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
+              </summary>
+              <p>
+                Not as a download yet. The iPhone app runs today in Apple's iPhone simulator, with its encrypted vault,
+                but it has not been run on a real phone and there is no App Store or TestFlight build. It will appear
+                under Get Life OS when it ships.
+              </p>
+            </details>
+            <details class="lp-faq border-b border-line">
+              <summary>
                 What if a generated screen is wrong?
                 <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
               </summary>
-              <p class="pb-6 text-ink-2">
+              <p>
                 Every generated layout is checked before it is shown. If it fails twice you get the Standard view, which
                 is built by code, and a line saying why. The fixed screens, like Today, Decide and the receipt, are never
                 generated at all.
               </p>
             </details>
             <details class="lp-faq border-b border-line">
-              <summary class="flex items-center justify-between gap-6 py-5 text-card-title">
-                Can I download it?
-                <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
-              </summary>
-              <p class="pb-6 text-ink-2">
-                Not yet. Desktop and phone builds exist but are unsigned and unpublished. Download links will appear on
-                this page when a signed release exists.
-              </p>
-            </details>
-            <details class="lp-faq border-b border-line">
-              <summary class="flex items-center justify-between gap-6 py-5 text-card-title">
+              <summary>
                 Is the source open?
                 <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
               </summary>
-              <p class="pb-6 text-ink-2">The code is on GitHub. The repository is private for now, so the link only works for people with access.</p>
+              <p>The code is on GitHub. The repository is private for now, so the link only works for people with access.</p>
             </details>
           </div>
         </div>
       </section>
+
       <!-- Closing call to action -->
-      <section class="pb-24 md:pb-32" aria-labelledby="end-title">
+      <section class="lp-section lp-section-last" aria-labelledby="end-title">
         <div class="lp-wrap">
-          <div class="lp-card relative isolate overflow-hidden px-6 py-16 text-center md:px-10 md:py-24" data-reveal>
-            <div class="lp-grid !inset-0" aria-hidden="true"></div>
-            <h2 id="end-title" class="lp-h2 relative mx-auto max-w-[18ch]">Your next decision, worked out on your own machine.</h2>
-            <div class="relative mt-9 flex flex-wrap items-center justify-center gap-3">
-              <a class="lp-btn lp-btn-primary" href="#run">
-                Run it on your computer
-                <svg class="lp-icon lp-arrow !size-4" aria-hidden="true"><use href="icons.svg#arrow-right" /></svg>
+          <div class="lp-card lp-end relative isolate overflow-hidden text-center" data-reveal>
+            <div class="lp-field lp-field-end" aria-hidden="true">
+              <div class="lp-field-grid"></div>
+              <div class="lp-field-glow lp-field-glow-a"></div>
+            </div>
+            <span class="lp-logo lp-logo-lg mx-auto" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M14 13h8v29h28v8H14z" fill="currentColor"/><circle cx="37.5" cy="28.5" r="9" stroke="currentColor" stroke-width="7"/></svg></span>
+            <h2 id="end-title" class="lp-h2 relative mx-auto mt-8 max-w-[18ch]">Your next decision, worked out on your own device.</h2>
+            <div class="relative mt-10 flex flex-wrap items-center justify-center gap-3">
+              <a class="lp-btn lp-btn-primary lp-btn-lg" href="#download">
+                <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#download" /></svg>
+                Download Life OS
               </a>
-              <a class="lp-btn lp-btn-secondary" href="https://github.com/gnanam1990/life-os" rel="noopener">
+              <a class="lp-btn lp-btn-secondary lp-btn-lg" href="https://github.com/gnanam1990/life-os" rel="noopener">
                 Source on GitHub
                 <svg class="lp-icon lp-arrow lp-arrow-up !size-4" aria-hidden="true"><use href="icons.svg#arrow-up-right" /></svg>
               </a>
             </div>
-            <p class="relative mt-5 text-small text-ink-3">The repository is private for now.</p>
+            <p class="relative mt-6 text-small text-ink-3">Windows, macOS, Android and the web. Free, no account.</p>
           </div>
         </div>
       </section>
@@ -734,14 +779,14 @@ pnpm dev</code></pre>
     <footer class="border-t border-line">
       <div class="lp-wrap flex flex-col gap-6 py-10 text-small text-ink-2 md:flex-row md:items-center md:justify-between">
         <div class="flex items-center gap-2.5">
-          <svg class="block size-6 text-ink" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 13h8v29h28v8H14z" fill="currentColor"/><circle cx="37.5" cy="28.5" r="9" stroke="currentColor" stroke-width="7"/></svg>
+          <span class="lp-logo lp-logo-sm" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M14 13h8v29h28v8H14z" fill="currentColor"/><circle cx="37.5" cy="28.5" r="9" stroke="currentColor" stroke-width="7"/></svg></span>
           <span class="font-semibold text-ink">Life OS</span>
-          <span class="text-ink-3">· Built with OpenUI for Burn the Chat</span>
+          <span class="text-ink-3">· {{dl.version}} · Built with OpenUI for Burn the Chat</span>
         </div>
         <nav class="lp-nav flex flex-wrap gap-6" aria-label="Footer">
           <a href="#how">How it works</a>
           <a href="#privacy">Privacy</a>
-          <a href="#run">Run it</a>
+          <a href="#download">Download</a>
           <a href="https://github.com/gnanam1990/life-os" rel="noopener">GitHub (private)</a>
         </nav>
       </div>
