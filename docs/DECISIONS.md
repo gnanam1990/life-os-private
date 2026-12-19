@@ -7,3 +7,4 @@
 | D-revision | Store `update` always advances the revision server-side; callers never set it. Otherwise stale-write rejection cannot work. |
 - D-backup: backup format v1 is JSON { format, version, vaultId, createdAt, salt, iv, ciphertext }; AES-256-GCM with a PBKDF2-derived key (210k iterations); the key is never inside the file.
 - D-ocr: worker ships as a pinned Python venv beside the desktop app (workers/ocr/requirements.txt), spawned by the desktop shell on 127.0.0.1:8791; PDF text layer is the first rung, PP-OCRv5 only for scans; models are fetched once at install time, never during reading. Verified on generated images (5 pytest tests pass, including blurred-digit low-confidence).
+- D-evaluation-mode-switch: evaluation mode is switched from the Scorecard screen and stored on-device as a non-secret preference in localStorage key `lifeos.evaluationMode`; M30 owns no settings contract, and the boolean carries no personal content.

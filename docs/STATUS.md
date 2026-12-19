@@ -32,3 +32,4 @@
 
 - M18 prepared: submission materials in docs/submission/ (entry text with claim-by-claim honesty mapping, dry-run checklist, link check passing, clean-clone build verified: 481 tests pass). Owner steps remain: HUMAN-1 repo flip confirmation, HUMAN-9 record/post/submit, HUMAN-10 Monid box.
 - M24 built: Shopping, Subscriptions, Finance, Family and Travel workspace screens with W12/W16/W26/import-confirmation component coverage; 36 workspace tests pass locally; shell wiring waits on M22/host integration.
+| M30 | Claude | upcoming | pending | Memory episode controls, evaluation-mode first-choice gating and weekly scorecard UI; memory/first-choice verified through real app-core routes; screen wiring and scorecard route await missing dependencies |
