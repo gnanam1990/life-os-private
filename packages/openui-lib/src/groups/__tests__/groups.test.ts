@@ -142,6 +142,15 @@ root = Screen("Buy or wait", [columns])
     expect(validateGroupProgram(firstCaseProgram, GROUP_SPECS.repair_or_replace, new Set(ALLOWED_IDS), STANCES).ok).toBe(false);
   });
 
+
+  it('group validation rejects a standalone opinion whose column stance cannot be checked', () => {
+    const group = GROUP_SPECS.buy_or_wait;
+    const program = 'opinion = Opinion("buy", ["Within reach"], ["ev-1"])\nroot = Screen("Buy or wait", [opinion])\n';
+    const result = validateGroupProgram(program, group, new Set(ALLOWED_IDS), STANCES);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors).toContain('standalone opinion');
+  });
+
   it('group validation rejects an unknown ID and an amount-like label', () => {
     const group = GROUP_SPECS.buy_or_wait;
     const program = 'watch = WatchCard("watch-999")\nroot = Screen("Buy or wait", [watch])\n';

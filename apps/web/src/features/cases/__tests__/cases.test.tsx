@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DataClient } from '@lifeos/openui-lib';
+import { GROUP_EXAMPLE_PROGRAMS } from '../../../../../../packages/openui-lib/src/groups/examples.js';
 import { GROUP_RUNTIME_LIBRARIES } from '../../../../../../packages/openui-lib/src/groups/runtime.js';
 import { CasesScreen, countsByState, visibleCases, type CaseListItem } from '../cases-screen.js';
 import { GeneratedCaseScreen, dependentResultIds } from '../case-screen.js';
+import { templateDataClient } from './template-data-client.js';
 
 afterEach(cleanup);
 
@@ -170,6 +172,40 @@ describe('Generated case screen', () => {
     expect(await screen.findByText(/Washer W100/)).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Buy' })).toBeTruthy();
     expect(screen.queryByText('Standard view')).toBeNull();
+  });
+
+
+  it('forwards an open_evidence action from a source button', async () => {
+    const onOpenEvidence = vi.fn();
+    render(
+      <GeneratedCaseScreen
+        status="success"
+        title="Repair or replace"
+        program={GROUP_EXAMPLE_PROGRAMS.repair_or_replace}
+        library={GROUP_RUNTIME_LIBRARIES.repair_or_replace}
+        dataClient={templateDataClient()}
+        onOpenEvidence={onOpenEvidence}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Open source' }));
+    await waitFor(() => expect(onOpenEvidence).toHaveBeenCalledWith('ev-1'));
+  });
+
+  it('the standard fallback keeps the case title and available results visible', () => {
+    render(
+      <GeneratedCaseScreen
+        status="error"
+        title="Buy now or wait"
+        fallbackReason="invalid_twice"
+        correction={{
+          fields: [{ id: 'price', label: 'Price', value: 'confirmed' }],
+          results: [{ id: 'landed-cost', label: 'Landed cost', text: 'complete', dependsOn: ['price'] }],
+          onCorrectField: () => undefined,
+        }}
+      />,
+    );
+    expect(screen.getByText('Buy now or wait')).toBeTruthy();
+    expect(screen.getByText('Landed cost: complete')).toBeTruthy();
   });
 
   it('correcting one field refreshes only the results that depend on it', async () => {

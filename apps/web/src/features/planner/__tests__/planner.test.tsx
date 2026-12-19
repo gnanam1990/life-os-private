@@ -58,6 +58,14 @@ describe('planner generated placement rules', () => {
     expect(card.textContent).toContain('Locked');
     expect(screen.getByText('A locked day was not moved by a suggestion.')).toBeTruthy();
   });
+
+
+  it('the standard fallback keeps available planner days visible', () => {
+    render(<PlannerScreen status="error" days={DAYS} changeHistory={['Plan created']} />);
+    expect(screen.getByText('Standard view')).toBeTruthy();
+    expect(screen.getByTestId('planner-day-day-flight').textContent).toContain('Flight day');
+    expect(screen.getByText('Plan created')).toBeTruthy();
+  });
 });
 
 describe('Planner screen states and accessibility', () => {

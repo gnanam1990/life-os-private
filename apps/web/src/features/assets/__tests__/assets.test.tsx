@@ -51,6 +51,24 @@ describe('Asset view', () => {
     expect(screen.getByText('Region: India')).toBeTruthy();
   });
 
+
+  it('treats blank coverage terms or region as unavailable', async () => {
+    render(<AssetScreen status="success" asset={{ ...ASSET, coverage: { terms: '  ', region: 'India' } }} />);
+    expect(await screen.findByText('No written coverage terms on file. Coverage is not shown.')).toBeTruthy();
+    cleanup();
+
+    render(<AssetScreen status="success" asset={{ ...ASSET, coverage: { terms: 'Parts and labour', region: ' ' } }} />);
+    expect(await screen.findByText('No written coverage terms on file. Coverage is not shown.')).toBeTruthy();
+    expect(screen.queryByText('Parts and labour')).toBeNull();
+  });
+
+  it('the standard fallback keeps an available asset visible', () => {
+    render(<AssetScreen status="error" asset={ASSET} />);
+    expect(screen.getByText('Standard view')).toBeTruthy();
+    expect(screen.getByText('Brand W100')).toBeTruthy();
+    expect(screen.getByText('Bearing replaced')).toBeTruthy();
+  });
+
   it('empty, loading, error and success states are present and pass axe', async () => {
     const empty = render(<AssetScreen status="empty" />);
     expect(screen.getByText('No assets yet. Add an invoice to register one.')).toBeTruthy();
