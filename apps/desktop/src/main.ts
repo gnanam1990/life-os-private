@@ -1,3 +1,6 @@
+// Telemetry opt-out is set in-process so no launcher can forget it.
+process.env['DO_NOT_TRACK'] = '1';
+
 // Electron main process: single instance, tray-resident, key store backed
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.

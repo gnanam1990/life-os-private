@@ -20,7 +20,8 @@
     "@lifeos/monid": "workspace:*",
     "@lifeos/ocr-client": "workspace:*",
     "@lifeos/platform-desktop": "workspace:*",
-    "@lifeos/store": "workspace:*"
+    "@lifeos/store": "workspace:*",
+    "better-sqlite3": "13.2.0"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",

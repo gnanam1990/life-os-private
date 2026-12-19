@@ -223,6 +223,9 @@ importers:
       '@lifeos/store':
         specifier: workspace:*
         version: link:../../packages/store
+      better-sqlite3:
+        specifier: 13.2.0
+        version: 13.2.0
     devDependencies:
       '@electron/rebuild':
         specifier: ^4.2.1

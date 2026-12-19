@@ -15,7 +15,7 @@ mkdirSync(join(root, 'dist'), { recursive: true });
 // Shell invocation: on Windows the .bin shims and pnpm are cmd scripts that
 // execFileSync cannot launch without one.
 const shell = (cmd, cwd) => execSync(cmd, { cwd, stdio: 'inherit', shell: true });
-shell(`"${esbuild}" src/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main.cjs`, root);
+shell(`"${esbuild}" src/main.ts --bundle --platform=node --format=cjs --external:electron --external:better-sqlite3 --outfile=dist/main.cjs`, root);
 shell(`"${esbuild}" src/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload.cjs`, root);
 shell('pnpm --filter @lifeos/app-web exec vite build --base=./', repo);
 cpSync(join(repo, 'apps', 'web', 'dist'), join(root, 'renderer'), { recursive: true });
