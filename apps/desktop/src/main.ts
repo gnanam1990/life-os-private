@@ -9,6 +9,7 @@ import { app, BrowserWindow, ipcMain, Notification, Tray, Menu } from 'electron'
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { composeDesktop } from './compose.js';
+import { coreRequestFromIpc } from './ipc-request.js';
 import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
 import { PosixAutostart, secretStoreFor } from '@lifeos/platform-desktop/node';
 
@@ -81,35 +82,10 @@ function main(): void {
     // port is opened and the page never sees a credential. Renderer input is
     // untrusted: validate before anything is dereferenced.
     try {
-      if (typeof method !== 'string') return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      const space = method.indexOf(' ');
-      if (space <= 0) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      const httpMethod = method.slice(0, space);
-      const path = method.slice(space + 1);
-      if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(httpMethod) || !path.startsWith('/v1/')) {
-        return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      }
-      const vaultParam =
-        params !== null && typeof params === 'object' && typeof (params as { vaultId?: unknown }).vaultId === 'string'
-          ? (params as { vaultId: string }).vaultId
-          : undefined;
+      const request = coreRequestFromIpc(method, params, randomUUID);
+      if (request === null) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
       composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
-      const envelope = await composed.handle({
-        method: httpMethod,
-        path,
-        body: params,
-        query: {},
-        context: {
-          actorId: 'owner',
-          vaultId: vaultParam !== undefined && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultParam) ? vaultParam : '',
-          // A page-chosen request id makes a retried write replay instead of running twice.
-          requestId:
-            params !== null && typeof params === 'object' && typeof (params as { requestId?: unknown }).requestId === 'string' &&
-            /^[A-Za-z0-9:_-]{8,128}$/.test((params as { requestId: string }).requestId)
-              ? (params as { requestId: string }).requestId
-              : randomUUID(),
-        },
-      });
+      const envelope = await composed.handle(request);
       return { ok: true, value: envelope };
     } catch {
       return { ok: false, error: 'MAIN_PROCESS_ERROR' };
