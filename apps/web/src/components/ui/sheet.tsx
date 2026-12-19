@@ -39,7 +39,7 @@ export function Sheet({ open, onOpenChange, trigger, title, hideTitle = false, d
           <Drawer.Handle className="mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-pill bg-line-strong" />
           <div className="flex items-start gap-2 px-4 pt-1">
             <div className="min-w-0 flex-1 pt-2">
-              <Drawer.Title className={cn('text-section text-ink text-balance', hideTitle && 'sr-only')}>{title}</Drawer.Title>
+              <Drawer.Title className={cn('line-clamp-2 text-section text-ink text-balance', hideTitle && 'sr-only')}>{title}</Drawer.Title>
               {description !== undefined ? (
                 <Drawer.Description className="mt-1 text-body text-ink-2 text-pretty">{description}</Drawer.Description>
               ) : null}

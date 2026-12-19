@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { add, formatMoney, type Money } from '@lifeos/core';
+import { add, type Money } from '@lifeos/core';
+import { displayMoney } from '../../../components/ui/amount.js';
 import './workspace-ui.css';
 
 export type WorkspaceScreenState = 'loading' | 'empty' | 'error' | 'ready';
@@ -76,7 +77,7 @@ export function sumMoney(values: readonly Money[], currency: string): Money | nu
 }
 
 export function moneyText(value: Money | null): string {
-  return value === null ? 'unknown' : formatMoney(value);
+  return value === null ? 'unknown' : displayMoney(value);
 }
 
 export function WorkspaceCard({ title, children, testId }: { title: string; children: ReactNode; testId?: string | undefined }) {

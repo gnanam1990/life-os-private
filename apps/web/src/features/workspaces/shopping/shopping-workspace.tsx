@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { formatMoney, type Money } from '@lifeos/core';
+import { type Money } from '@lifeos/core';
+import { displayMoney } from '../../../components/ui/amount.js';
 import { MonitorChip, isHttpsUrl, moneyText, parseMinorUnits, sumMoney, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from './workspace-ui.js';
 
 export interface ShoppingRequiredSpec {
@@ -86,7 +87,7 @@ function OfferRow({ offer, spec }: { offer: ShoppingOffer; spec: ShoppingRequire
   return (
     <tr data-testid={`offer-${offer.id}`}>
       <td>{offer.merchant}</td>
-      <td>{total === null ? 'unknown' : formatMoney(total)}</td>
+      <td>{total === null ? 'unknown' : displayMoney(total)}</td>
       <td>{reason === null ? 'Ranked' : `Not ranked: ${reason}`}</td>
       <td>{offer.observedAt}</td>
       <td><CheckoutCell url={offer.checkoutUrl} /></td>
@@ -154,7 +155,7 @@ function WatchCard({ target, onWait, onSetWatch }: {
       </label>
       {watchError !== null ? <p role="alert">{watchError}</p> : null}
       <button type="button" onClick={submitWatch}>Set a watch</button>
-      {target !== null ? <p>Current target: {formatMoney(target)}</p> : <p>No target price yet.</p>}
+      {target !== null ? <p>Current target: {displayMoney(target)}</p> : <p>No target price yet.</p>}
     </WorkspaceCard>
   );
 }

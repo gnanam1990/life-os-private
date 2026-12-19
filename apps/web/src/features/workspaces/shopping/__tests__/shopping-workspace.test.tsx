@@ -63,7 +63,7 @@ describe('Shopping workspace', () => {
   it('ranks only offers with the same model, condition, warranty, currency and complete fees', () => {
     render(<ShoppingWorkspace state="ready" data={baseData} />);
     expect(screen.getByTestId('best-offer').textContent).toContain('Merchant B');
-    expect(screen.getByTestId('best-offer').textContent).toContain('59500.00 INR');
+    expect(screen.getByTestId('best-offer').textContent).toContain('59,500.00 INR');
     expect(screen.getByTestId('offer-offer-variant').textContent).toContain('Not ranked');
     expect(screen.getByTestId('offer-offer-variant').textContent).toContain('different model');
   });

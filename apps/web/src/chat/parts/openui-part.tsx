@@ -5,7 +5,7 @@ import type { Transport } from '../../transport.js';
 import { caseDataClient } from './case-data-client.js';
 import { filterStatements, validateProgram } from '@lifeos/openui-lib/server';
 import { BoardCard, CardSkeleton } from '../../components/ui/card-templates.js';
-import { Chip } from '../../components/ui/chip.js';
+import { StandardNote } from '../../components/ui/standard-note.js';
 import { FALLBACK_REASONS, lookup } from '../copy.js';
 import { useOptionalThreadContext } from '../thread-context.js';
 import type { OpenUiPart } from '../types.js';
@@ -27,12 +27,7 @@ class RenderGuard extends Component<{ fallback: ReactNode; children: ReactNode }
 }
 
 function StandardTag({ reason }: { reason: string }) {
-  return (
-    <p className="mb-3 flex flex-wrap items-center gap-2 text-small text-ink-2">
-      <Chip>Standard view</Chip>
-      {reason}
-    </p>
-  );
+  return <StandardNote reason={reason} className="mb-3" />;
 }
 
 export function OpenUiBlock({ part }: { part: OpenUiPart }) {
@@ -48,7 +43,7 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
         <CompareBoard part={standardPart} payload={payload} />
       </div>
     ) : (
-      <BoardCard title="Standard view">
+      <BoardCard title="Compare offers">
         <StandardTag reason={reason} />
       </BoardCard>
     );
@@ -69,10 +64,12 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
   const program = filterStatements(part.program ?? '');
   const allowed = payload !== null ? boardIds(payload) : new Set<string>();
   const verdict = validateProgram(program, allowed, {});
-  if (!verdict.ok || payload === null || ctx === null) return standard(lookup(FALLBACK_REASONS, 'invalid_twice'));
+  // Each reason is the real one: the case did not load, or the program failed the same check here.
+  if (payload === null || ctx === null) return standard(lookup(FALLBACK_REASONS, 'case_unavailable'));
+  if (!verdict.ok) return standard(lookup(FALLBACK_REASONS, 'invalid_here'));
   return (
     <BoardCard title="Compare offers" onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
-      <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'invalid_twice')} />}>
+      <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'render_failed')} />}>
         <CaseData payload={payload} transport={ctx.transport} reload={ctx.casePayload?.reload ?? (() => {})}>
           <div data-density="thread" className="max-h-96 overflow-hidden">
             <Renderer library={library} response={program} onAction={onAction} />

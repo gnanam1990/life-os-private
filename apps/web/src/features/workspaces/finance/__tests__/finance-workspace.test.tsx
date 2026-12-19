@@ -91,7 +91,7 @@ describe('Finance and recovery workspace', () => {
 
   it('shows open reconciliation and explains that a matching amount alone cannot close the case', () => {
     render(<FinanceWorkspace state="ready" data={baseData} />);
-    expect(screen.getByTestId('open-amount').textContent).toContain('3000.00 INR');
+    expect(screen.getByTestId('open-amount').textContent).toContain('3,000.00 INR');
     expect(screen.getByText('A matching amount alone cannot close a case.')).toBeTruthy();
     expect(screen.getByText('A refund is never promised.')).toBeTruthy();
   });
@@ -140,8 +140,8 @@ describe('Finance and recovery workspace', () => {
     const duplicate = screen.getByTestId('duplicate-dup-1');
     expect(duplicate.textContent).toContain('merchant refund');
     expect(duplicate.textContent).toContain('merchant adjustment');
-    expect(duplicate.textContent).toContain('2000.00 INR');
-    expect(duplicate.textContent).toContain('1000.00 INR');
+    expect(duplicate.textContent).toContain('2,000.00 INR');
+    expect(duplicate.textContent).toContain('1,000.00 INR');
   });
 
   it('closes only through a named closure state supported by evidence', () => {

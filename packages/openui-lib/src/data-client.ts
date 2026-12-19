@@ -87,3 +87,12 @@ export interface DataClient {
   excludeOffer(offerId: string, excluded: boolean): Promise<void>;
   refreshLookup(id: string): Promise<void>;
 }
+
+/** "32,000.00 INR": whole units grouped in thousands, the same display as the app's amounts. */
+export function moneyText(money: { amountMinor: number; currency: string }): string {
+  const sign = money.amountMinor < 0 ? '-' : '';
+  const absolute = Math.abs(money.amountMinor);
+  const whole = String(Math.trunc(absolute / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fraction = absolute % 100;
+  return `${sign}${whole}.${String(fraction).padStart(2, '0')} ${money.currency}`;
+}

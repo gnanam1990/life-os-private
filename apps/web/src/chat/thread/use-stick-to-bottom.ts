@@ -3,7 +3,7 @@
  * From UI-TARS Desktop (https://github.com/bytedance/UI-TARS-desktop),
  * multimodal/tarko/agent-ui/src/standalone/chat/hooks/useScrollToBottom.ts, commit 3ac2cb8d. Licensed under the Apache License 2.0;
  * see third_party/ui-tars-desktop/LICENSE.
- * Modified by Life OS contributors, 2026: dropped replay mode and jotai; owner sends are signalled by a counter; reduced motion respected.
+ * Modified by Life OS contributors, 2026: dropped replay mode and jotai; owner sends are signalled by a counter; reduced motion respected; the scroll handler is returned for the element's onScroll.
  * SPDX-License-Identifier: Apache-2.0
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -27,6 +27,9 @@ interface UseStickToBottomReturn {
   containerRef: React.RefObject<HTMLDivElement | null>;
   showJumpToLatest: boolean;
   scrollToBottom: (smooth?: boolean) => void;
+  /** Put on the scrolling element. A listener added in an effect would stay on the first
+   * element only, and the thread view mounts its container after the skeleton. */
+  onScroll: () => void;
 }
 
 function prefersReducedMotion(): boolean {
@@ -96,17 +99,6 @@ export function useStickToBottom({ threshold = 50, contentKey, sessionId, ownerS
     };
   }, [sessionId, hasContent, handleScroll, scrollToBottom]);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
-    container.addEventListener('scroll', handleScroll, { passive: true });
-    const timer = setTimeout(handleScroll, SCROLL_CHECK_DELAY);
-    return () => {
-      container.removeEventListener('scroll', handleScroll);
-      clearTimeout(timer);
-    };
-  }, [handleScroll]);
-
   // Re-check when content changes; never scroll for app content.
   useEffect(() => {
     const timer = setTimeout(handleScroll, SCROLL_CHECK_DELAY);
@@ -121,5 +113,5 @@ export function useStickToBottom({ threshold = 50, contentKey, sessionId, ownerS
     return () => clearTimeout(timer);
   }, [ownerSendCount, scrollToBottom]);
 
-  return { containerRef, showJumpToLatest, scrollToBottom };
+  return { containerRef, showJumpToLatest, scrollToBottom, onScroll: handleScroll };
 }

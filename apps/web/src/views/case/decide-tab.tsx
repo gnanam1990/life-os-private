@@ -3,6 +3,7 @@ import { Decide, type DecideOption } from '../../features/first-case/decide.js';
 import { ConnectedDraftStudio } from '../../features/drafts/connected-studio.js';
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { routeHref } from '../../router.js';
+import { shortDate } from '../../chat/format.js';
 import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
 import { scenariosFor } from './judgement-tabs.js';
 
@@ -16,7 +17,7 @@ export function decideOptions(data: CasePayload): DecideOption[] {
     if (seen.has(s.optionId) || s.optionId === 'wait') continue;
     seen.add(s.optionId);
     const invalid = s.state === 'incomplete' || s.state === 'stale';
-    options.push({ id: s.optionId, label: LABELS[s.optionId] ?? s.optionId, valid: !invalid, ...(invalid ? { invalidReason: `the figures for ${s.optionId} are ${s.state}` } : {}) });
+    options.push({ id: s.optionId, label: LABELS[s.optionId] ?? s.optionId, valid: !invalid, ...(invalid ? { invalidReason: `its figures are ${s.state}` } : {}) });
   }
   options.push({ id: 'wait', label: 'Wait', valid: true });
   return options;
@@ -30,7 +31,7 @@ function Decided({ transport, data }: CaseTabProps) {
     <section aria-label="Decision">
       <h1>Decide</h1>
       <p>
-        You chose <strong>{LABELS[decision.choice] ?? decision.choice}</strong> on {decision.decidedAt.slice(0, 10)}. Check in on {decision.checkInDate}.
+        You chose <strong>{LABELS[decision.choice] ?? decision.choice}</strong> on {shortDate(decision.decidedAt)}. Check in on {shortDate(decision.checkInDate)}.
       </p>
       {decision.reason.length > 0 ? <p>Reason: {decision.reason}</p> : null}
       <p>Nothing was sent or bought.</p>

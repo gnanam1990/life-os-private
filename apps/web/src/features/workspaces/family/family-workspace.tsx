@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { formatMoney, type Money } from '@lifeos/core';
+import { type Money } from '@lifeos/core';
+import { displayMoney } from '../../../components/ui/amount.js';
 import { MonitorChip, parseMinorUnits, sumMoney, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from '../shopping/workspace-ui.js';
 
 export interface FamilyNeedWant {
@@ -42,12 +43,12 @@ export interface FamilyWorkspaceProps {
 
 function amountOrHidden(canSeeAmounts: boolean, amount: Money | null): string {
   if (!canSeeAmounts) return 'Amount hidden';
-  return amount === null ? 'not received' : formatMoney(amount);
+  return amount === null ? 'not received' : displayMoney(amount);
 }
 
 function totalOrHidden(canSeeAmounts: boolean, total: Money | null): string {
   if (!canSeeAmounts) return 'Amount hidden';
-  return total === null ? 'mixed currencies' : formatMoney(total);
+  return total === null ? 'mixed currencies' : displayMoney(total);
 }
 
 function MinorAmountButton({ disabled, label, onClick }: { disabled: boolean; label: string; onClick: () => void }) {

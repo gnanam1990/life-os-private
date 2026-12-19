@@ -143,6 +143,10 @@ export const FALLBACK_REASONS: Readonly<Record<string, string>> = {
   endpoint_unreachable: 'The model endpoint did not answer.',
   invalid_twice: 'The generated layout failed its checks twice.',
   route_none: 'This workspace does not allow model calls.',
+  // Reasons found in the page, not by the server's pipeline.
+  invalid_here: 'The generated layout did not pass its checks on this device.',
+  render_failed: 'The generated layout could not be drawn.',
+  case_unavailable: 'The case could not be loaded for the generated layout.',
 };
 
 /** Words for a key no table has yet: never blank, never a raw key with underscores. */

@@ -3,6 +3,8 @@ import type { Transport } from '../transport.js';
 import { usePrivateDisplay } from '../private-display.js';
 import { ValueLabel } from '../components/value-label.js';
 import { unwrapData } from './envelope.js';
+import { displayMoney } from '../components/ui/amount.js';
+import { exactTime, relativeTime, shortDate } from '../chat/format.js';
 
 interface ServiceCase {
   id: string;
@@ -65,29 +67,47 @@ interface TodayData {
 function Row({ row }: { row: TodayRow }) {
   const privateDisplay = usePrivateDisplay();
   return (
-    <li className={`lo-row lo-row-${row.state ?? 'normal'}`}>
-      <span>{row.workspace}</span>{' '}
-      {row.caseId !== undefined ? <a href={`#/cases/${row.caseId}/capture`}><strong>{row.title}</strong></a> : <strong>{row.title}</strong>}
-      {row.deadline !== null ? <span> — due {row.deadline}</span> : null}
-      {row.state === 'stale' ? (
-        <span>
-          {' '}
-          <ValueLabel label="stale" /> {row.staleText}
+    <li className={`lo-row lo-row-${row.state ?? 'normal'} flex min-w-0 flex-col gap-1 rounded-input border border-line bg-card px-4 py-3`}>
+      <span className="text-small text-ink-2">{row.workspace}</span>
+      <span className="min-w-0 font-medium text-ink">
+        {row.caseId !== undefined ? (
+          <a href={`#/cases/${row.caseId}/capture`} className="no-underline hover:underline">
+            {row.title}
+          </a>
+        ) : (
+          row.title
+        )}
+      </span>
+      {row.deadline !== null || row.state === 'stale' || row.state === 'alert' || (!privateDisplay && (row.amountMinor !== undefined || row.ownerName !== undefined)) ? (
+        <span className="flex flex-wrap items-center gap-2 text-small text-ink">
+          {row.deadline !== null ? <span>Due {shortDate(row.deadline)}</span> : null}
+          {row.state === 'stale' ? (
+            <span className="inline-flex items-center gap-2">
+              <ValueLabel label="stale" /> {row.staleText}
+            </span>
+          ) : null}
+          {row.state === 'alert' ? <span role="status">{row.alertText}</span> : null}
+          {!privateDisplay && row.amountMinor !== undefined ? (
+            <span data-testid="row-amount" className="figures">
+              {displayMoney({ amountMinor: row.amountMinor, currency: row.currency ?? '' })}
+            </span>
+          ) : null}
+          {!privateDisplay && row.ownerName !== undefined ? <span data-testid="row-owner">{row.ownerName}</span> : null}
         </span>
       ) : null}
-      {row.state === 'alert' ? <span role="status"> {row.alertText}</span> : null}
-      {!privateDisplay && row.amountMinor !== undefined ? (
-        <span data-testid="row-amount">
-          {' '}
-          {row.amountMinor} {row.currency}
-        </span>
-      ) : null}
-      {!privateDisplay && row.ownerName !== undefined ? <span data-testid="row-owner"> {row.ownerName}</span> : null}
-      <div>
-        <small>
-          Waiting: {row.waitingConsequence}. Next: {row.nextAction}.{row.lastCheck !== null ? ` Last changed ${row.lastCheck}.` : ''}
-        </small>
-      </div>
+      <small className="text-small text-ink-2">
+        Waiting: {row.waitingConsequence}. Next: {row.nextAction}.
+        {row.lastCheck !== null ? (
+          <>
+            {' '}
+            Last changed{' '}
+            <time dateTime={row.lastCheck} title={exactTime(row.lastCheck)}>
+              {relativeTime(row.lastCheck)}
+            </time>
+            .
+          </>
+        ) : null}
+      </small>
     </li>
   );
 }

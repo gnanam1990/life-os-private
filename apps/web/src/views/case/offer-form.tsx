@@ -1,4 +1,5 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { displayMoney } from '../../components/ui/amount.js';
 import { apiPost } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
@@ -8,6 +9,7 @@ import { PrefillNote, prefillAmount, type PrefillProps } from './case-inputs.js'
 // any other offer, and always available whether or not a lookup key exists.
 export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
+  const [saved, setSaved] = useState<string | null>(null);
   const currency = data.case.currency;
   // In a chat card the price may start from the owner's message ("new one 32000").
   const offer = prefill?.offer ?? null;
@@ -34,8 +36,11 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
       url: formText(form, 'url'),
       ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v !== undefined)),
     };
-    void run(() => apiPost(transport, `/v1/cases/${data.case.id}/offers`, body)).then((saved) => {
-      if (saved) formEl.reset();
+    setSaved(null);
+    void run(() => apiPost(transport, `/v1/cases/${data.case.id}/offers`, body)).then((ok) => {
+      if (!ok) return;
+      formEl.reset();
+      setSaved(`Saved: ${body.seller}, ${displayMoney(body.price)} (owner-entered). It is in Compare.`);
     });
   };
   return (
@@ -72,6 +77,7 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
         Listing link <input name="url" type="url" pattern="https?://.+" required />
       </label>
       <button type="submit" disabled={busy}>Save offer</button>
+      {saved !== null && error === null ? <p role="status">{saved}</p> : null}
       {error !== null ? <p role="alert">{error}</p> : null}
     </form>
   );

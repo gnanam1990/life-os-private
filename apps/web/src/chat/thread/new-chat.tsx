@@ -4,6 +4,7 @@ import type { Workspace } from '@lifeos/contracts';
 import { Button } from '../../components/ui/button.js';
 import { MutedPanel } from '../../components/ui/card.js';
 import { Masked } from '../../components/ui/masked.js';
+import { cn } from '../../components/ui/cn.js';
 import { SummaryCard } from '../../components/ui/card-templates.js';
 import { apiGet } from '../../api.js';
 import { go } from '../../router.js';
@@ -127,8 +128,9 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
         </h1>
         <TodayBlock transport={transport} workspaces={workspaces} />
       </section>
-      <div className="flex flex-col gap-3">
-        {needsSetup ? <MarketCurrencyForm transport={transport} onSaved={setup.reload} /> : null}
+      {/* Held invisible until the settings read settles, so the first-run form never pushes the composer down after it shows. */}
+      <div className={cn('flex flex-col gap-3', !setup.settled && 'invisible')}>
+        {needsSetup ? <MarketCurrencyForm layout="first-run" transport={transport} onSaved={setup.reload} /> : null}
         <Composer
           ref={composer}
           transport={transport}

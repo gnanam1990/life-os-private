@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSchema, MoneySchema, type Action, type Money } from '@lifeos/contracts';
-import { formatMoney, prepare } from '@lifeos/core';
+import { prepare } from '@lifeos/core';
+import { displayMoney } from '../../components/ui/amount.js';
 import { Masked } from '../../private-display.js';
 import type { Transport } from '../../transport.js';
 
@@ -217,7 +218,7 @@ function DetailRows({ details }: { details: ExactActionDetails }) {
       <dd className="m-0">{details.quantity}</dd>
       <dt className="font-medium text-[var(--lo-ink-2)]">Amount</dt>
       <dd className="m-0">
-        <Masked>{formatMoney(details.amount)}</Masked>
+        <Masked>{displayMoney(details.amount)}</Masked>
       </dd>
       <dt className="font-medium text-[var(--lo-ink-2)]">Exact message</dt>
       <dd className="m-0">

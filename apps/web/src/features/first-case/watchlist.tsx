@@ -1,5 +1,5 @@
 import type { Money } from '@lifeos/contracts';
-import { formatMoney } from '@lifeos/core';
+import { displayMoney } from '../../components/ui/amount.js';
 
 export interface WatchObservation {
   amount: Money;
@@ -47,19 +47,19 @@ export function Watchlist({ watches, replaceRemaining, today }: WatchlistProps) 
             {w.trackingSince === now && <p>tracking since today</p>}
             {met && (
               <p>
-                Target met — {formatMoney(w.latestObservation!)}
+                Target met — {displayMoney(w.latestObservation!)}
                 {replaceRemaining !== null &&
                   replaceRemaining.amountMinor < 0 &&
-                  ` — replacing is short by ${formatMoney({ amountMinor: -replaceRemaining.amountMinor, currency: replaceRemaining.currency })}.`}
+                  ` — replacing is short by ${displayMoney({ amountMinor: -replaceRemaining.amountMinor, currency: replaceRemaining.currency })}.`}
               </p>
             )}
             {w.targetEditedByOwner === true && <span>Manual change</span>}
-            <p>Target: {formatMoney(w.target)}</p>
-            <p>Spent on checks: {formatMoney(w.spentTotal)}</p>
+            <p>Target: {displayMoney(w.target)}</p>
+            <p>Spent on checks: {displayMoney(w.spentTotal)}</p>
             <ul>
               {w.observations.map((o) => (
                 <li key={o.observedAt}>
-                  {formatMoney(o.amount)} at {o.observedAt}
+                  {displayMoney(o.amount)} at {o.observedAt}
                 </li>
               ))}
             </ul>

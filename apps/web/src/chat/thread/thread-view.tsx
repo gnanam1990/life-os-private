@@ -45,7 +45,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const threadId = data.thread?.id ?? null;
   const last = data.messages[data.messages.length - 1];
   const contentKey = `${data.messages.length}:${last?.parts.length ?? 0}:${last?.status ?? ''}:${data.pending.length}`;
-  const { containerRef, showJumpToLatest, scrollToBottom } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
+  const { containerRef, showJumpToLatest, scrollToBottom, onScroll } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
   const reply = runningReply(data.messages);
   const tz = useMemo(deviceTimeZone, []);
   // threadId is null until the conversation has loaded, so what loads first never counts as arriving.
@@ -53,6 +53,12 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;
   const cardsReady = useCardBodyReady();
   const hasCards = data.messages.some((m) => m.parts.some((p) => p.kind === 'card'));
+
+  // A choice is the owner speaking too: its message scrolls into view like a typed one.
+  const choose = (messageId: string, index: number): Promise<string | null> => {
+    setSends((n) => n + 1);
+    return thread.choose(messageId, index);
+  };
 
   const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
     setSends((n) => n + 1);
@@ -100,7 +106,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
         }
       }}
     >
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
+      <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
         <div className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-6 pb-8 md:px-6">
           {data.hasMore ? (
             <Button
@@ -128,7 +134,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
                   // A reply that arrives while the conversation is open rises in; what was there on open shows at once.
                   <ReplyTextContext.Provider value={ownerTextOf(rows, m.replyTo)}>
                     <div className={arrived(m.id) ? 'animate-rise-in' : undefined}>
-                      <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} animateParts={arrived(m.id) || m.status === 'running' || m.status === 'pending'} onChoose={thread.choose} onRetry={thread.retryPart} />
+                      <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} animateParts={arrived(m.id) || m.status === 'running' || m.status === 'pending'} onChoose={choose} onRetry={thread.retryPart} />
                     </div>
                   </ReplyTextContext.Provider>
                 )}

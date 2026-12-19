@@ -545,10 +545,13 @@
   }
 }
 
-/* Thin, quiet scrollbars that follow the theme. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--lo-line-strong) transparent;
+/* Thin, quiet scrollbars that follow the theme. In the base layer, so a strip that hides its
+   bar ([scrollbar-width:none] on the tab list) wins over it. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--lo-line-strong) transparent;
+  }
 }
 
 /* Every amount, count, date column and timer */

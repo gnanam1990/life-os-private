@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { formatMoney } from '@lifeos/core';
+import { displayMoney } from '../../components/ui/amount.js';
 import { apiPost } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
@@ -36,7 +36,7 @@ export function WatchForm({ transport, data, reload }: CaseTabProps) {
         <ul>
           {data.watches.map((w) => (
             <li key={w.id}>
-              {w.subject.modelNumber}: target {formatMoney(w.target)}, {w.state}, every {w.everyHours} h until {w.limits.endDate}
+              {w.subject.modelNumber}: target {displayMoney(w.target)}, {w.state}, every {w.everyHours} h until {w.limits.endDate}
             </li>
           ))}
         </ul>

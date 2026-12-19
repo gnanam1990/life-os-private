@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { DataClientContext } from '@lifeos/openui-lib';
+import { caseDataClient } from '../../chat/parts/case-data-client.js';
+import { Button } from '../../components/ui/button.js';
+import { useMemo, useState } from 'react';
 import type { Offer as StoredOffer } from '@lifeos/contracts';
 import { Compare, type CompareActionName, type Offer } from '../../features/first-case/compare.js';
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { go } from '../../router.js';
-import type { CaseTabProps } from './case-data.js';
+import { boardIds, type CaseTabProps } from './case-data.js';
+import { FALLBACK_REASONS, lookup as copyFor } from '../../chat/copy.js';
 import { OfferForm } from './offer-form.js';
 import { WatchForm } from './watch-form.js';
 
@@ -29,6 +33,7 @@ export function CompareTab(props: CaseTabProps) {
   const [note, setNote] = useState<string | null>(null);
   const [program, setProgram] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const client = useMemo(() => caseDataClient(data, transport, reload), [data, transport, reload]);
 
   const lookup = async (): Promise<void> => {
     setBusy(true);
@@ -44,10 +49,12 @@ export function CompareTab(props: CaseTabProps) {
   };
   const generate = async (): Promise<void> => {
     setBusy(true);
+    setNote('Generating a layout…');
     const res = await apiPost<ScreenReply>(transport, `/v1/cases/${data.case.id}/screen`, {});
     setBusy(false);
     if (!res.ok) return setNote(describeFailure(res));
-    if (res.data.fallback) return setNote(`No generated layout (${res.data.reason}). The standard table below shows the same facts.`);
+    setNote(null);
+    if (res.data.fallback) return setNote(`No generated layout. ${copyFor(FALLBACK_REASONS, res.data.reason)} The standard table below shows the same facts.`);
     setProgram(res.data.program);
   };
   const onAction = (name: CompareActionName, params: Readonly<Record<string, unknown>>): void => {
@@ -67,18 +74,29 @@ export function CompareTab(props: CaseTabProps) {
 
   return (
     <div className="lo-case-tab">
-      <div>
-        <button type="button" disabled={busy} onClick={() => void lookup()}>Look up prices</button>{' '}
-        <button type="button" disabled={busy || data.offers.length === 0} onClick={() => void generate()}>Generate a layout</button>
-      </div>
+      {/* With no offers the empty state carries both choices; the bar appears once there is something to refresh. */}
+      {data.offers.length > 0 ? (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <Button size="sm" disabled={busy} onClick={() => void lookup()}>
+            Look up prices
+          </Button>
+          <Button size="sm" disabled={busy} onClick={() => void generate()}>
+            Generate a layout
+          </Button>
+        </div>
+      ) : null}
       {note !== null ? <p role="status">{note}</p> : null}
-      <Compare
-        offers={data.offers.map(toCompareOffer)}
-        program={program}
-        onAction={onAction}
-        onLookup={() => void lookup()}
-        onEnterFigure={() => document.getElementById('enter-offer')?.querySelector('input')?.focus()}
-      />
+      {/* The generated components read their figures from the stored case, as in the thread. */}
+      <DataClientContext.Provider value={client}>
+        <Compare
+          offers={data.offers.map(toCompareOffer)}
+          program={program}
+          allowedIds={boardIds(data)}
+          onAction={onAction}
+          onLookup={() => void lookup()}
+          onEnterFigure={() => document.getElementById('enter-offer')?.querySelector('input')?.focus()}
+        />
+      </DataClientContext.Provider>
       <OfferForm {...props} />
       <WatchForm {...props} />
     </div>

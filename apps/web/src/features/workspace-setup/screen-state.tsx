@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Money } from '@lifeos/contracts';
-import { formatMoney } from '@lifeos/core';
+import { displayMoney } from '../../components/ui/amount.js';
 
 export type ScreenStatus = 'loading' | 'error' | 'empty' | 'success';
 
@@ -89,7 +89,7 @@ export function EmptyLine({ children }: { children: ReactNode }) {
 }
 
 export function MoneyText({ value }: { value: Money }) {
-  return <span>{formatMoney(value)}</span>;
+  return <span>{displayMoney(value)}</span>;
 }
 
 export function MinorUnits({ value, suffix }: { value: number; suffix: string }) {

@@ -17,7 +17,7 @@ import {
   TripMapProps,
   WatchCardProps,
 } from './schemas.js';
-import type { DataClient } from './data-client.js';
+import { moneyText, type DataClient } from './data-client.js';
 
 export const DataClientContext = createContext<DataClient | null>(null);
 
@@ -99,6 +99,18 @@ const OpinionColumns = defineComponent({
   ),
 });
 
+// The tag text of each stance (UIUX spec, Opinions). The raw word stays in data-stance.
+const STANCE_WORDS: Readonly<Record<string, string>> = {
+  repair: 'Repair',
+  replace: 'Replace',
+  buy: 'Buy now',
+  wait: 'Wait',
+  watch: 'Watch the price',
+  question: 'Question',
+  abstain: 'Not enough evidence',
+  insufficient_history: 'I need more comparable decisions',
+};
+
 const Opinion = defineComponent({
   name: 'Opinion',
   props: OpinionProps,
@@ -106,7 +118,7 @@ const Opinion = defineComponent({
     'One opinion: its stance, at most three short reason labels, and the evidence it rests on.',
   component: (input: In<{ stance: string; reasons: string[]; evidenceIds: string[] }>) => (
     <article data-stance={input.props.stance}>
-      <p>{input.props.stance}</p>
+      <p>{STANCE_WORDS[input.props.stance] ?? input.props.stance.replace(/_/g, ' ')}</p>
       <ul>
         {input.props.reasons.map((reason) => (
           <li key={reason}>{reason}</li>
@@ -221,7 +233,7 @@ const OfferCard = defineComponent({
         <p>
           {o.store}, {o.condition}
         </p>
-        {o.incomplete ? <span>Incomplete. Not ranked.</span> : null}
+        {o.incomplete ? <span>Incomplete. Not ranked.</span> : <p className="figures">{moneyText({ amountMinor: o.amountMinor, currency: o.currency })}</p>}
         {o.excluded ? <span>Excluded</span> : null}
         {o.possibleVariantMatch ? <span>Different variant</span> : null}
       </article>

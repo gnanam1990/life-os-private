@@ -30,7 +30,7 @@ const baseData: SubscriptionsData = {
 describe('Subscriptions workspace', () => {
   it('shows the cost timeline and integer horizon cost', () => {
     render(<SubscriptionsWorkspace state="ready" data={baseData} />);
-    expect(screen.getByTestId('subscription-horizon-cost').textContent).toContain('2388.00 INR');
+    expect(screen.getByTestId('subscription-horizon-cost').textContent).toContain('2,388.00 INR');
     expect(screen.getByText('2026-10-20')).toBeTruthy();
     expect(screen.getByText('pending')).toBeTruthy();
   });

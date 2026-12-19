@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { EngineInput, ScenarioOutput } from '@lifeos/core';
 import { preview } from '@lifeos/core';
-import { Amount } from '../../components/ui/amount.js';
+import { Amount, majorUnitsText } from '../../components/ui/amount.js';
+import { toMinor } from '../../views/case/case-data.js';
 import { StateChip } from '../../components/ui/chip.js';
 
 export interface PlanImpactProps {
@@ -42,6 +43,9 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
   void onModelCall;
   const [whatIfPriceMinor, setWhatIfPriceMinor] = useState<number | null>(null);
   const [keepUpgrade, setKeepUpgrade] = useState(true);
+  // What the owner is typing in the price field, in whole units ("32,000"); null shows the
+  // current figure. The engine still gets minor units.
+  const [priceText, setPriceText] = useState<string | null>(null);
   const saved = scenarioRows(input, null, true);
   const rows = scenarioRows(input, whatIfPriceMinor, keepUpgrade);
 
@@ -95,15 +99,28 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
           max={sliderMax}
           step={100}
           value={whatIfPriceMinor ?? observedPrice ?? 0}
-          onChange={(e) => setWhatIfPriceMinor(Number(e.target.value))}
+          onChange={(e) => {
+            setPriceText(null);
+            setWhatIfPriceMinor(Number(e.target.value));
+          }}
         />
       </label>
-      <input
-        type="number"
-        aria-label="Replacement price number"
-        value={whatIfPriceMinor ?? observedPrice ?? 0}
-        onChange={(e) => setWhatIfPriceMinor(Number(e.target.value))}
-      />
+      <label>
+        Replacement price ({input.currency})
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          className="figures"
+          value={priceText ?? majorUnitsText(whatIfPriceMinor ?? observedPrice ?? 0)}
+          onChange={(e) => {
+            setPriceText(e.target.value);
+            const minor = toMinor(e.target.value);
+            if (minor !== null) setWhatIfPriceMinor(minor);
+          }}
+          onBlur={() => setPriceText(null)}
+        />
+      </label>
       {whatIfPriceMinor !== null && whatIfPriceMinor !== observedPrice && <p>What-if price</p>}
       <label>
         Keep the upgrade
@@ -114,6 +131,7 @@ export function PlanImpact({ input, onModelCall }: PlanImpactProps) {
         type="button"
         onClick={() => {
           setWhatIfPriceMinor(null);
+          setPriceText(null);
           setKeepUpgrade(true);
         }}
       >

@@ -1,5 +1,7 @@
 import type { FormEvent } from 'react';
-import { formatMoney, type FormPrefill } from '@lifeos/core';
+import { type FormPrefill } from '@lifeos/core';
+import { shortDate } from '../../chat/format.js';
+import { displayMoney } from '../../components/ui/amount.js';
 import { apiPatch, apiPost, apiPut, withRevision } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
@@ -46,7 +48,7 @@ export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps 
   return (
     <form aria-label="Budget" onSubmit={submit}>
       <h2>Budget</h2>
-      {data.envelope !== null ? <p>Stored: {formatMoney(data.envelope.amount)}, tight below {formatMoney(data.envelope.tightMargin)} (owner-entered)</p> : <p>No budget entered yet.</p>}
+      {data.envelope !== null ? <p>Stored: {displayMoney(data.envelope.amount)}, tight below {displayMoney(data.envelope.tightMargin)} (owner-entered)</p> : <p>No budget entered yet.</p>}
       <PrefillNote prefill={prefill} currency={currency} />
       <label>
         Money available ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
@@ -77,7 +79,7 @@ export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & P
   return (
     <form aria-label="Repair quote" onSubmit={submit}>
       <h2>Repair quote</h2>
-      {data.quote !== null ? <p>Stored: {formatMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${data.quote.validUntil.slice(0, 10)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
+      {data.quote !== null ? <p>Stored: {displayMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${shortDate(data.quote.validUntil)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
       <PrefillNote prefill={prefill} currency={currency} />
       <label>
         Quote ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
@@ -118,7 +120,7 @@ export function TripForm({ transport, data, reload, prefill }: CaseTabProps & Pr
       <ul>
         {data.tripComponents.map((c) => (
           <li key={c.id}>
-            {c.name}: {formatMoney(c.amount)}
+            {c.name}: {displayMoney(c.amount)}
             {c.refundableUntil !== null ? `, refundable until ${c.refundableUntil.slice(0, 10)}` : ', not refundable'}{' '}
             <button type="button" aria-pressed={c.locked} disabled={busy} onClick={() => toggle(c.id, c.revision, { locked: !c.locked })}>
               {c.locked ? `Unlock ${c.name}` : `Lock ${c.name}`}
