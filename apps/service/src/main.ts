@@ -22,7 +22,11 @@ if (monidKey !== undefined) secrets.set('MONID_API_KEY', monidKey);
 
 // Vault keys persist per vault in the data directory (mode 0600), so a restart
 // reopens existing databases instead of locking them behind a fresh key.
-const keyFile = (vaultId: string) => join(dataDir, `vault-${vaultId}.key`);
+const keyFile = (vaultId: string) => {
+  // Ids are validated here too: restore imports a key before reposFor runs.
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(vaultId)) throw new Error('invalid vault id');
+  return join(dataDir, `vault-${vaultId}.key`);
+};
 
 const ports: Ports = {
   clock: { now: () => new Date(), timezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone },
@@ -43,14 +47,27 @@ const ports: Ports = {
     },
     async createVaultKey(vaultId: string) {
       const key = new Uint8Array(randomBytes(32));
-      keys.set(vaultId, key);
+      // Persist first: a key that exists only in memory must never open a vault.
       await mkdir(dataDir, { recursive: true });
       await writeFile(keyFile(vaultId), key, { mode: 0o600 });
+      keys.set(vaultId, key);
       return key;
     },
     async deleteVaultKey(vaultId: string) {
       keys.delete(vaultId);
       await rm(keyFile(vaultId), { force: true });
+    },
+    async importVaultKey(vaultId: string, key: Uint8Array) {
+      const cached = keys.get(vaultId);
+      if (cached !== undefined && !cached.every((b, idx) => b === key[idx])) {
+        // A read already opened this vault with another key: fail cleanly
+        // instead of saving a key that cannot reopen the database.
+        throw new Error('vault already initialized with a different key');
+      }
+      // Persist first, cache second: a failed write never strands the restore.
+      await mkdir(dataDir, { recursive: true });
+      await writeFile(keyFile(vaultId), key, { mode: 0o600 });
+      keys.set(vaultId, key);
     },
   },
   secretStore: {

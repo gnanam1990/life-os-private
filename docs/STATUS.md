@@ -19,3 +19,4 @@
 | M27 | Devin | upcoming | pending | services for Personal, Office, Startup, Industry, Trading, Property, Vehicles, Health, Education, Events and Developer with their limits |
 | M29 | Devin | upcoming | pending | authority levels, restricted kinds with no executor, the twelve-state action machine with prepare/approve/reject/handoff routes |
 | M31 | Devin | upcoming | pending | episode lifecycle, per-use permissions, sealed predictions with leakage exclusion, effective counts, revocation cascade and the adapter gate |
+| M33 | Devin | upcoming | pending | panic lock blocks grants/actions/outside ops, AES-256-GCM backup v1 with the key outside the file, empty-install restore with owner isolation, append-only hash-chained audit journal |

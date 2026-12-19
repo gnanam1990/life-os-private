@@ -28,6 +28,9 @@ export interface KeyProvider {
   getVaultKey(vaultId: string): Promise<Result<Uint8Array, 'NOT_FOUND' | 'LOCKED'>>;
   createVaultKey(vaultId: string): Promise<Uint8Array>;
   deleteVaultKey(vaultId: string): Promise<void>;
+  // Restore installs the key the recovery key unwraps. Optional: a host that
+  // cannot import keys rejects restores onto fresh installs honestly.
+  importVaultKey?(vaultId: string, key: Uint8Array): Promise<void>;
 }
 
 export type SecretName = 'MONID_API_KEY' | 'OPENAI_API_KEY' | 'LOCAL_MODEL_API_KEY';
