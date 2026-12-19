@@ -75,7 +75,7 @@ export const ROUTES: readonly RouteSpec[] = [
   { method: 'POST', path: '/v1/cases/{id}/decision', request: z.strictObject({ choice: z.string(), reason: z.string(), checkInDate: z.string(), isException: z.boolean() }), response: objectResponse(DecisionSchema) },
   { method: 'POST', path: '/v1/cases/{id}/outcome', request: z.strictObject({ outcome: z.string(), outcomeDate: z.string() }), response: objectResponse(DecisionSchema) },
   { method: 'GET', path: '/v1/cases/{id}/events', request: z.undefined(), response: z.unknown() },
-  { method: 'POST', path: '/v1/watches', request: z.strictObject({ caseId, subject: z.strictObject({ modelNumber: z.string(), market: z.string(), condition: z.string() }), target: z.unknown(), everyHours: z.number().int().min(1) }), response: objectResponse(WatchSchema) },
+  { method: 'POST', path: '/v1/watches', request: z.strictObject({ caseId, subject: z.strictObject({ modelNumber: z.string(), market: z.string(), condition: z.string() }), target: z.unknown(), everyHours: z.number().int().min(1), limits: z.strictObject({ callsPerDay: z.number().int().min(1), totalSpendUsd: z.number().min(0), endDate: z.string() }) }), response: objectResponse(WatchSchema) },
   { method: 'PATCH', path: '/v1/watches/{id}', request: z.strictObject({ target: z.unknown().optional(), state: z.enum(['active', 'paused', 'stopped']).optional() }), response: objectResponse(WatchSchema) },
   { method: 'POST', path: '/v1/watches/{id}/check', request: z.strictObject({ requestId }), response: objectResponse(ObservationSchema) },
   { method: 'GET', path: '/v1/receipts', request: z.undefined(), response: listOf(OutboundCallSchema) },

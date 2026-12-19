@@ -146,6 +146,8 @@ export interface LookupBroker {
     vaultId: string;
     caseId?: string;
     idempotencyKey: string;
+    // Marks the receipt row so callers can attribute spend, e.g. a watch id.
+    receiptPurpose?: string;
   }): Promise<LookupResult>;
 }
 

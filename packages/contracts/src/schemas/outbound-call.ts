@@ -18,6 +18,8 @@ export const OutboundCallSchema = z.strictObject({
     z.null()
   ]),
   "runId": z.string().min(1),
+  // Which subsystem placed the call, e.g. "watch:watch_..."; optional and additive.
+  "purpose": z.string().min(1).optional(),
   "status": z.enum(["ok", "no_result", "blocked_cap", "above_cost_cap", "not_set_up", "credit_used_up", "timeout_stale", "rate_limited", "endpoint_retired", "failed"]),
   "vaultId": z.string().regex(/^vault_[0-9A-HJKMNP-TV-Z]{26}$/),
 });

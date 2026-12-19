@@ -134,6 +134,7 @@ export class LookupBrokerImpl implements LookupBroker {
       vaultId: string;
       caseId?: string;
       idempotencyKey: string;
+      receiptPurpose?: string;
     },
     endpoint: { provider: string; path: string },
   ): Promise<{ result: LookupResult }> {
@@ -200,7 +201,7 @@ export class LookupBrokerImpl implements LookupBroker {
   }
 
   private async writeReceiptRow(
-    req: { kind: LookupKind; fields: Readonly<Record<string, string | number>>; vaultId: string; caseId?: string },
+    req: { kind: LookupKind; fields: Readonly<Record<string, string | number>>; vaultId: string; caseId?: string; receiptPurpose?: string },
     endpoint: { provider: string; path: string },
     startedMs: number,
     status: OutboundCall['status'],

@@ -245,6 +245,21 @@ export function buildScenarios(input: EngineInput): readonly ScenarioOutput[] {
   return scenarios;
 }
 
+// buy_or_wait compares the landed cost of the offer against the budget:
+// buy pays now, wait defers, watch defers with a price watch, drop spends nothing.
+export function buildPurchaseScenarios(input: EngineInput): readonly ScenarioOutput[] {
+  const zero: Money = { amountMinor: 0, currency: input.currency };
+  // Subtracting a zero amount in the same currency is the envelope itself.
+  const baseFree = input.envelope;
+  const landed = input.replacement === null ? ({ kind: 'missing' } as CostResult) : replacementDelivered(input.replacement, input.currency);
+  return [
+    scenarioFor('buy', landed, baseFree, input.tightMargin, []),
+    scenarioFor('wait', { kind: 'ok', amount: zero }, baseFree, input.tightMargin, []),
+    scenarioFor('watch', { kind: 'ok', amount: zero }, baseFree, input.tightMargin, []),
+    scenarioFor('drop', { kind: 'ok', amount: zero }, baseFree, input.tightMargin, []),
+  ];
+}
+
 export function preview(input: EngineInput, overrides: Partial<EngineInput>): readonly ScenarioOutput[] {
   const merged: EngineInput = { ...input, ...overrides };
   return buildScenarios(merged);

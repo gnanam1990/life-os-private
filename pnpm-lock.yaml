@@ -226,9 +226,15 @@ importers:
       '@lifeos/monid':
         specifier: workspace:*
         version: link:../monid
+      '@lifeos/monitors':
+        specifier: workspace:*
+        version: link:../monitors
       '@lifeos/store':
         specifier: workspace:*
         version: link:../store
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
 
   packages/connector-sdk: {}
 
@@ -257,7 +263,11 @@ importers:
         specifier: workspace:*
         version: link:../contracts
 
-  packages/monitors: {}
+  packages/monitors:
+    dependencies:
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/ocr-client: {}
 
