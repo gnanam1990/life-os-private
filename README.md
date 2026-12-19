@@ -13,6 +13,7 @@ Requires Node 22.13 or newer.
 
 ```sh
 corepack enable
+export DO_NOT_TRACK=1   # required: blocks the OpenUI install-time telemetry hook
 pnpm install --frozen-lockfile
 pnpm lint && pnpm typecheck && pnpm test
 pnpm scan:no-sample
