@@ -54,14 +54,14 @@ pnpm check:isomorphic
 1. `git switch main && git pull && git switch -c mXX-<name>`
 2. Write the tests in the spec first. Run them. See them fail for the right reason.
 3. Implement until they pass. Add your line to `docs/STATUS.md`, and to `docs/PROVEN.md` or `docs/DECISIONS.md` where something was measured or decided.
-4. Local gates: `pnpm lint && pnpm typecheck && pnpm test && pnpm scan:no-sample && pnpm check:isomorphic`
+4. Local gates: `pnpm verify` (lint, typecheck, test, scan:no-sample, check:isomorphic, build, web build, e2e). GitHub Actions cannot run for this repo, so this is the CI. See `docs/LOCAL-CI.md`.
 5. `gh pr create` with the PR template filled in: what changed, evidence, Definition of Done checklist, paths touched, contracts changed (yes or no), hand-off.
-6. `gh pr checks --watch` until green. Fix red CI on the branch.
+6. Run `pnpm verify` locally on the final commit and paste its summary block in the PR body. Never wait for GitHub checks; they are manual-only. Fix any failing step on the branch.
 7. Review your own diff with `gh pr diff` against the Definition of Done and your paths.
 8. `gh pr merge --squash --delete-branch`. If you cannot merge, comment `READY TO MERGE` and stop.
 9. Do not start the next module before the merge.
 
-Never push to `main`. Never merge on red CI. Never skip a hook. Commit messages follow `<type>: <description>` with types feat, fix, refactor, docs, test, chore, perf, ci. No attribution lines.
+Never push to `main`. Never merge unless `pnpm verify` passes on the final commit. Never skip a hook. Commit messages follow `<type>: <description>` with types feat, fix, refactor, docs, test, chore, perf, ci. No attribution lines.
 
 ## 6. Who owns which folder
 

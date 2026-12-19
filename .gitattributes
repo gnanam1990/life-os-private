@@ -1,0 +1,10 @@
+# Check text files out with LF on every platform. With Windows' default
+# core.autocrlf=true, scripts arrive with CRLF, and a CRLF after a `#!` line
+# breaks module loading (see docs/DECISIONS.md, D-local-ci).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.woff2 binary

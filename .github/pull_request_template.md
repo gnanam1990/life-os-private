@@ -13,7 +13,7 @@ Mxx — <name> | Lane: <Claude|Devin>
 - [ ] Tests written first and seen to fail for the right reason
 - [ ] Implementation passes the tests
 - [ ] One line added to `docs/STATUS.md` (and `docs/PROVEN.md` / `docs/DECISIONS.md` where measured or decided)
-- [ ] Local gates green: `pnpm lint && pnpm typecheck && pnpm test && pnpm scan:no-sample && pnpm check:isomorphic`
+- [ ] `pnpm verify` passes on the final commit; its summary block is pasted below (GitHub Actions do not run; see docs/LOCAL-CI.md)
 - [ ] CI green
 
 ## Paths touched

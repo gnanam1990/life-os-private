@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, request as playwrightRequest } from 'playwright';
+import { devCommands } from '../tools/dev-commands.mjs';
 
 // M16 end-to-end journeys. Everything here runs against the real service
 // process and the real web bundle — no recorded mode anywhere. Journeys that
@@ -36,26 +37,43 @@ async function waitFor(url: string, tries = 60): Promise<boolean> {
   return false;
 }
 
-function start(cmd: string, args: string[], env: NodeJS.ProcessEnv): ChildProcess {
-  return spawn(cmd, args, { env: { ...process.env, ...env }, stdio: 'ignore' });
+interface SpawnSpec {
+  cmd: string;
+  args: string[];
+  cwd: string;
+}
+
+function start(spec: SpawnSpec, extraArgs: string[], env: NodeJS.ProcessEnv): ChildProcess {
+  return spawn(spec.cmd, [...spec.args, ...extraArgs], {
+    cwd: spec.cwd,
+    env: { ...process.env, ...env },
+    stdio: 'ignore',
+  });
 }
 
 async function main(): Promise<void> {
   const dataDir = mkdtempSync(join(tmpdir(), 'lifeos-e2e-'));
-  const service = start('npx', ['tsx', 'apps/service/src/main.ts'], {
+  // Node is started directly (no npx/pnpm shims) so this runs on Windows too.
+  const commands = devCommands({ root: process.cwd() }) as { service: SpawnSpec; web: SpawnSpec };
+  const service = start(commands.service, [], {
     DATA_DIR: dataDir,
     SERVICE_PORT: String(PORT),
     ALLOWED_ORIGINS: WEB_BASE,
     DO_NOT_TRACK: '1',
   });
-  const web = start('pnpm', ['--filter', '@lifeos/app-web', 'exec', 'vite', '--port', String(WEB_PORT), '--strictPort'], {
+  const web = start(commands.web, ['--port', String(WEB_PORT), '--strictPort'], {
     VITE_SERVICE_URL: BASE,
   });
 
   const cleanup = (): void => {
     service.kill();
     web.kill();
-    rmSync(dataDir, { recursive: true, force: true });
+    try {
+      // The killed service may still hold the vault file for a moment on Windows.
+      rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) {
+      process.stderr.write(`e2e: could not remove ${dataDir}: ${String(error)}\n`);
+    }
   };
   process.on('exit', cleanup);
 
@@ -79,7 +97,9 @@ async function main(): Promise<void> {
   const rid = () => `e2e_${Math.random().toString(36).slice(2)}`;
 
   // T02: a write without a request id is refused.
-  const noRid = await api.post('/v1/cases', { data: { template: 'buy_or_wait', objective: 'x', currency: 'INR' } });
+  const noRid = await api.post('/v1/cases', {
+    data: { template: 'buy_or_wait', objective: 'x', currency: 'INR' },
+  });
   check('T02 write without request id is refused', noRid.status() === 422);
 
   // T03: create a case.
@@ -97,7 +117,11 @@ async function main(): Promise<void> {
     data: { template: 'buy_or_wait', objective: 'noise cancelling headphones', currency: 'INR' },
   });
   const replayBody = (await replay.json()) as { success: boolean; data: { caseId: string } | null };
-  check('T04 a fresh request id creates a distinct case', replayBody.success && replayBody.data !== null && replayBody.data.caseId !== caseId, JSON.stringify(replayBody));
+  check(
+    'T04 a fresh request id creates a distinct case',
+    replayBody.success && replayBody.data !== null && replayBody.data.caseId !== caseId,
+    JSON.stringify(replayBody),
+  );
 
   // T05: bad session token is rejected.
   const bad = await api.post('/v1/cases', {
@@ -109,20 +133,34 @@ async function main(): Promise<void> {
   // T06: price lookup without a Monid key answers not-set-up, never a canned price.
   const lookup = await api.post(`/v1/cases/${caseId}/lookups/price`, { headers: { 'x-request-id': rid() } });
   const lookupBody = (await lookup.json()) as { success: boolean; error: { code: string } };
-  check('T06 lookup without a key answers NOT_SET_UP', !lookupBody.success && lookupBody.error.code === 'NOT_SET_UP', JSON.stringify(lookupBody));
+  check(
+    'T06 lookup without a key answers NOT_SET_UP',
+    !lookupBody.success && lookupBody.error.code === 'NOT_SET_UP',
+    JSON.stringify(lookupBody),
+  );
 
   // T07: preview computes scenarios in code.
   const preview = await api.post(`/v1/cases/${caseId}/preview`);
   const previewBody = (await preview.json()) as { success: boolean; data: unknown[] };
-  check('T07 preview computes scenarios in code', preview.ok() && previewBody.success && previewBody.data.length > 0, JSON.stringify(previewBody).slice(0, 200));
+  check(
+    'T07 preview computes scenarios in code',
+    preview.ok() && previewBody.success && previewBody.data.length > 0,
+    JSON.stringify(previewBody).slice(0, 200),
+  );
 
   // T08: screen without a model key falls back honestly — never a blank screen.
   await api.patch('/v1/settings', { headers: { 'x-request-id': rid() }, data: { APP_MARKET: 'IN' } });
   const screen = await api.post(`/v1/cases/${caseId}/screen`, { headers: { 'x-request-id': rid() } });
-  const screenBody = (await screen.json()) as { success: boolean; data: { fallback: boolean; reason: string } };
+  const screenBody = (await screen.json()) as {
+    success: boolean;
+    data: { fallback: boolean; reason: string };
+  };
   check(
     'T08 screen without a model falls back with a reason',
-    screen.ok() && screenBody.success && screenBody.data.fallback === true && typeof screenBody.data.reason === 'string',
+    screen.ok() &&
+      screenBody.success &&
+      screenBody.data.fallback === true &&
+      typeof screenBody.data.reason === 'string',
     JSON.stringify(screenBody),
   );
 
@@ -136,7 +174,10 @@ async function main(): Promise<void> {
   const listedText = JSON.stringify(listedBody);
   check(
     'T09 connections store a key and never echo it back',
-    putKey.ok() && listedBody.success && listedText.includes('MONID_API_KEY') && !listedText.includes('e2e-owner-typed-test-key'),
+    putKey.ok() &&
+      listedBody.success &&
+      listedText.includes('MONID_API_KEY') &&
+      !listedText.includes('e2e-owner-typed-test-key'),
   );
 
   // T10: the receipt view answers (empty until a real outbound call happened).
@@ -155,8 +196,15 @@ async function main(): Promise<void> {
     await page.goto(WEB_BASE);
     await page.waitForTimeout(1500);
     const bodyText = await page.evaluate(() => document.body.innerText);
-    check('T11 web shell renders a real view, never a blank page', bodyText.length > 20, bodyText.slice(0, 80));
-    check('T12 no chat input exists anywhere in the shell', !/(send message|type a message|chat)/i.test(bodyText));
+    check(
+      'T11 web shell renders a real view, never a blank page',
+      bodyText.length > 20,
+      bodyText.slice(0, 80),
+    );
+    check(
+      'T12 no chat input exists anywhere in the shell',
+      !/(send message|type a message|chat)/i.test(bodyText),
+    );
     await browser.close();
   }
 
@@ -165,7 +213,11 @@ async function main(): Promise<void> {
 }
 
 function finish(code: number): void {
-  process.stdout.write(failures.length === 0 ? 'e2e: all journeys passed\n' : `e2e: ${failures.length} journeys failed: ${failures.join(', ')}\n`);
+  process.stdout.write(
+    failures.length === 0
+      ? 'e2e: all journeys passed\n'
+      : `e2e: ${failures.length} journeys failed: ${failures.join(', ')}\n`,
+  );
   process.exit(code);
 }
 
