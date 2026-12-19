@@ -34,7 +34,8 @@ export const DEFAULT_ENDPOINTS: Record<LookupKind, readonly string[]> = {
 function splitEndpoint(entry: string): { provider: string; path: string } | null {
   const slash = entry.indexOf('/');
   if (slash <= 0 || slash === entry.length - 1) return null;
-  return { provider: entry.slice(0, slash), path: entry.slice(slash + 1) };
+  // The documented path keeps its leading slash, e.g. "/reddit/search".
+  return { provider: entry.slice(0, slash), path: entry.slice(slash) };
 }
 
 export interface BrokerDeps {
@@ -101,6 +102,9 @@ export class LookupBrokerImpl implements LookupBroker {
     }
 
     const ladder = this.deps.endpoints?.[req.kind] ?? DEFAULT_ENDPOINTS[req.kind];
+    // No configured endpoint for the kind means the source is not set up, which
+    // the caller must be able to tell apart from a provider finding nothing.
+    if (ladder.length === 0) return emptyResult('not_set_up', this.deps.clock);
     let lastStatus: LookupResult['status'] = 'no_result';
     for (const entry of ladder) {
       const endpoint = splitEndpoint(entry);
@@ -137,12 +141,14 @@ export class LookupBrokerImpl implements LookupBroker {
     for (const [k, v] of Object.entries(req.fields)) runInput[k] = String(v);
     // Each endpoint is a distinct request and gets its own idempotency key; a
     // rate-limit retry of the same endpoint keeps it.
-    const endpointKey = `${req.idempotencyKey}:${endpoint.provider}/${endpoint.path}`;
+    const endpointKey = `${req.idempotencyKey}:${endpoint.provider}${endpoint.path}`;
+    // ScrapeCreators endpoints read the term from queryParams; the rest read a body.
+    const input = endpoint.provider === 'scrapecreators' ? { queryParams: runInput } : { body: runInput };
 
     let response = await this.client.run({
       provider: endpoint.provider,
       endpoint: endpoint.path,
-      input: { body: runInput },
+      input,
       maxCost: req.maxCostUsd,
       idempotencyKey: endpointKey,
       tag: req.kind,
@@ -157,7 +163,7 @@ export class LookupBrokerImpl implements LookupBroker {
       response = await this.client.run({
         provider: endpoint.provider,
         endpoint: endpoint.path,
-        input: { body: runInput },
+        input,
         maxCost: req.maxCostUsd,
         idempotencyKey: endpointKey,
         tag: req.kind,
@@ -178,7 +184,7 @@ export class LookupBrokerImpl implements LookupBroker {
     const status = mapRun(run);
     const receiptId = `call_${ulid(this.deps.clock().getTime())}`;
     if (status !== 'not_set_up') {
-      await this.writeReceiptRow(req, endpoint, started, status, run.costUsd, run.runId);
+      await this.writeReceiptRow(req, endpoint, started, status, run.costUsd, receiptId, run.runId);
     }
     const items = extractItems(run.output);
     const result: LookupResult = {
@@ -186,7 +192,7 @@ export class LookupBrokerImpl implements LookupBroker {
       items,
       observedAt: this.deps.clock().toISOString(),
       fromCache: false,
-      endpointUsed: `${endpoint.provider}/${endpoint.path}`,
+      endpointUsed: `${endpoint.provider}${endpoint.path}`,
       receiptId,
     };
     return { result };
@@ -198,12 +204,13 @@ export class LookupBrokerImpl implements LookupBroker {
     startedMs: number,
     status: OutboundCall['status'],
     billedCostUsd: number | null,
+    receiptId?: string,
     runId?: string,
   ): Promise<void> {
     const sent = Object.keys(req.fields).filter((f) => ALLOWED_FIELDS[req.kind].includes(f));
     const notSent = Object.keys(req.fields).filter((f) => !ALLOWED_FIELDS[req.kind].includes(f));
     await this.deps.writeReceipt({
-      id: `call_${ulid(this.deps.clock().getTime())}`,
+      id: receiptId ?? `call_${ulid(this.deps.clock().getTime())}`,
       caseId: req.caseId ?? null,
       destination: 'monid',
       provider: endpoint.provider,

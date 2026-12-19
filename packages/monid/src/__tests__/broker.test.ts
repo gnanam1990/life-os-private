@@ -83,7 +83,7 @@ beforeAll(async () => {
           return;
         }
         const parsed = JSON.parse(body) as { endpoint?: string };
-        if (parsed.endpoint === 'search-empty') {
+        if (parsed.endpoint === '/search-empty') {
           send(200, JSON.parse(runBody('run_empty', 'COMPLETED', 404, null)));
           return;
         }
