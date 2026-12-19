@@ -169,3 +169,52 @@ it('undo returns exactly the saved plan', () => {
   expect(copy).toEqual(plan);
   expect(copy).not.toBe(plan);
 });
+
+it('mixed currencies in selected components yield no scenario rather than a free trip', () => {
+  const input = vectorA();
+  input.trip = [
+    { id: 'comp_trip', amount: usd(223000), locked: true, enabled: true, refundableUntil: null },
+    { id: 'comp_inr', amount: { amountMinor: 22000, currency: 'INR' }, locked: true, enabled: true, refundableUntil: null },
+  ];
+  expect(buildScenarios(input)).toEqual([]);
+});
+
+it('a refund or quote expired earlier today does not count', () => {
+  const input = vectorA();
+  input.now = '2030-03-01T15:00:00Z';
+  input.repairQuote = { amount: usd(42000), validUntil: '2030-03-01T09:00:00Z' };
+  input.trip = input.trip.map((c) =>
+    c.id === 'comp_upgrade' ? { ...c, refundableUntil: '2030-03-01T09:00:00Z' } : c,
+  );
+  const scenarios = buildScenarios(input);
+  expect(byOption(scenarios, 'repair')?.state).toBe('stale');
+  expect(byOption(scenarios, 'replace', ['comp_upgrade'])?.withdrawnReason).toBe('refund_expired');
+});
+
+it('an estimated discount does not reduce the replacement cost', () => {
+  const input = vectorA();
+  input.replacement = {
+    price: observed(64000),
+    delivery: observed(6000),
+    installation: missing(),
+    discount: labeled(usd(5000), 'estimated'),
+  };
+  const replace = byOption(buildScenarios(input), 'replace');
+  expect(replace?.cost?.amountMinor).toBe(70000);
+});
+
+it('a removable component with no refund terms is withdrawn as unconfirmed', () => {
+  const input = vectorA();
+  input.trip = input.trip.map((c) => (c.id === 'comp_upgrade' ? { ...c, refundableUntil: null } : c));
+  const withdrawn = byOption(buildScenarios(input), 'replace', ['comp_upgrade']);
+  expect(withdrawn?.withdrawnReason).toBe('refund_unconfirmed');
+});
+
+it('a trip that is entirely foreign-currency yields no scenario against a USD envelope', () => {
+  const input = vectorA();
+  input.trip = [
+    { id: 'comp_trip', amount: { amountMinor: 223000, currency: 'INR' }, locked: true, enabled: true, refundableUntil: null },
+    { id: 'comp_opt', amount: { amountMinor: 22000, currency: 'INR' }, locked: false, enabled: true, refundableUntil: '2030-04-01' },
+  ];
+  expect(buildScenarios(input)).toEqual([]);
+});

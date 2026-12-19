@@ -20,7 +20,8 @@ const arbInput: fc.Arbitrary<EngineInput> = fc.record({
   currency: fc.constant(USD),
   envelope: fc.record({ amountMinor: fc.integer({ min: 0, max: 20000000 }), currency: fc.constant(USD) }),
   tightMargin: fc.record({ amountMinor: fc.integer({ min: 0, max: 100000 }), currency: fc.constant(USD) }),
-  trip: fc.array(arbComponent, { minLength: 1, maxLength: 4 }),
+  // Ids are unique by construction; a locked and an unlocked component must never share one.
+  trip: fc.array(arbComponent, { minLength: 1, maxLength: 4 }).map((list) => list.map((c, i) => ({ ...c, id: `comp_${i}` }))),
   repairQuote: fc.record({
     amount: fc.record({ amountMinor: fc.integer({ min: 0, max: 1000000 }), currency: fc.constant(USD) }),
     validUntil: fc.constant(null),
