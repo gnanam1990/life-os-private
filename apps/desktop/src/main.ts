@@ -73,18 +73,23 @@ function main(): void {
   };
 
   let composed: ReturnType<typeof composeDesktop> | null = null;
-  ipcMain.handle('lifeos:invoke', async (_event, method: string, params: unknown) => {
+  ipcMain.handle('lifeos:invoke', async (_event, method: unknown, params: unknown) => {
     // The page reaches the composed app-core over this bridge; no network
-    // port is opened and the page never sees a credential.
-    const space = method.indexOf(' ');
-    if (space <= 0) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-    const httpMethod = method.slice(0, space);
-    const path = method.slice(space + 1);
-    const vaultParam =
-      params !== undefined && typeof (params as { vaultId?: unknown }).vaultId === 'string'
-        ? (params as { vaultId: string }).vaultId
-        : undefined;
+    // port is opened and the page never sees a credential. Renderer input is
+    // untrusted: validate before anything is dereferenced.
     try {
+      if (typeof method !== 'string') return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      const space = method.indexOf(' ');
+      if (space <= 0) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      const httpMethod = method.slice(0, space);
+      const path = method.slice(space + 1);
+      if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(httpMethod) || !path.startsWith('/v1/')) {
+        return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      }
+      const vaultParam =
+        params !== null && typeof params === 'object' && typeof (params as { vaultId?: unknown }).vaultId === 'string'
+          ? (params as { vaultId: string }).vaultId
+          : undefined;
       composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
       const envelope = await composed.handle({
         method: httpMethod,
