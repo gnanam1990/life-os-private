@@ -15,3 +15,5 @@
 | T25 outbound inspection | tools/outbound-inspect proxy logs host/path/header names, hashes bodies | built, owner run pending (HUMAN-8 flow) | 2026-12-19 |
 | Live model screen generation | needs the owner's model endpoint and key (HUMAN-5) | not confirmed — blocked on HUMAN-5 | 2026-12-19 |
 | T01-T31 full matrix | T01-T12 equivalent journeys pass; T13-T24 need a live model/Monid key (HUMAN-5); T26-T31 need owner actions (first real case HUMAN-8, Windows observation HUMAN-7) | partially confirmed, reasons listed | 2026-12-19 |
+| Clean clone builds and passes gates | cloned fresh, pnpm install --frozen-lockfile, lint clean, typecheck 0 errors, 481 tests pass | confirmed | docs/submission/link-check.mjs + clone run 2026-12-19 |
+| README/post link check | node docs/submission/link-check.mjs — no dead links (no external URLs present yet; re-run after post links added) | confirmed | docs/submission/link-check.mjs 2026-12-19 |
