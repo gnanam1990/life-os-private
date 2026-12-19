@@ -31,7 +31,7 @@ const ALLOWED_IDS = new Set([
   'obligation-1',
   'component-1',
 ]);
-const STANCES = { mirror: 'repair', advisor: 'repair', challenger: 'wait' };
+const STANCES = { mirror: 'buy', advisor: 'buy', challenger: 'wait' };
 
 describe('M22 template component groups', () => {
   it('component names equal the canonical list of thirty components', () => {
@@ -125,6 +125,21 @@ describe('M22 template component groups', () => {
       expect(parser.parse(group.exampleProgram).meta.errors).toEqual([]);
     }
     expect(prompts.size).toBe(GROUP_NAMES.length);
+  });
+
+  it('template opinions accept the template stance and validation still compares the coded stance', () => {
+    const group = GROUP_SPECS.buy_or_wait;
+    const program = `mirrorOp = Opinion("buy", ["Within reach"], ["ev-1"])
+advisorOp = Opinion("buy", ["Complete offer"], ["ev-2"])
+challengerOp = Opinion("wait", ["Price falling"], [])
+columns = OpinionColumns(mirrorOp, advisorOp, challengerOp)
+root = Screen("Buy or wait", [columns])
+`;
+    expect(validateGroupProgram(program, group, new Set(ALLOWED_IDS), STANCES).ok).toBe(true);
+    expect(validateGroupProgram(program, group, new Set(ALLOWED_IDS), { ...STANCES, mirror: 'wait' }).ok).toBe(false);
+
+    const firstCaseProgram = program.replace('Buy or wait', 'Repair or replace');
+    expect(validateGroupProgram(firstCaseProgram, GROUP_SPECS.repair_or_replace, new Set(ALLOWED_IDS), STANCES).ok).toBe(false);
   });
 
   it('group validation rejects an unknown ID and an amount-like label', () => {

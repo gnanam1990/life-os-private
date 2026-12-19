@@ -27,7 +27,7 @@ async function expectAxeClean(container: HTMLElement) {
 describe('Decisions screen', () => {
   it('keeps first choice and final choice in separate fields', async () => {
     render(<DecisionsScreen status="success" decisions={[DECISION]} />);
-    expect(await screen.findByTestId('first-choice-decision-1').textContent).toBe('repair');
+    expect((await screen.findByTestId('first-choice-decision-1')).textContent).toBe('repair');
     expect(screen.getByTestId('final-choice-decision-1').textContent).toBe('replace');
     expect(screen.getByTestId('first-choice-decision-1')).not.toBe(screen.getByTestId('final-choice-decision-1'));
   });

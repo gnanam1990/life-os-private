@@ -90,8 +90,8 @@ describe('Cases screen states and accessibility', () => {
   });
 });
 
-const BUY_OR_WAIT_PROGRAM = `mirrorOp = Opinion("repair", ["Envelope intact while watching"], ["ev-1"])
-advisorOp = Opinion("repair", ["Target is within reach"], ["ev-2"])
+const BUY_OR_WAIT_PROGRAM = `mirrorOp = Opinion("buy", ["Envelope intact while watching"], ["ev-1"])
+advisorOp = Opinion("buy", ["Target is within reach"], ["ev-2"])
 challengerOp = Opinion("wait", ["Price still falling"], [])
 columns = OpinionColumns(mirrorOp, advisorOp, challengerOp)
 envelope = BudgetEnvelope("case-1")
