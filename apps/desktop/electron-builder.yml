@@ -3,7 +3,9 @@ productName: Life OS
 directories:
   output: dist-installers
 files:
-  - src/**
+  - dist/**
+  - renderer/**
+  - tray-icon.png
   - package.json
 asar: true
 win:

@@ -16,7 +16,7 @@ function showNotification(payload: { title: string; body: string }, onClick: () 
 }
 
 function createTray(openToday: () => void): Tray {
-  const tray = new Tray(join(__dirname, 'tray-icon.png'));
+  const tray = new Tray(join(__dirname, '..', 'tray-icon.png'));
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open Today', click: openToday },
@@ -62,7 +62,7 @@ function main(): void {
   const openToday = (): void => {
     if (window === null) {
       window = new BrowserWindow(windowOptions(join(__dirname, 'preload.cjs')));
-      window.loadFile(join(__dirname, 'renderer', 'index.html'));
+      window.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
       window.on('closed', () => {
         window = null; // closing the window keeps the app in the tray
       });
@@ -79,6 +79,10 @@ function main(): void {
     void keyProvider;
     return { ok: false, error: 'MAIN_PROCESS_ERROR' };
   });
+
+  // Closing every window keeps the tray process alive: background checks
+  // and notifications must keep running.
+  app.on('window-all-closed', () => {});
 
   app.whenReady().then(() => {
     const trigger = new BackgroundTrigger(() => {

@@ -3,10 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "main": "src/index.ts",
+  "main": "dist/main.cjs",
   "types": "src/index.ts",
   "exports": { ".": "./src/index.ts" },
   "scripts": {
+    "prepack": "node scripts/prepare-renderer.mjs",
     "pack": "electron-builder"
   },
   "dependencies": {
