@@ -42,7 +42,7 @@ interface RecordedCall {
   body: unknown;
 }
 
-function memoryTransport(episodes: readonly Episode[], options: { failGet?: boolean; hang?: boolean } = {}) {
+function memoryTransport(episodes: readonly Episode[], options: { failGet?: boolean; hang?: boolean; envelopeFailPost?: boolean } = {}) {
   const patches: RecordedCall[] = [];
   const posts: RecordedCall[] = [];
   const transport: Transport = {
@@ -59,6 +59,9 @@ function memoryTransport(episodes: readonly Episode[], options: { failGet?: bool
     },
     async post(path: string, body: unknown) {
       posts.push({ path, body });
+      if (options.envelopeFailPost === true) {
+        return { ok: true as const, value: { success: false, data: null, error: { code: 'NOT_FOUND', message: 'missing', fields: {} }, meta: {} } };
+      }
       return {
         ok: true as const,
         value: envelope({ episodeId: EPISODE_ID, indexesRemoved: ['idx_1'], adapterRecordsTainted: [], retrievalBlocked: true }),
@@ -91,6 +94,19 @@ describe('Memory screen', () => {
     expect(screen.queryByText('Based on 1 of your past decisions.')).toBeNull();
     expect(screen.getByText('I need more comparable decisions')).toBeTruthy();
     expect(screen.getByText(/idx_1/)).toBeTruthy();
+  });
+
+  it('does not forget locally when the revoke response envelope fails', async () => {
+    const { transport } = memoryTransport([episode()], { envelopeFailPost: true });
+    render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
+
+    expect(await screen.findByText('Based on 1 of your past decisions.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Forget' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forget this episode' }));
+
+    expect(await screen.findByText('The episode could not be forgotten. Try again.')).toBeTruthy();
+    expect(screen.getByText('Based on 1 of your past decisions.')).toBeTruthy();
+    expect(screen.queryByText('Forgotten. It will not be used again.')).toBeNull();
   });
 
   it('lists permission switches separately and saves one use without changing the others', async () => {

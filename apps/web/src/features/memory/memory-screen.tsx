@@ -256,12 +256,13 @@ function ForgetControl({ episode, transport, onForgotten, onError }: { episode: 
     setBusy(true);
     onError(null);
     const res = await transport.post(`/v1/episodes/${episode.id}/revoke`, { permissions: ['retrieval'] });
-    if (!res.ok) {
+    const data = res.ok ? unwrapData(res.value) : null;
+    if (!res.ok || data === null) {
       onError('The episode could not be forgotten. Try again.');
       setBusy(false);
       return;
     }
-    onForgotten(episode.id, parseRevocationReport(unwrapData(res.value)));
+    onForgotten(episode.id, parseRevocationReport(data));
     setBusy(false);
   }
 

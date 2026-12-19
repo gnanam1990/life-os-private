@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Transport } from '../../transport.js';
+import { unwrapData } from '../../views/envelope.js';
 
 export type EvaluationPredictionStatus = 'sealed' | 'skipped' | 'late' | 'leaked';
 
@@ -107,7 +108,7 @@ export function EvaluationMode({
     setSaving(true);
     setSaveError(null);
     const res = await transport.post(`/v1/decisions/${episodeId}/first-choice`, { firstChoice });
-    if (!res.ok) {
+    if (!res.ok || unwrapData(res.value) === null) {
       setSaveError('Could not save the first choice. Try again.');
       setSaving(false);
       return;

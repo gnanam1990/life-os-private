@@ -18,7 +18,7 @@ const OPTIONS = [
   { id: 'wait', label: 'Wait', valid: true },
 ];
 
-function evaluationTransport(options: { failPost?: boolean; hangPost?: boolean } = {}) {
+function evaluationTransport(options: { failPost?: boolean; hangPost?: boolean; envelopeFailPost?: boolean } = {}) {
   const posts: { path: string; body: unknown }[] = [];
   const transport: Transport = {
     async get() {
@@ -31,6 +31,7 @@ function evaluationTransport(options: { failPost?: boolean; hangPost?: boolean }
       if (options.hangPost === true) return new Promise(() => {});
       posts.push({ path, body });
       if (options.failPost === true) return { ok: false as const, error: 'network' };
+      if (options.envelopeFailPost === true) return { ok: true as const, value: { success: false, data: null, error: { code: 'VALIDATION_FAILED', message: 'bad', fields: {} }, meta: {} } };
       return { ok: true as const, value: envelope({ episode: {}, evaluation: { scored: true } }) };
     },
     async put() {
@@ -115,6 +116,17 @@ describe('Evaluation mode', () => {
     render(<EvaluationMode transport={transport} episodeId={EPISODE_ID} options={OPTIONS} prediction={null} opinions={OPINIONS} />);
     expect(screen.getByText('Not scored: skipped.')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'First choice' })).toBeTruthy();
+  });
+
+  it('does not open opinions when the first-choice response envelope fails', async () => {
+    const failing = evaluationTransport({ envelopeFailPost: true });
+    render(<EvaluationMode transport={failing.transport} episodeId={EPISODE_ID} options={OPTIONS} prediction={{ status: 'sealed' }} opinions={OPINIONS} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Repair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save first choice' }));
+
+    expect(await screen.findByText('Could not save the first choice. Try again.')).toBeTruthy();
+    expect(screen.getByText('Opinions are closed until your first choice is saved.')).toBeTruthy();
+    expect(screen.queryByText('Prediction revealed.')).toBeNull();
   });
 
   it('empty, saving, error and success states are accessible', async () => {
