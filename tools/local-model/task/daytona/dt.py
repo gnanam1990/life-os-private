@@ -200,8 +200,10 @@ def cmd_copy(_cloud, client, a) -> None:
     """Copy files from one sandbox to another over the source's private preview link.
 
     The source serves its directory read-only on COPY_PORT for the length of the copy; the target
-    fetches with the preview token in a header. The token is passed in the command and never
-    printed. Each file is checked against the source's sha256.
+    fetches with the preview token in a header. The token goes into a file on the target (mode
+    600, removed afterwards) and is never printed. The fetch runs detached on the target and is
+    polled with short calls: one exec call held open for a multi-GB download can hang after the
+    download ends. Each file is checked against the source's sha256.
     """
     src, dst = _sandbox(client, a.src), _sandbox(client, a.dst)
     directory = os.path.dirname(a.paths[0])
@@ -210,20 +212,32 @@ def cmd_copy(_cloud, client, a) -> None:
     _sh(src, f"cd {shlex.quote(directory)} && setsid -f python3 -m http.server {COPY_PORT} --bind 0.0.0.0 "
              f"> /tmp/copy-server.log 2>&1 < /dev/null; sleep 2; echo up", 60)
     link = src.get_preview_link(COPY_PORT)
+    header_file = "/tmp/copy-header"
     try:
-        _sh(dst, f"mkdir -p {shlex.quote(a.to)}")
+        _sh(dst, f"mkdir -p {shlex.quote(a.to)} && umask 077 && printf '%s' "
+                 f"{shlex.quote('X-Daytona-Preview-Token: ' + link.token)} > {header_file}")
         for path in a.paths:
             name = os.path.basename(path)
             code, out = _sh(src, f"sha256sum {shlex.quote(path)}")
             want = out.split()[0] if code == 0 and out.strip() else sys.exit(f"no such source file: {path}")
             target = f"{a.to.rstrip('/')}/{name}"
-            fetch = (f"curl -sSfL --retry 3 -H {shlex.quote('X-Daytona-Preview-Token: ' + link.token)} "
-                     f"-o {shlex.quote(target)} {shlex.quote(link.url.rstrip('/') + '/' + name)} && sha256sum {shlex.quote(target)}")
-            code, out = _sh(dst, fetch, 3600)
+            done = f"/tmp/copy-{re.sub(r'[^A-Za-z0-9_.-]', '', name)}.exit"
+            fetch = (f"curl -sSfL --retry 3 -H @{header_file} -o {shlex.quote(target)} "
+                     f"{shlex.quote(link.url.rstrip('/') + '/' + name)}; echo $? > {done}")
+            _sh(dst, f"rm -f {done}; setsid -f bash -c {shlex.quote(fetch)} > /dev/null 2>&1 < /dev/null; echo started", 60)
+            while True:
+                time.sleep(10)
+                code, out = _sh(dst, f"cat {done} 2>/dev/null", 60)
+                if out.strip():
+                    break
+            if out.strip() != "0":
+                sys.exit(f"copy failed for {name} (curl exit {out.strip()})")
+            code, out = _sh(dst, f"sha256sum {shlex.quote(target)}", 600)
             if code != 0 or not out.strip() or out.split()[0] != want:
-                sys.exit(f"copy failed or checksum mismatch for {name}")
-            print(f"copied {a.src}:{path} -> {a.dst}:{target} (sha256 ok)")
+                sys.exit(f"checksum mismatch for {name}")
+            print(f"copied {a.src}:{path} -> {a.dst}:{target} (sha256 ok)", flush=True)
     finally:
+        _sh(dst, f"rm -f {header_file}", 60)
         _sh(src, f"pkill -f 'http.server {COPY_PORT}' || true", 60)
 
 

@@ -6,19 +6,37 @@ are in [`tools/local-model/README.md`](../tools/local-model/README.md).
 
 ## Models in use
 
-| Use | Ollama name | Base | Why |
-|---|---|---|---|
-| OpenUI screens and case descriptions (`OPENAI_MODEL`) | `lifeos-screen` | `gemma4:12b` (Q4_K_M, 8 GB) | Best quality that fits in 12 GB; 5/5 valid programs at 2.6 s |
-| Private-text drafts, M28 local route (`LOCAL_MODEL_NAME`) | `lifeos-draft` | `gemma4:12b` | Same weights (no extra VRAM), longer context for 10,000-character sources |
-| Embeddings | `qwen3-embedding:0.6b` | as is | 1,024 dimensions, 0.6 GB, fits next to the 12B model |
-| Adapter training base, fast fallback | `gemma4:e4b` | as is (6.6 GB) | Matches `unsloth/gemma-4-E4B-it` weights, so a LoRA trained there runs on it in Ollama |
-| Not used | `qwen3.8:27b` | | 17 GB: does not fit in 12 GB VRAM; runs 48% on the CPU at 5.1 tok/s (256 tokens in 43 s) |
+The app makes three model calls. Each has its own Ollama name, created by
+`tools/local-model/setup-models.ps1`:
 
-`lifeos-screen` and `lifeos-draft` are `gemma4:12b` with `num_ctx 8192` and
-`temperature 0` (`tools/local-model/ollama/*.Modelfile`). They share one set of
-weights. The 12B and E4B models cannot both stay loaded (8 + 6.6 GB); Ollama
-swaps them, and a cold load of the 12B model takes longer than the app's 15 s
-timeout, so `setup-models.ps1` warms `lifeos-screen` after creating it.
+| Agent | Ollama name | Model | Why |
+|---|---|---|---|
+| Read a message (`MessageReaderClient`) | `lifeos-read` | Qwen3.5-4B + reader adapter, Q4_K_M (2.7 GB) | 99.3% intent accuracy on the test set, 96.8% on 95 hand-written messages; untrained `gemma4:e4b`: 45.9% and 43.2% |
+| Compose a screen (`ModelClient`) | `lifeos-screen` | Qwen3.5-4B + screen adapter, Q4_K_M | 100% valid OpenUI programs on the first try; untrained `gemma4:12b`: 87.7% |
+| Draft a message (`DraftingClient`) | `lifeos-draft` | Qwen3.5-4B + draft adapter, Q4_K_M | 100% of 200 drafts pass the draft rules; untrained `gemma4:12b`: 29.5% |
+| Embeddings | `qwen3-embedding:0.6b` | as is | 1,024 dimensions, 0.6 GB |
+| Fallback when a trained file is missing | `gemma4:12b`, `gemma4:e4b` | as is | the models used before the task adapters |
+
+The adapters, data, scores and how they were trained are in
+[`tools/local-model/task/RESULTS.md`](../tools/local-model/task/RESULTS.md). The
+three GGUF files are not in the repo. `setup-models.ps1` looks for them in
+`%USERPROFILE%\.lifeos\task-models\gguf`, checks each one against the sha256 in
+`tools/local-model/ollama/task/manifest.json`, and falls back to the untrained
+model for any file that is missing or does not match.
+
+Ollama 0.40 cannot share one base between adapters, so each agent is a merged
+model of its own. All three take about 3.5 GB of VRAM each when loaded, so they
+fit in 12 GB together (measured on an RTX 4090 with Ollama 0.40.16). The setup
+script warms `lifeos-read` and `lifeos-screen`. The Qwen files must be
+converted with llama.cpp from before 12 November 2026 (see
+`task/daytona/remote/export.sh`): newer converters merge two tensors that Ollama
+0.40.16 cannot load. They use the chat template in
+`tools/local-model/ollama/task/qwen35.Modelfile.in`, which is the prompt the
+adapters were trained on, with thinking off.
+
+The earlier setup, kept for reference: `lifeos-screen` and `lifeos-draft` were
+`gemma4:12b` with `num_ctx 8192` and `temperature 0`, sharing one set of
+weights; a cold load of the 12B model took longer than the app's 15 s timeout.
 
 ## Measured (`tools/local-model/bench.ts`)
 
@@ -81,21 +99,23 @@ setup script does this) so the first board does not hit the timeout.
 
 ## Pointing the app at local models
 
-Service host (`.env.local` or the shell):
+Service host (`.env.local` or the shell). With `OPENAI_MODEL` unset each agent
+uses its own model (`lifeos-screen`, `lifeos-read`, `lifeos-draft`);
+`OPENAI_MODEL` sends all three to one model, and `OPENAI_DRAFT_MODEL`,
+`OPENAI_READER_MODEL`, `LOCAL_MODEL` and `LOCAL_READER_MODEL` override one agent
+(`packages/model/src/model-names.ts`).
 
 ```
 OPENAI_BASE_URL=http://127.0.0.1:11434
-OPENAI_MODEL=lifeos-screen
 OPENAI_REASONING_EFFORT=none
-OPENAI_DRAFT_MODEL=lifeos-draft
 LOCAL_MODEL_BASE_URL=http://127.0.0.1:11434
-LOCAL_MODEL=lifeos-draft
 ```
 
-Save any non-empty value as `OPENAI_API_KEY` (and, for the drafts `local`
-route, `LOCAL_MODEL_API_KEY`) on the Connections screen; Ollama ignores it. A trained adapter is served as `lifeos-firstchoice` (see below).
-The desktop shell reads `LIFEOS_MODEL_BASE_URL` and `LIFEOS_MODEL`; passing the
-reasoning setting there is left to the M16/M36 owner of `apps/desktop/src/compose.ts`.
+Save any non-empty value as `OPENAI_API_KEY` (and, for the `local` route,
+`LOCAL_MODEL_API_KEY`) on the Connections screen; Ollama ignores it. A trained
+first-choice adapter is served as `lifeos-firstchoice` (see below).
+The desktop shell reads `LIFEOS_MODEL_BASE_URL` and `LIFEOS_MODEL` for hosted
+calls and gives the local route `lifeos-draft` and `lifeos-read` by default.
 
 ## Training a personal adapter (M31)
 
