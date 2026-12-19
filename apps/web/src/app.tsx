@@ -3,17 +3,26 @@ import type { Transport } from './transport.js';
 import { PrivateDisplayContext } from './private-display.js';
 import { ChatShell } from './chat/chat-shell.js';
 import { useRoute, type Route } from './router.js';
-import { Today } from './views/today.js';
-import { Receipt } from './views/receipt.js';
-import { StandardView } from './views/standard.js';
-import { Settings } from './views/settings.js';
-import { OpenCase } from './views/open-case.js';
-import { ApprovalsView, CasesView, PlansView, WatchlistView } from './views/nav-views.js';
-import { DecisionsView } from './views/decisions-view.js';
-import { VaultsView, WorkspaceNewView } from './views/vault-views.js';
-import { WorkspacePage, WorkspacesView } from './views/workspaces-view.js';
-import { RecoveryView, VoiceView } from './views/tool-views.js';
 import { RecoveryShell } from './features/recovery/recovery-shell.js';
+import { Lazy, lazyNamed } from './lazy-route.js';
+
+// Every Library and settings page is its own chunk (tools/check-bundle.mjs holds the budget).
+const Today = lazyNamed(() => import('./views/today.js'), 'Today');
+const Receipt = lazyNamed(() => import('./views/receipt.js'), 'Receipt');
+const StandardView = lazyNamed(() => import('./views/standard.js'), 'StandardView');
+const Settings = lazyNamed(() => import('./views/settings.js'), 'Settings');
+const OpenCase = lazyNamed(() => import('./views/open-case.js'), 'OpenCase');
+const ApprovalsView = lazyNamed(() => import('./views/approvals-view.js'), 'ApprovalsView');
+const CasesView = lazyNamed(() => import('./views/nav-views.js'), 'CasesView');
+const PlansView = lazyNamed(() => import('./views/nav-views.js'), 'PlansView');
+const WatchlistView = lazyNamed(() => import('./views/nav-views.js'), 'WatchlistView');
+const DecisionsView = lazyNamed(() => import('./views/decisions-view.js'), 'DecisionsView');
+const VaultsView = lazyNamed(() => import('./views/vault-views.js'), 'VaultsView');
+const WorkspaceNewView = lazyNamed(() => import('./views/vault-views.js'), 'WorkspaceNewView');
+const WorkspacePage = lazyNamed(() => import('./views/workspaces-view.js'), 'WorkspacePage');
+const WorkspacesView = lazyNamed(() => import('./views/workspaces-view.js'), 'WorkspacesView');
+const RecoveryView = lazyNamed(() => import('./views/tool-views.js'), 'RecoveryView');
+const VoiceView = lazyNamed(() => import('./views/tool-views.js'), 'VoiceView');
 
 export type View =
   | 'new'
@@ -89,7 +98,7 @@ export function App({
           transport={transport}
           route={route}
           privateDisplay={{ on: privateDisplay, onChange: setPrivateDisplay }}
-          page={(r) => screenFor(r, transport)}
+          page={(r) => <Lazy>{screenFor(r, transport)}</Lazy>}
         />
       </RecoveryShell>
     </PrivateDisplayContext.Provider>

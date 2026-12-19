@@ -1,21 +1,24 @@
 import type { ReactNode } from 'react';
 import type { Workspace } from '@lifeos/contracts';
-import { DeveloperWorkspaceScreen } from '../features/workspaces/developer/developer-screen.js';
-import { EducationWorkspaceScreen } from '../features/workspaces/education/education-screen.js';
-import { EventsWorkspaceScreen } from '../features/workspaces/events/events-screen.js';
-import { FamilyWorkspace } from '../features/workspaces/family/family-workspace.js';
-import { FinanceWorkspace } from '../features/workspaces/finance/finance-workspace.js';
-import { HealthWorkspaceScreen } from '../features/workspaces/health/health-screen.js';
-import { IndustryWorkspaceScreen } from '../features/workspaces/industry/industry-screen.js';
-import { OfficeWorkspaceScreen } from '../features/workspaces/office/office-screen.js';
-import { PersonalWorkspaceScreen } from '../features/workspaces/personal/personal-screen.js';
-import { PropertyWorkspaceScreen } from '../features/workspaces/property/property-screen.js';
-import { ShoppingWorkspace } from '../features/workspaces/shopping/shopping-workspace.js';
-import { StartupWorkspaceScreen } from '../features/workspaces/startup/startup-screen.js';
-import { SubscriptionsWorkspace } from '../features/workspaces/subscriptions/subscriptions-workspace.js';
-import { TradingWorkspaceScreen } from '../features/workspaces/trading/trading-screen.js';
-import { TravelWorkspace } from '../features/workspaces/travel/travel-workspace.js';
-import { VehiclesWorkspaceScreen } from '../features/workspaces/vehicles/vehicles-screen.js';
+import { lazyNamed } from '../lazy-route.js';
+
+// Each template's screen is its own chunk; only the open workspace's screen loads.
+const DeveloperWorkspaceScreen = lazyNamed(() => import('../features/workspaces/developer/developer-screen.js'), 'DeveloperWorkspaceScreen');
+const EducationWorkspaceScreen = lazyNamed(() => import('../features/workspaces/education/education-screen.js'), 'EducationWorkspaceScreen');
+const EventsWorkspaceScreen = lazyNamed(() => import('../features/workspaces/events/events-screen.js'), 'EventsWorkspaceScreen');
+const FamilyWorkspace = lazyNamed(() => import('../features/workspaces/family/family-workspace.js'), 'FamilyWorkspace');
+const FinanceWorkspace = lazyNamed(() => import('../features/workspaces/finance/finance-workspace.js'), 'FinanceWorkspace');
+const HealthWorkspaceScreen = lazyNamed(() => import('../features/workspaces/health/health-screen.js'), 'HealthWorkspaceScreen');
+const IndustryWorkspaceScreen = lazyNamed(() => import('../features/workspaces/industry/industry-screen.js'), 'IndustryWorkspaceScreen');
+const OfficeWorkspaceScreen = lazyNamed(() => import('../features/workspaces/office/office-screen.js'), 'OfficeWorkspaceScreen');
+const PersonalWorkspaceScreen = lazyNamed(() => import('../features/workspaces/personal/personal-screen.js'), 'PersonalWorkspaceScreen');
+const PropertyWorkspaceScreen = lazyNamed(() => import('../features/workspaces/property/property-screen.js'), 'PropertyWorkspaceScreen');
+const ShoppingWorkspace = lazyNamed(() => import('../features/workspaces/shopping/shopping-workspace.js'), 'ShoppingWorkspace');
+const StartupWorkspaceScreen = lazyNamed(() => import('../features/workspaces/startup/startup-screen.js'), 'StartupWorkspaceScreen');
+const SubscriptionsWorkspace = lazyNamed(() => import('../features/workspaces/subscriptions/subscriptions-workspace.js'), 'SubscriptionsWorkspace');
+const TradingWorkspaceScreen = lazyNamed(() => import('../features/workspaces/trading/trading-screen.js'), 'TradingWorkspaceScreen');
+const TravelWorkspace = lazyNamed(() => import('../features/workspaces/travel/travel-workspace.js'), 'TravelWorkspace');
+const VehiclesWorkspaceScreen = lazyNamed(() => import('../features/workspaces/vehicles/vehicles-screen.js'), 'VehiclesWorkspaceScreen');
 
 // Each template's screen, mounted in its empty state: this version stores no
 // template-specific records yet, so the screen says so instead of showing

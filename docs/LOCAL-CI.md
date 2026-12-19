@@ -23,6 +23,7 @@ It works on Windows, macOS and Linux with Node 22.13+ and pnpm 12. The first e2e
 | check:isomorphic | `pnpm check:isomorphic` | isomorphic packages bundle for the browser with no Node import |
 | build | `pnpm build` | app-core bundles for browser and Node |
 | build:web | `pnpm --filter @lifeos/app-web build` | the web shell builds with Vite |
+| check:bundle | `pnpm check:bundle` | every route's first paint (the entry chunk plus the route chunk, with their static imports) is at most 150 kB of gzip JavaScript, and every chunk that loads after a route paints (cards, case tabs, menus, sheets) adds at most 100 kB; only the trip map library is exempt, with its reason printed |
 | e2e | `pnpm e2e` | the real service and web shell answer the M16 journeys T01 to T12 |
 
 Every step runs even after one fails, so a single run shows everything that is wrong. The command exits non-zero if any step failed and ends with a summary block:

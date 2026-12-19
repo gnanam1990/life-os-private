@@ -9,7 +9,7 @@ import { apiGet } from '../../api.js';
 import { go } from '../../router.js';
 import type { Transport } from '../../transport.js';
 import { useLoad } from '../../use-load.js';
-import { CaseStateChip } from '../cards/case-cards.js';
+import { CaseStateChip } from '../cards/case-state.js';
 import { Composer, type ComposerHandle } from '../composer/composer.js';
 import { leaveFirstMessage, type FirstMessage } from '../handoff.js';
 import { longDate, relativeTime } from '../format.js';

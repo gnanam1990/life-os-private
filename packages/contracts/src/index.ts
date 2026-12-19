@@ -43,6 +43,7 @@ export * from './schemas/settings.js';
 export * from './schemas/source.js';
 export * from './schemas/thread.js';
 export * from './schemas/thread-event.js';
+export * from './schemas/thread-timing.js';
 export * from './schemas/thread-intent.js';
 export * from './schemas/thread-link.js';
 export * from './schemas/message.js';

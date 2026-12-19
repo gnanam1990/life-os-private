@@ -2,23 +2,14 @@ import type { Case, Observation, Watch } from '@lifeos/contracts';
 import { CasesScreen, type CaseListItem } from '../features/cases/cases-screen.js';
 import { PlannerScreen, type PlannerDay } from '../features/planner/planner-screen.js';
 import { Watchlist, type WatchRow } from '../features/first-case/watchlist.js';
-import { ApprovalInbox } from '../features/approvals/approval-inbox.js';
-import { apiGet, apiPatch, hasList, describeFailure, withRevision } from '../api.js';
+import { apiGet, apiPatch, hasList, withRevision } from '../api.js';
 import { go } from '../router.js';
 import type { Transport } from '../transport.js';
-import { useLoad, type Loaded } from '../use-load.js';
+import { useLoad } from '../use-load.js';
+import { LoadFailure } from './load-failure.js';
 
-export function LoadFailure({ what, loaded }: { what: string; loaded: Loaded<unknown> & { reload: () => void } }) {
-  if (loaded.state !== 'error') return null;
-  return (
-    <div role="alert">
-      <p>
-        Could not load {what}. {describeFailure(loaded)}
-      </p>
-      <button type="button" onClick={loaded.reload}>Try again</button>
-    </div>
-  );
-}
+export { LoadFailure } from './load-failure.js';
+export { ApprovalsView } from './approvals-view.js';
 
 function toListItem(c: Case, names: ReadonlyMap<string, string>): CaseListItem {
   const name = names.get(c.workspaceId);
@@ -75,8 +66,4 @@ export function WatchlistView({ transport }: { transport: Transport }) {
   const loaded = useLoad(() => apiGet<{ watches: ListedWatch[] }>(transport, '/v1/watches', hasList('watches')), 'watches');
   if (loaded.state !== 'ready') return loaded.state === 'loading' ? <p role="status">Loading the watchlist</p> : <LoadFailure what="the watchlist" loaded={loaded} />;
   return <Watchlist watches={loaded.data.watches.map(toWatchRow)} replaceRemaining={null} today={new Date().toISOString().slice(0, 10)} />;
-}
-
-export function ApprovalsView({ transport }: { transport: Transport }) {
-  return <ApprovalInbox transport={transport} approverId="owner" previews={[]} />;
 }

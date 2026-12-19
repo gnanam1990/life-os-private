@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowSquareOutIcon, BinocularsIcon, CheckCircleIcon, FoldersIcon, HourglassMediumIcon } from '@phosphor-icons/react';
+import { ArrowSquareOutIcon } from '@phosphor-icons/react';
+import { CaseStateChip } from './case-state.js';
 import type { Offer } from '@lifeos/contracts';
 import { Amount } from '../../components/ui/amount.js';
 import { Button } from '../../components/ui/button.js';
@@ -21,24 +22,14 @@ import { isStale } from './use-record.js';
 // Cards whose records live on the thread's case. Each receives the loaded record and the case
 // payload; figures go through <Amount> and names through <Masked>.
 
-export const CASE_STATE: Record<CasePayload['case']['state'], { word: string; icon: typeof FoldersIcon }> = {
-  open: { word: 'Open', icon: FoldersIcon },
-  waiting: { word: 'Waiting', icon: HourglassMediumIcon },
-  watching: { word: 'Watching', icon: BinocularsIcon },
-  done: { word: 'Done', icon: CheckCircleIcon },
-};
+export { CASE_STATE } from './case-state.js';
+export { CaseStateChip };
 
 const OPTION_WORDS: Record<string, string> = { repair: 'Repair', replace: 'Replace', buy: 'Buy now', wait: 'Wait' };
 const plain = (s: string) => s.replace(/_/g, ' ');
 
 export function StaleCaption({ part, record }: { part: CardPart; record: unknown }) {
   return isStale(part.revisionAtPost, record) ? <CardCaption kind="stale">Updated since this message</CardCaption> : null;
-}
-
-export function CaseStateChip({ state }: { state: CasePayload['case']['state'] }) {
-  const meta = CASE_STATE[state];
-  const Icon = meta.icon;
-  return <Chip icon={<Icon aria-hidden="true" />}>{meta.word}</Chip>;
 }
 
 function OpenBoardButton({ tab }: { tab?: Parameters<ReturnType<typeof useThreadContext>['openBoard']>[0] }) {

@@ -13,6 +13,7 @@ import { deviceTimeZone, longDate } from '../format.js';
 import { takeFirstMessage } from '../handoff.js';
 import { ERRORS, lookup } from '../copy.js';
 import { AppMessage, OwnerMessage, PendingMessage } from './messages.js';
+import { ThreadSkeleton } from './thread-skeleton.js';
 import { useStickToBottom } from './use-stick-to-bottom.js';
 
 // The thread column: older-messages button, messages with date dividers, the pending owner
@@ -58,15 +59,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
     if (first !== null) void send(first);
   }, [load.state, threadId]);
 
-  if (load.state === 'loading' && data.thread === null) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6">
-        <p role="status" className="text-body text-ink-2">
-          Loading
-        </p>
-      </div>
-    );
-  }
+  if (load.state === 'loading' && data.thread === null) return <ThreadSkeleton />;
   if (load.state === 'error' && data.thread === null) {
     return (
       <div className="mx-auto w-full max-w-180 p-6">

@@ -111,7 +111,8 @@ describe('case page', () => {
     render(<CasePage transport={transportFor({ [`/v1/cases/${CASE_ID}`]: payload() }, writes)} id={CASE_ID} tab="capture" />);
     expect(await screen.findByText('Washer drum noise')).toBeTruthy();
     expect(screen.getByText(/Home assets and repair/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Money available/), { target: { value: '50000' } });
+    // The tab's form arrives with its chunk (case tabs load lazily), so wait for it.
+    fireEvent.change(await screen.findByLabelText(/Money available/), { target: { value: '50000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save budget' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toEqual({ method: 'PUT', path: `/v1/cases/${CASE_ID}/envelope`, body: { amount: INR(5_000_000), tightMargin: INR(0) } });

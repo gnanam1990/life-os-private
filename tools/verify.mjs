@@ -19,6 +19,7 @@ export const STEPS = [
   { name: 'check:isomorphic', args: ['run', 'check:isomorphic'] },
   { name: 'build', args: ['run', 'build'] },
   { name: 'build:web', args: ['--filter', '@lifeos/app-web', 'run', 'build'] },
+  { name: 'check:bundle', args: ['run', 'check:bundle'] },
   { name: 'e2e', args: ['run', 'e2e'] },
 ];
 

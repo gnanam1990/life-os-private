@@ -1,5 +1,5 @@
 import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
-import { DropdownMenu } from '../ui/dropdown-menu.js';
+import { DropdownMenu } from '../ui/dropdown-menu-lazy.js';
 import { SegmentedControl } from '../ui/tabs.js';
 import { isThemeSetting, useTheme, type ThemeSetting } from './theme.js';
 

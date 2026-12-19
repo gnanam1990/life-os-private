@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { EyeIcon, EyeSlashIcon, LockSimpleIcon, TrayIcon } from '@phosphor-icons/react';
 import { cn } from '../ui/cn.js';
 import { buttonVariants } from '../ui/button.js';
-import { ConfirmDialog } from '../ui/dialog.js';
-import { Sheet, SheetClose } from '../ui/sheet.js';
+import { LazyConfirmDialog } from '../ui/dialog-lazy.js';
+import { LazySheet } from '../ui/sheet-lazy.js';
 
 // The four always-reachable controls (04-UIUX-SPEC 4.3): role switcher,
 // private display, approvals, lock. Icons on a phone (each 44x44 with an
@@ -81,7 +81,7 @@ function PrivateDisplayToggle({ on, onChange }: PrivateDisplayControl) {
         <span className="hidden text-caption text-ink-3 md:inline">Private display, on</span>
       ) : null}
       {wide ? (
-        <ConfirmDialog
+        <LazyConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}
           title="Show amounts and names?"
@@ -91,14 +91,16 @@ function PrivateDisplayToggle({ on, onChange }: PrivateDisplayControl) {
           safePrimary
         />
       ) : (
-        <Sheet open={confirming} onOpenChange={setConfirming} title="Show amounts and names?">
+        <LazySheet open={confirming} onOpenChange={setConfirming} title="Show amounts and names?">
           <div className="flex flex-col gap-3">
-            <SheetClose className={buttonVariants({ variant: 'primary', block: true })}>Keep hidden</SheetClose>
+            <button type="button" onClick={() => setConfirming(false)} className={buttonVariants({ variant: 'primary', block: true })}>
+              Keep hidden
+            </button>
             <button type="button" onClick={confirmShow} className={buttonVariants({ variant: 'secondary', block: true })}>
               Show
             </button>
           </div>
-        </Sheet>
+        </LazySheet>
       )}
     </>
   );
