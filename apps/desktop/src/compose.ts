@@ -16,7 +16,7 @@ import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
-import { MacOsKeychainStore, secretStoreFor, detectSecretService } from '@lifeos/platform-desktop/node';
+import { secretStoreFor, detectSecretService, type SecretStore } from '@lifeos/platform-desktop/node';
 
 const MONID_BASE_URL = 'https://api.monid.ai';
 const MODEL_BASE_URL = process.env['LIFEOS_MODEL_BASE_URL'] ?? 'https://api.openai.com';
@@ -49,7 +49,7 @@ function httpClient(): Ports['httpClient'] {
 }
 
 // Vault keys live in the OS key store, never beside the database.
-function keychainKeyProvider(store: MacOsKeychainStore): Ports['keyProvider'] {
+function keychainKeyProvider(store: SecretStore): Ports['keyProvider'] {
   const cache = new Map<string, Uint8Array>();
   const read = (vaultId: string): Uint8Array | null => {
     const hex = store.get('vault', vaultId);
@@ -90,7 +90,7 @@ function keychainKeyProvider(store: MacOsKeychainStore): Ports['keyProvider'] {
   };
 }
 
-function keychainSecretStore(store: MacOsKeychainStore): Ports['secretStore'] {
+function keychainSecretStore(store: SecretStore): Ports['secretStore'] {
   return {
     async has(name: SecretName) {
       return store.get('connection', name) !== null;
