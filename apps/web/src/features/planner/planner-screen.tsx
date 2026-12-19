@@ -49,21 +49,13 @@ function shiftIsoDate(date: string, direction: 'earlier' | 'later'): string {
   return value.toISOString().slice(0, 10);
 }
 
-function StandardPlannerView() {
-  return (
-    <main>
-      <h1>Standard view</h1>
-      <p>The generated planner could not be used. This fixed view shows the plan.</p>
-    </main>
-  );
-}
 
 function DayCard({
   day,
   onMove,
 }: {
   day: PlannerDay;
-  onMove: (day: PlannerDay, direction: 'earlier' | 'later') => void;
+  onMove: ((day: PlannerDay, direction: 'earlier' | 'later') => void) | undefined;
 }) {
   return (
     <article data-testid={`planner-day-${day.id}`}>
@@ -82,9 +74,36 @@ function DayCard({
           ))}
         </ul>
       )}
-      <button type="button" onClick={() => onMove(day, 'earlier')}>Move {day.label} earlier</button>
-      <button type="button" onClick={() => onMove(day, 'later')}>Move {day.label} later</button>
+      {onMove !== undefined ? (
+        <div>
+          <button type="button" onClick={() => onMove(day, 'earlier')}>Move {day.label} earlier</button>
+          <button type="button" onClick={() => onMove(day, 'later')}>Move {day.label} later</button>
+        </div>
+      ) : null}
     </article>
+  );
+}
+
+
+function StandardPlannerView({ days, changeHistory }: { days: readonly PlannerDay[]; changeHistory: readonly string[] }) {
+  return (
+    <main>
+      <h1>Standard view</h1>
+      <p>The generated planner could not be used. This fixed view shows the plan.</p>
+      <section aria-label="Plan days">
+        {days.map((day) => (
+          <DayCard key={day.id} day={day} onMove={undefined} />
+        ))}
+      </section>
+      <section aria-label="Change history">
+        <h2>Change history</h2>
+        <ul>
+          {changeHistory.map((entry) => (
+            <li key={entry}>{entry}</li>
+          ))}
+        </ul>
+      </section>
+    </main>
   );
 }
 
@@ -110,7 +129,7 @@ export function PlannerScreen({ status, days = [], generatedMoves = [], changeHi
       </main>
     );
   }
-  if (status === 'error') return <StandardPlannerView />;
+  if (status === 'error') return <StandardPlannerView days={placed.days} changeHistory={changeHistory} />;
 
   const displayDays = placed.days.map((day) => ({ ...day, date: ownerMoves[day.id] ?? day.date }));
 
