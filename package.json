@@ -17,7 +17,7 @@
     "check:isomorphic": "node tools/check-isomorphic.mjs",
     "dev": "node tools/dev.mjs",
     "e2e": "tsx e2e/run.ts",
-    "desktop": "pnpm --filter @lifeos/app-desktop exec node scripts/prepare-renderer.mjs && electron apps/desktop/dist/main.cjs"
+    "desktop": "pnpm --filter @lifeos/app-desktop exec \"node scripts/prepare-renderer.mjs && electron dist/main.cjs\""
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
