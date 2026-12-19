@@ -57,7 +57,14 @@ function StandardAssetView() {
   );
 }
 
-function AssetSuccess({ asset, onIdentifyAsset, onInspectCoverage, onStartRepairCase }: Required<Pick<AssetScreenProps, 'asset'>> & Omit<AssetScreenProps, 'status' | 'asset'>) {
+interface AssetSuccessProps {
+  asset: AssetViewData;
+  onIdentifyAsset: ((assetId: string) => void) | undefined;
+  onInspectCoverage: ((assetId: string) => void) | undefined;
+  onStartRepairCase: ((assetId: string) => void) | undefined;
+}
+
+function AssetSuccess({ asset, onIdentifyAsset, onInspectCoverage, onStartRepairCase }: AssetSuccessProps) {
   const identity = asset.asset;
   return (
     <main>

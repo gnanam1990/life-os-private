@@ -37,7 +37,7 @@ export function dependentResultIds(fieldId: string, results: readonly CaseResult
   return results.filter((result) => result.dependsOn.includes(fieldId)).map((result) => result.id);
 }
 
-function StandardView({ reason }: { reason?: 'invalid_twice' | 'unavailable' }) {
+function StandardView({ reason }: { reason: 'invalid_twice' | 'unavailable' | undefined }) {
   return (
     <main>
       <h1>Standard view</h1>
