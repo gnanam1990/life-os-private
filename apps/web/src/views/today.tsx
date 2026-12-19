@@ -2,6 +2,34 @@ import { useEffect, useState } from 'react';
 import type { Transport } from '../transport.js';
 import { usePrivateDisplay } from '../private-display.js';
 import { ValueLabel } from '../components/value-label.js';
+import { unwrapData } from './envelope.js';
+
+interface ServiceCase {
+  id: string;
+  workspaceId: string;
+  state: 'open' | 'waiting' | 'watching' | 'done';
+  objective: string;
+  updatedAt: string;
+}
+
+// Today is built from real cases only: open cases are decisions to make,
+// waiting and watching keep their state, done shows what closed.
+function todayFromCases(cases: readonly ServiceCase[]): TodayData {
+  const row = (c: ServiceCase): TodayRow => ({
+    workspace: c.workspaceId,
+    title: c.objective,
+    deadline: null,
+    lastCheck: c.updatedAt,
+    waitingConsequence: 'nothing is sent or bought while you wait',
+    nextAction: 'open the case',
+  });
+  return {
+    decisions: cases.filter((c) => c.state === 'open').map(row),
+    waiting: cases.filter((c) => c.state === 'waiting').map(row),
+    watching: cases.filter((c) => c.state === 'watching').map(row),
+    done: cases.filter((c) => c.state === 'done').map(row),
+  };
+}
 
 export interface TodayRow {
   workspace: string;
@@ -46,7 +74,9 @@ function Row({ row }: { row: TodayRow }) {
       ) : null}
       {!privateDisplay && row.ownerName !== undefined ? <span data-testid="row-owner"> {row.ownerName}</span> : null}
       <div>
-        <small>Waiting: {row.waitingConsequence}. Next: {row.nextAction}.</small>
+        <small>
+          Waiting: {row.waitingConsequence}. Next: {row.nextAction}.{row.lastCheck !== null ? ` Last changed ${row.lastCheck}.` : ''}
+        </small>
       </div>
     </li>
   );
@@ -56,9 +86,17 @@ export function Today({ transport }: { transport: Transport }) {
   const [data, setData] = useState<TodayData | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    transport.get('/v1/today').then((res) => {
-      if (res.ok && res.value !== null) setData(res.value as TodayData);
-      else setFailed(true);
+    transport.get('/v1/cases').then((res) => {
+      if (!res.ok) {
+        setFailed(true);
+        return;
+      }
+      const data = unwrapData(res.value) as { cases?: ServiceCase[] } | null;
+      if (data === null || !Array.isArray(data.cases)) {
+        setFailed(true);
+        return;
+      }
+      setData(todayFromCases(data.cases));
     });
   }, [transport]);
 

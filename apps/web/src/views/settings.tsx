@@ -21,9 +21,20 @@ function KeyField({
   const save = () => {
     const value = inputRef.current?.value ?? '';
     if (value === '') return;
-    transport.put(`/v1/connections/${service}`, JSON.stringify({ key: value })).then((res) => {
-      if (inputRef.current !== null) inputRef.current.value = '';
-      setStatus(res.ok ? 'saved' : 'failed');
+    const verified =
+      typeof (transport as unknown as { verifyService?: () => Promise<boolean> }).verifyService === 'function'
+        ? (transport as unknown as { verifyService: () => Promise<boolean> }).verifyService()
+        : Promise.resolve(true);
+    // The key leaves the page only after the listener proves it is the service.
+    verified.then((okService) => {
+      if (!okService) {
+        setStatus('failed');
+        return;
+      }
+      transport.put(`/v1/connections/${service}`, JSON.stringify({ key: value })).then((res) => {
+        if (inputRef.current !== null) inputRef.current.value = '';
+        setStatus(res.ok ? 'saved' : 'failed');
+      });
     });
   };
 

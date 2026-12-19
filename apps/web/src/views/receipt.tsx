@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Transport } from '../transport.js';
+import { unwrapData } from './envelope.js';
 import { usePrivateDisplay } from '../private-display.js';
 
 interface ReceiptCall {
@@ -25,9 +26,18 @@ export function Receipt({ transport }: { transport: Transport }) {
   const [data, setData] = useState<ReceiptData | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    transport.get('/v1/receipt').then((res) => {
-      if (res.ok && res.value !== null) setData(res.value as ReceiptData);
-      else setFailed(true);
+    transport.get('/v1/receipts').then((res) => {
+      if (!res.ok) {
+        setFailed(true);
+        return;
+      }
+      const data = unwrapData(res.value);
+      if (!Array.isArray(data)) {
+        setFailed(true);
+        return;
+      }
+      const calls = data as ReceiptCall[];
+      setData({ calls, notSent: [...new Set(calls.flatMap((c) => c.notSent))] });
     });
   }, [transport]);
 
