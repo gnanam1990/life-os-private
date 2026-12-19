@@ -88,6 +88,16 @@ describe('contrast (DIRECTION 2.2, recomputed from tokens.css)', () => {
   }
 });
 
+describe('token names', () => {
+  it('no colour shares a name with a type size (text-X would set both)', () => {
+    const names = (prefix: string) =>
+      new Set([...TOKENS.matchAll(new RegExp(`^\\s*--${prefix}-([a-z0-9-]+):`, 'gm'))].map((m) => m[1]!).filter((n) => !n.includes('--')));
+    const colours = names('color');
+    const sizes = [...names('text')].filter((n) => !/--/.test(n));
+    expect(sizes.filter((s) => colours.has(s))).toEqual([]);
+  });
+});
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

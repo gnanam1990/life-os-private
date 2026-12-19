@@ -20,14 +20,28 @@ export function GallerySection({ id, title, intro, children }: { id: string; tit
   );
 }
 
-export function Specimen({ title, note, children, single = false }: { title: string; note?: string; children: ReactNode; single?: boolean }) {
+export function Specimen({
+  title,
+  note,
+  children,
+  single = false,
+  stacked = false,
+}: {
+  title: string;
+  note?: string;
+  children: ReactNode;
+  /** Light only (overlays follow the page theme). */
+  single?: boolean;
+  /** Light above dark at full width, for wide components. */
+  stacked?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-small font-medium text-ink">
         {title}
         {note !== undefined ? <span className="ml-2 font-normal text-ink-3">{note}</span> : null}
       </h3>
-      <div className={cn('grid gap-3', !single && 'xl:grid-cols-2')}>
+      <div className={cn('grid gap-3', !single && !stacked && 'xl:grid-cols-2')}>
         <ThemePanel theme="light">{children}</ThemePanel>
         {single ? null : <ThemePanel theme="dark">{children}</ThemePanel>}
       </div>

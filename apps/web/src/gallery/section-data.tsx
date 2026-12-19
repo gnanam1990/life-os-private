@@ -91,10 +91,10 @@ export function DataSection() {
       title="Tables, envelope and progress"
       intro="The budget envelope is the one loud place: one bar per scenario around a zero line, a pattern and an outline per state, the figure and the word always in text. Move the slider to see bars change length."
     >
-      <Specimen title="Budget envelope" note="signature element">
+      <Specimen title="Budget envelope" note="signature element; narrow columns put the figure above the bar" stacked>
         <EnvelopeSpecimen />
       </Specimen>
-      <Specimen title="Table" note="becomes cards below 768">
+      <Specimen title="Table" note="becomes cards below 768" stacked>
         <TableSpecimen />
       </Specimen>
       <Specimen title="Empty table">

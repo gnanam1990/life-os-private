@@ -64,7 +64,7 @@ export function SideNav({ nav, secondaryNav, current, onNavigate, primaryAction 
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col border-r border-line bg-page md:flex xl:w-60">
       <div className="flex h-14 shrink-0 items-center justify-center gap-2.5 xl:justify-start xl:px-5">
         <span aria-hidden="true" className="size-5 rounded-tag bg-ink" />
-        <span className="hidden text-card font-semibold text-ink xl:inline">Life OS</span>
+        <span className="hidden text-card-title font-semibold text-ink xl:inline">Life OS</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2 pt-2 pb-4 xl:px-3">
         {primaryAction !== undefined ? (
@@ -111,7 +111,9 @@ export interface TabBarProps extends NavProps {
 }
 
 const tabClass = cn(
-  'relative flex h-14 flex-col items-center justify-center gap-0.5 text-caption text-ink-3',
+  'relative flex h-14 w-full flex-col items-center justify-center gap-0.5 text-caption text-ink-3',
+  // Ring drawn inside the item so it is not clipped at the screen edge.
+  'focus-visible:rounded-chip focus-visible:-outline-offset-4',
   'transition-colors duration-(--lo-dur-2) ease-out',
 );
 const activeTabClass =

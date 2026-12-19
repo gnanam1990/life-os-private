@@ -29,7 +29,7 @@ const TYPE = [
   ['text-title', 'Title 32/36 600', 'Today'],
   ['text-section', 'Section 20/28 500', 'Decisions'],
   ['text-figure figures', 'Figure 28/32 500', '1,240.00 INR'],
-  ['text-card', 'Card 16/24 500', 'Repair or replace the washer'],
+  ['text-card-title', 'Card 16/24 500', 'Repair or replace the washer'],
   ['text-body', 'Body 16/24 400', 'Saving does not send or buy anything.'],
   ['text-small', 'Small 14/20 400', 'Last checked 2 hours ago'],
   ['text-caption', 'Caption 12/16 500', 'Owner-entered'],

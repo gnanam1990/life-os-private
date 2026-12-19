@@ -7,7 +7,7 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const merge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['title', 'title-sm', 'section', 'figure', 'card', 'body', 'small', 'caption', 'code'],
+      text: ['title', 'title-sm', 'section', 'figure', 'card-title', 'body', 'small', 'caption', 'code'],
       radius: ['tag', 'chip', 'input', 'card', 'panel', 'pill'],
       shadow: ['card', 'float', 'sealed', 'focus'],
       font: ['sans', 'display', 'mono'],

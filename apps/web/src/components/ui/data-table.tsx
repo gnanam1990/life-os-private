@@ -108,9 +108,8 @@ export function DataTable<T extends RowData>({
                     key={cell.id}
                     className={cn(
                       'flex items-baseline justify-between gap-4 md:table-cell md:h-11 md:px-3 md:align-middle md:first:pl-3 md:last:pr-0',
-                      col?.align === 'end' && 'figures md:text-right',
-                      col?.mono === true && 'font-mono text-code break-all',
-                      index === 0 && 'text-card md:text-small md:font-medium',
+                      col?.align === 'end' && 'md:text-right',
+                      index === 0 && 'text-card-title md:text-small md:font-medium',
                     )}
                   >
                     {index > 0 && col?.hideLabelOnPhone !== true ? (
@@ -131,7 +130,15 @@ export function DataTable<T extends RowData>({
                         {content}
                       </button>
                     ) : (
-                      <span className="min-w-0">{content}</span>
+                      <span
+                        className={cn(
+                          'min-w-0',
+                          col?.align === 'end' && 'figures',
+                          col?.mono === true && 'font-mono text-code break-all',
+                        )}
+                      >
+                        {content}
+                      </span>
                     )}
                     {index === 0 && selected ? <span className="sr-only">, selected</span> : null}
                   </td>

@@ -96,8 +96,8 @@ describe('DataTable', () => {
     render(<DataTable caption="Cases" columns={COLUMNS} data={DATA} getRowId={(r) => r.id} />);
     const table = screen.getByRole('table', { name: 'Cases' });
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Case', 'Endpoint', 'Amount']);
-    expect(within(table).getByText('GET /v1/lookup').closest('td')?.className).toMatch(/font-mono/);
-    expect(within(table).getByText('640.00 INR').closest('td')?.className).toMatch(/figures/);
+    expect(within(table).getByText('GET /v1/lookup').className).toMatch(/font-mono/);
+    expect(within(table).getByText('640.00 INR').className).toMatch(/figures/);
   });
 
   it('opens a row from its button and marks the selected row', async () => {

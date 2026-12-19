@@ -41,7 +41,7 @@ To change a family:
 2. In `tokens.css`, replace the `@import` line at the top and the family name in `--font-sans` or `--font-mono`.
 3. Check the gallery's Tokens section and the number columns (the `figures` class needs a font with tabular figures).
 
-Type sizes are `--text-title`, `--text-section`, `--text-figure`, `--text-card`, `--text-body`, `--text-small`, `--text-caption`, `--text-code`, each with its line height and weight. Edit those; do not add sizes in components.
+Type sizes are `--text-title`, `--text-section`, `--text-figure`, `--text-card-title`, `--text-body`, `--text-small`, `--text-caption`, `--text-code`, each with its line height and weight. Edit those; do not add sizes in components.
 
 ## Radius, depth and spacing
 

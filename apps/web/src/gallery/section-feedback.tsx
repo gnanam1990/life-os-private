@@ -74,7 +74,7 @@ export function PagePartsSection() {
       title="Page header, sections and banners"
       intro="One h1 per screen in the two-tone pattern; the grey part names the date or context. Banners sit under the top bar, one at a time; locked is the only inverted strip."
     >
-      <Specimen title="Page header">
+      <Specimen title="Page header" stacked>
         <PageHeader
           as="h3"
           title="Today"

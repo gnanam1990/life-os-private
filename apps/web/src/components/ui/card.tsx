@@ -42,7 +42,7 @@ export function CardHeader({
   const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <div className={cn('mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2', className)}>
-      <Heading className="text-card text-ink">
+      <Heading className="text-card-title text-ink">
         {title}
         {context !== undefined ? <span className="ml-2 font-normal text-ink-3">{context}</span> : null}
       </Heading>

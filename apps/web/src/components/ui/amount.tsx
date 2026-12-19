@@ -24,7 +24,7 @@ export interface AmountProps {
 
 const SIZE: Record<NonNullable<AmountProps['size']>, string> = {
   figure: 'text-figure',
-  card: 'text-card',
+  card: 'text-card-title',
   body: 'text-body',
   small: 'text-small',
 };

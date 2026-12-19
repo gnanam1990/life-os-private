@@ -71,7 +71,7 @@ export function AppShell({
         <div className="md:pl-20 xl:pl-60">
           <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-page px-4 md:px-6 xl:px-8">
             {barTitle !== undefined ? (
-              <span aria-hidden="true" className="min-w-0 truncate text-card text-ink xl:hidden">
+              <span aria-hidden="true" className="min-w-0 truncate text-card-title text-ink xl:hidden">
                 {barTitle}
               </span>
             ) : null}

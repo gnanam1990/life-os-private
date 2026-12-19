@@ -70,7 +70,7 @@ export function LabelsSection() {
         <PrivateDisplayContext.Provider value={true}>
           <Row className="gap-6">
             <Amount value={inr(124000)} size="figure" />
-            <span className="text-card">
+            <span className="text-card-title">
               <Masked>Washer repair</Masked>
             </span>
             <ValueLabel label="observed" time="2 hours ago" />

@@ -71,7 +71,7 @@ function PrivateDisplayToggle({ on, onChange }: PrivateDisplayControl) {
         >
           <span
             className={cn(
-              'absolute top-0.5 size-3.5 rounded-pill transition-transform duration-(--lo-dur-1) ease-out',
+              'absolute top-0.5 left-0 size-3.5 rounded-pill transition-transform duration-(--lo-dur-1) ease-out',
               on ? 'translate-x-4.5 bg-ink-inverse' : 'translate-x-0.5 bg-ink-3',
             )}
           />

@@ -89,7 +89,10 @@ export function BudgetEnvelope({ rows, label = 'Budget envelope', announceChange
   const announcement = useAnnouncement(rows, announceChanges, hidden);
 
   return (
-    <div className={className}>
+    // Layout follows the envelope's own width (container query), not the
+    // window: in a narrow column the figure sits above the bar. Rows share one
+    // grid (subgrid), so every bar has the same track and the same zero line.
+    <div className={cn('@container', className)}>
       <svg aria-hidden="true" width="0" height="0" className="absolute">
         <defs>
           <pattern id={`${uid}-diagonal`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -101,7 +104,10 @@ export function BudgetEnvelope({ rows, label = 'Budget envelope', announceChange
           </pattern>
         </defs>
       </svg>
-      <ul aria-label={label} className="flex flex-col">
+      <ul
+        aria-label={label}
+        className="flex flex-col @2xl:grid @2xl:grid-cols-[minmax(6rem,12rem)_minmax(10rem,1fr)_auto_auto] @2xl:gap-x-4"
+      >
         {rows.map((row) => (
           <EnvelopeBarRow key={row.id} row={row} scale={scale} uid={uid} />
         ))}
@@ -121,19 +127,19 @@ function EnvelopeBarRow({ row, scale, uid }: { row: EnvelopeRow; scale: Scale; u
       className={cn(
         'grid items-center gap-x-4 gap-y-2 border-b border-line py-3 last:border-b-0',
         "grid-cols-[minmax(0,1fr)_auto] [grid-template-areas:'name_figure'_'bar_bar'_'state_state']",
-        "md:min-h-14 md:grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)_auto_minmax(7rem,auto)] md:py-2 md:[grid-template-areas:'name_bar_figure_state']",
+        "@2xl:col-span-4 @2xl:min-h-14 @2xl:grid-cols-subgrid @2xl:py-2 @2xl:[grid-template-areas:'name_bar_figure_state']",
       )}
     >
-      <span className="truncate text-card text-ink [grid-area:name]">{row.name}</span>
+      <span className="truncate text-card-title text-ink [grid-area:name]">{row.name}</span>
       <div className="[grid-area:bar]">
         <Bar row={row} scale={scale} meta={meta} uid={uid} />
       </div>
       <span className="flex flex-col items-end text-right [grid-area:figure]">
         <span className="sr-only">remaining </span>
         {row.remaining === null ? (
-          <span className="text-card text-ink-2 md:text-figure">—</span>
+          <span className="text-card-title text-ink-2 @2xl:text-figure">—</span>
         ) : (
-          <Amount value={row.remaining} className="text-card md:text-figure" />
+          <Amount value={row.remaining} className="text-card-title @2xl:text-figure" />
         )}
         {row.whatIf === true ? <span className="text-caption text-ink-3">What-if price</span> : null}
       </span>
