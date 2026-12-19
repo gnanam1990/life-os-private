@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Money } from '@lifeos/contracts';
-import { formatMoney } from '@lifeos/core';
+import { displayMoney } from '../../components/ui/amount.js';
 import { Masked } from '../../private-display.js';
 
 export interface AgentProgressStep {
@@ -89,7 +89,7 @@ function ProgressRow({
       <td className="px-4 py-3 align-top">{step.source}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">{step.checkedAt}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">
-        {step.cost === null ? 'No cost' : <Masked>{formatMoney(step.cost)}</Masked>}
+        {step.cost === null ? 'No cost' : <Masked>{displayMoney(step.cost)}</Masked>}
       </td>
       <td className="min-w-48 px-4 py-3 align-top">
         <StepStatus step={step} onRetry={onRetry} onSupplyMissingField={onSupplyMissingField} />
@@ -122,7 +122,7 @@ function ProgressCard({
         <dt>Checked time</dt>
         <dd>{step.checkedAt}</dd>
         <dt>Cost</dt>
-        <dd>{step.cost === null ? 'No cost' : <Masked>{formatMoney(step.cost)}</Masked>}</dd>
+        <dd>{step.cost === null ? 'No cost' : <Masked>{displayMoney(step.cost)}</Masked>}</dd>
       </dl>
       <StepStatus step={step} onRetry={onRetry} onSupplyMissingField={onSupplyMissingField} />
     </article>

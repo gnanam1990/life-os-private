@@ -2,7 +2,7 @@
 // conversation list reorder. Where the API is missing, or the owner asked for reduced motion,
 // the update runs at once with no transition, so nothing waits on an animation.
 
-type StartViewTransition = (update: () => void) => { finished: Promise<void> };
+type StartViewTransition = (update: () => void) => { finished: Promise<void>; ready?: Promise<void> };
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -14,5 +14,8 @@ export function withViewTransition(update: () => void): void {
     update();
     return;
   }
-  start.call(document, update);
+  // A newer transition skips the one still running; that skip is expected, not an error.
+  const transition = start.call(document, update) as { finished: Promise<void>; ready?: Promise<void> };
+  transition.ready?.catch(() => {});
+  transition.finished.catch(() => {});
 }

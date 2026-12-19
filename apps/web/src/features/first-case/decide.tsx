@@ -1,10 +1,23 @@
 import { useState } from 'react';
+import { Button } from '../../components/ui/button.js';
+
+const WATCH_WORDS = { pause: 'Pause the watch', keep: 'Keep the watch', stop: 'Stop the watch' } as const;
 
 export interface DecideOption {
   id: 'repair' | 'replace' | 'wait' | string;
   label: string;
   valid: boolean;
   invalidReason?: string;
+}
+
+/**
+ * The words of one option: its name, and for an option that cannot be chosen, the name and
+ * its reason as one line ("Replace: the delivery cost is missing."). The name is said once.
+ */
+export function optionLine(o: DecideOption): string {
+  if (o.valid || o.invalidReason === undefined) return o.label;
+  const reason = o.invalidReason.trim().replace(/\.$/, '');
+  return `${o.label}: ${reason}.`;
 }
 
 // Fixed screen: never generated, contains no Renderer.
@@ -48,8 +61,7 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
               disabled={!o.valid}
               onChange={() => setChoice(o.id)}
             />
-            {o.label}
-            {!o.valid && o.invalidReason !== undefined && <em> — {o.label}: {o.invalidReason}.</em>}
+            {optionLine(o)}
           </label>
         ))}
       </fieldset>
@@ -63,7 +75,7 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
         <legend>Watch</legend>
         {(['pause', 'keep', 'stop'] as const).map((w) => (
           <label key={w}>
-            <input type="radio" name="watch" checked={watch === w} onChange={() => setWatch(w)} /> {w}
+            <input type="radio" name="watch" checked={watch === w} onChange={() => setWatch(w)} /> {WATCH_WORDS[w]}
           </label>
         ))}
       </fieldset>
@@ -73,14 +85,12 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
           {e}
         </p>
       ))}
-      <button type="button" onClick={save}>
-        Save decision
-      </button>
-      {onDraft !== undefined ? (
-        <button type="button" onClick={onDraft}>
-          Create a draft quote request
-        </button>
-      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={save}>
+          Save decision
+        </Button>
+        {onDraft !== undefined ? <Button onClick={onDraft}>Create a draft quote request</Button> : null}
+      </div>
     </section>
   );
 }

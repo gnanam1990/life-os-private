@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTriggerAction } from '@openuidev/react-lang';
-import type { Money } from '@lifeos/contracts';
 import { DataClientContext } from '../../library.js';
 import type { CardMeta, TemplateDataClient } from '../data.js';
 
@@ -106,10 +105,4 @@ export function CardState<T extends CardMeta>({
   );
 }
 
-export function moneyText(money: Money): string {
-  const sign = money.amountMinor < 0 ? '-' : '';
-  const absolute = Math.abs(money.amountMinor);
-  const whole = Math.trunc(absolute / 100);
-  const fraction = absolute % 100;
-  return `${sign}${whole}.${String(fraction).padStart(2, '0')} ${money.currency}`;
-}
+export { moneyText } from '../../data-client.js';

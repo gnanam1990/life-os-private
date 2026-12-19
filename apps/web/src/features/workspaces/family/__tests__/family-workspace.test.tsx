@@ -35,10 +35,10 @@ const baseData: FamilyData = {
 describe('Family workspace', () => {
   it('W16: promised and received money stay apart and only received money raises available funds', () => {
     render(<FamilyWorkspace state="ready" data={baseData} />);
-    expect(screen.getByTestId('promised-total').textContent).toContain('8000.00 INR');
-    expect(screen.getByTestId('received-total').textContent).toContain('2000.00 INR');
-    expect(screen.getByTestId('available-funds').textContent).toContain('2000.00 INR');
-    expect(screen.getByTestId('available-funds').textContent).not.toContain('8000.00 INR');
+    expect(screen.getByTestId('promised-total').textContent).toContain('8,000.00 INR');
+    expect(screen.getByTestId('received-total').textContent).toContain('2,000.00 INR');
+    expect(screen.getByTestId('available-funds').textContent).toContain('2,000.00 INR');
+    expect(screen.getByTestId('available-funds').textContent).not.toContain('8,000.00 INR');
     expect(screen.getByText('Only received money raises the available figure.')).toBeTruthy();
   });
 
@@ -51,9 +51,9 @@ describe('Family workspace', () => {
       ],
     };
     render(<FamilyWorkspace state="ready" data={data} />);
-    expect(screen.getByTestId('received-total').textContent).toContain('5000.00 INR');
-    expect(screen.getByTestId('available-funds').textContent).toContain('2000.00 INR');
-    expect(screen.getByTestId('available-funds').textContent).not.toContain('5000.00 INR');
+    expect(screen.getByTestId('received-total').textContent).toContain('5,000.00 INR');
+    expect(screen.getByTestId('available-funds').textContent).toContain('2,000.00 INR');
+    expect(screen.getByTestId('available-funds').textContent).not.toContain('5,000.00 INR');
   });
 
   it('shows needs against wants and the shopping shortlist', () => {
@@ -71,8 +71,8 @@ describe('Family workspace', () => {
     expect(screen.getByTestId('promised-total').textContent).toContain('Amount hidden');
     expect(screen.getByTestId('received-total').textContent).toContain('Amount hidden');
     expect(screen.getByTestId('available-funds').textContent).toContain('Amount hidden');
-    expect(screen.getByTestId('promised-total').textContent).not.toContain('8000.00 INR');
-    expect(screen.getByTestId('shopping-shortlist').textContent).not.toContain('2500.00 INR');
+    expect(screen.getByTestId('promised-total').textContent).not.toContain('8,000.00 INR');
+    expect(screen.getByTestId('shopping-shortlist').textContent).not.toContain('2,500.00 INR');
     expect(screen.getByText('Only permitted details are shared.')).toBeTruthy();
   });
 

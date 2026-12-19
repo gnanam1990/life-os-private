@@ -1,7 +1,9 @@
 import { Renderer, type ActionEvent } from '@openuidev/react-lang';
 import { library } from '@lifeos/openui-lib';
 import { filterStatements, validateProgram } from '@lifeos/openui-lib/server';
-import { formatMoney } from '@lifeos/core';
+import { displayMoney } from '../../components/ui/amount.js';
+import { timeOfDay } from '../../chat/format.js';
+import { StandardNote } from '../../components/ui/standard-note.js';
 
 // The five action names a generated program may raise (TDD 6.1). Anything
 // else from the renderer is ignored.
@@ -37,6 +39,11 @@ export interface CompareProps {
   conflicts?: readonly { offerA: string; offerB: string }[];
   /** One of the five allowed actions, raised by the generated layout or a fixed control. */
   onAction?: (name: CompareActionName, params: Readonly<Record<string, unknown>>) => void;
+  /**
+   * The record IDs the program may name, the same set the server's pipeline allowed (the case,
+   * its offers and watches, its options). Without it only the offer IDs are allowed.
+   */
+  allowedIds?: ReadonlySet<string>;
   /** "Look up prices" in the empty state. */
   onLookup?: () => void;
   /** "Enter a figure" in the empty state. */
@@ -62,8 +69,7 @@ function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA
 function StandardCompare(props: CompareProps & { cheapest: Offer | null }) {
   return (
     <section>
-      <h1>Standard view</h1>
-      <p>The generated layout could not be validated. This fixed view shows the same facts.</p>
+      <StandardNote reason="The generated layout did not pass its checks. This fixed view shows the same facts." className="mb-4" />
       <OfferTable {...props} conflicts={props.conflicts ?? []} />
     </section>
   );
@@ -78,7 +84,7 @@ export function Compare(props: CompareProps) {
 
   if (program !== null) {
     const filtered = filterStatements(program);
-    const verdict = validateProgram(filtered, new Set(offers.map((o) => o.id)), {});
+    const verdict = validateProgram(filtered, new Set(props.allowedIds ?? offers.map((o) => o.id)), {});
     if (!verdict.ok) return <StandardCompare {...props} cheapest={cheapest} />;
     return (
       <section>
@@ -102,8 +108,9 @@ export function Compare(props: CompareProps) {
   );
 }
 
+/** The time the price was seen, on this device's clock (the stored value is UTC). */
 function timeOf(iso: string): string {
-  return iso.slice(11, 16);
+  return Number.isNaN(Date.parse(iso)) ? iso.slice(11, 16) : timeOfDay(iso);
 }
 
 function OfferTable({
@@ -116,17 +123,19 @@ function OfferTable({
 }: CompareProps & { cheapest: Offer | null; conflicts: readonly { offerA: string; offerB: string }[] }) {
   if (offers.length === 0) {
     return (
-      <p>
-        No offers yet. Run a price lookup, or enter a figure by hand.{' '}
-        <button type="button" onClick={onLookup}>Look up prices</button>{' '}
-        <button type="button" onClick={onEnterFigure}>Enter a figure</button>
-      </p>
+      <div className="lo-empty-note flex flex-col items-start gap-3">
+        <p className="m-0">No offers yet. Run a price lookup, or enter a figure by hand.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onLookup}>Look up prices</button>
+          <button type="button" onClick={onEnterFigure}>Enter a figure</button>
+        </div>
+      </div>
     );
   }
   const conflictIds = new Set(conflicts.flatMap((c) => [c.offerA, c.offerB]));
   return (
     <div>
-      <table>
+      <table className="lo-offers-table">
         <thead>
           <tr>
             <th scope="col">Store</th>
@@ -140,23 +149,26 @@ function OfferTable({
           {offers.map((o) => (
             <tr key={o.id} data-testid={conflictIds.has(o.id) ? `conflict-${o.id}` : `offer-${o.id}`}>
               <td>{o.store}</td>
-              <td>
-                {formatMoney({ amountMinor: o.amountMinor, currency: o.currency })} ({timeOf(o.observedAt)})
+              <td className="figures">
+                <span className="whitespace-nowrap">{displayMoney({ amountMinor: o.amountMinor, currency: o.currency })}</span>{' '}
+                <span className="whitespace-nowrap text-ink-2">({timeOf(o.observedAt)})</span>
               </td>
               <td>{o.condition}</td>
               <td>
                 {o.possibleVariantMatch && 'Different variant'}
                 {o.excluded && 'Excluded'}
-                {o.incomplete && 'Incomplete — Not ranked'}
+                {o.incomplete && 'Incomplete. Not ranked.'}
               </td>
               {onAction !== undefined ? (
                 <td>
-                  <button type="button" onClick={() => onAction('open_evidence', { sourceId: o.id })}>
-                    Open the source of {o.store}
-                  </button>
-                  <button type="button" onClick={() => onAction('exclude_offer', { offerId: o.id, excluded: !o.excluded })}>
-                    {o.excluded ? `Include ${o.store} again` : `Exclude ${o.store}`}
-                  </button>
+                  <span className="flex flex-wrap gap-2">
+                    <button type="button" aria-label={`Open the source of ${o.store}`} onClick={() => onAction('open_evidence', { sourceId: o.id })}>
+                      Source
+                    </button>
+                    <button type="button" aria-label={o.excluded ? `Include ${o.store} again` : `Exclude ${o.store}`} onClick={() => onAction('exclude_offer', { offerId: o.id, excluded: !o.excluded })}>
+                      {o.excluded ? 'Include' : 'Exclude'}
+                    </button>
+                  </span>
                 </td>
               ) : null}
             </tr>

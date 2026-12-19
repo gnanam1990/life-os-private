@@ -6,9 +6,10 @@ import { buildScenarios } from '@lifeos/core';
 import { PlanImpact } from '../plan-impact.js';
 import { Compare } from '../compare.js';
 import { Capture } from '../capture.js';
-import { Decide } from '../decide.js';
+import { Decide, optionLine } from '../decide.js';
 import { Opinions } from '../opinions.js';
 import { Watchlist } from '../watchlist.js';
+import { timeOfDay } from '../../../chat/format.js';
 
 afterEach(cleanup);
 
@@ -53,6 +54,20 @@ describe('T03: slider and toggle recalculate with no model call; undo restores',
     expect(before).not.toBe(after);
     expect(screen.getByText(/What-if price/)).toBeTruthy();
     expect(modelCalls.length).toBe(0);
+  });
+
+  it('the price field shows and takes whole units, grouped, while the engine gets minor units', () => {
+    render(<PlanImpact input={engineInput({ replacement: { price: labeled(3200000), delivery: labeled(0), installation: labeled(0), discount: labeled(0) } })} />);
+    const field = screen.getByRole('textbox', { name: 'Replacement price (INR)' }) as HTMLInputElement;
+    expect(field.value).toBe('32,000');
+    const slider = screen.getByRole('slider', { name: 'Replacement price' }) as HTMLInputElement;
+    expect(slider.value).toBe('3200000');
+    fireEvent.change(field, { target: { value: '45,000.50' } });
+    expect(slider.value).toBe('4500050');
+    fireEvent.blur(field);
+    expect(field.value).toBe('45,000.50');
+    fireEvent.change(slider, { target: { value: '4000000' } });
+    expect(field.value).toBe('40,000');
   });
 
   it('undo restores exactly the saved plan', () => {
@@ -150,8 +165,9 @@ describe('T08/T17: compare rules', () => {
         conflicts={[{ offerA: 'offer_a', offerB: 'offer_b' }]}
       />,
     );
-    expect(screen.getByTestId('conflict-offer_a').textContent).toContain('06:00');
-    expect(screen.getByTestId('conflict-offer_b').textContent).toContain('06:30');
+    // The time seen is on this device's clock, not the stored UTC string.
+    expect(screen.getByTestId('conflict-offer_a').textContent).toContain(timeOfDay('2026-12-19T06:00:00Z'));
+    expect(screen.getByTestId('conflict-offer_b').textContent).toContain(timeOfDay(offers[1]!.observedAt));
   });
 
   it('a failed parse shows the standard view, never blank', () => {
@@ -215,6 +231,16 @@ describe('Decide', () => {
     expect(screen.getByText('Saving does not send or buy anything.')).toBeTruthy();
     expect(screen.getByText(/Replace: the delivery cost is missing/)).toBeTruthy();
     expect(screen.queryByTestId('openui-renderer')).toBeNull();
+  });
+
+  it('says an unavailable option name once, with its reason', () => {
+    expect(optionLine({ id: 'repair', label: 'Repair', valid: false, invalidReason: 'its figures are incomplete' })).toBe('Repair: its figures are incomplete.');
+    expect(optionLine({ id: 'repair', label: 'Repair', valid: false, invalidReason: 'the quote ended on 2 January.' })).toBe('Repair: the quote ended on 2 January.');
+    expect(optionLine({ id: 'wait', label: 'Wait', valid: true })).toBe('Wait');
+    render(<Decide options={[{ id: 'repair', label: 'Repair', valid: false, invalidReason: 'its figures are incomplete' }]} onSave={() => {}} />);
+    const fieldset = screen.getByText('Option').closest('fieldset');
+    expect(fieldset?.textContent).toBe('OptionRepair: its figures are incomplete.');
+    expect(fieldset?.textContent?.match(/Repair/g)).toHaveLength(1);
   });
 
   it('saving without an option or date shows the exact error lines', () => {

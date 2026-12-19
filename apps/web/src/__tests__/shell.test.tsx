@@ -92,7 +92,8 @@ describe('Today', () => {
       />,
     );
     expect(await screen.findByText('Refund for the mixer')).toBeTruthy();
-    expect(screen.getByText(/2026-12-18T19:00:00Z/)).toBeTruthy();
+    // Shown as a relative time; the exact instant stays on the element.
+    expect(document.querySelector('time[datetime="2026-12-18T19:00:00Z"]')).not.toBeNull();
   });
 });
 

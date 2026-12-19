@@ -10,7 +10,8 @@ import { ValueLabel } from '../../components/ui/value-label.js';
 import { BudgetEnvelope, type EnvelopeRow } from '../../components/ui/budget-envelope.js';
 import { BoardCard, CardCaption, ItemCard, SummaryCard, type MetaRow } from '../../components/ui/card-templates.js';
 import { apiPatch, describeFailure, withRevision } from '../../api.js';
-import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload } from '../../views/case/case-data.js';
+import { BudgetMissingNote } from '../../features/first-case/plan-impact.js';
+import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, shownScenario, type CasePayload } from '../../views/case/case-data.js';
 import { opinionsFor, scenariosFor } from '../../views/case/judgement-tabs.js';
 import { lookup, CARD_TYPES } from '../copy.js';
 import { exactTime, relativeTime, shortDate } from '../format.js';
@@ -275,7 +276,8 @@ export function PlanImpactBoard({ part, payload }: { part: CardPart; payload: Ca
   }
   // Computed here, in the page, from stored inputs (@lifeos/core). No model call.
   const scenarios = scenariosFor(payload, engineInputFor(payload)).filter((s) => s.removedComponentIds.length === 0);
-  const rows: EnvelopeRow[] = scenarios.map((s) => ({ id: s.optionId, name: OPTION_WORDS[s.optionId] ?? plain(s.optionId), remaining: s.remaining, state: s.state }));
+  const missingBudget = budgetMissing(payload);
+  const rows: EnvelopeRow[] = scenarios.map((s) => shownScenario(s, missingBudget)).map((s) => ({ id: s.optionId, name: OPTION_WORDS[s.optionId] ?? plain(s.optionId), remaining: s.remaining, state: s.state }));
   return (
     <BoardCard
       title={lookup(CARD_TYPES, part.cardType)}
@@ -283,6 +285,7 @@ export function PlanImpactBoard({ part, payload }: { part: CardPart; payload: Ca
       counts={`${rows.length} option${rows.length === 1 ? '' : 's'} on one scale. Move the price in the board.`}
       caption={<StaleCaption part={part} record={payload.case} />}
     >
+      {missingBudget && rows.length > 0 ? <BudgetMissingNote /> : null}
       {rows.length === 0 ? <p className="text-body text-ink-2">Add the budget and the figures to see the effect.</p> : <BudgetEnvelope rows={rows} label="Remaining after each option" />}
     </BoardCard>
   );

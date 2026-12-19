@@ -71,9 +71,9 @@ describe('Travel workspace', () => {
 
   it('splits refundable, locked and optional budget apart', () => {
     render(<TravelWorkspace state="ready" data={baseData} />);
-    expect(screen.getByTestId('budget-locked').textContent).toContain('30000.00 INR');
-    expect(screen.getByTestId('budget-refundable').textContent).toContain('20000.00 INR');
-    expect(screen.getByTestId('budget-optional').textContent).toContain('3000.00 INR');
+    expect(screen.getByTestId('budget-locked').textContent).toContain('30,000.00 INR');
+    expect(screen.getByTestId('budget-refundable').textContent).toContain('20,000.00 INR');
+    expect(screen.getByTestId('budget-optional').textContent).toContain('3,000.00 INR');
   });
 
   it('the leave request and cancellation checklist are hand-offs, never outside actions', () => {

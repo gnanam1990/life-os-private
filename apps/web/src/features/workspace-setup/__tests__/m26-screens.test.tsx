@@ -251,9 +251,9 @@ describe('workspace-specific rules', () => {
         nowIso="2026-12-19T00:00:00.000Z"
       />,
     );
-    expect(screen.getByText(/Low:/).textContent).toContain('1000.00 USD');
-    expect(screen.getByText(/Base:/).textContent).toContain('3000.00 USD');
-    expect(screen.getByText(/High:/).textContent).toContain('7000.00 USD');
+    expect(screen.getByText(/Low:/).textContent).toContain('1,000.00 USD');
+    expect(screen.getByText(/Base:/).textContent).toContain('3,000.00 USD');
+    expect(screen.getByText(/High:/).textContent).toContain('7,000.00 USD');
     expect(screen.getByText('Unknown fit')).toBeTruthy();
     expect(screen.getByText('A qualified person checks compatibility.')).toBeTruthy();
     expect(screen.getByText('The draft is handed off. It is never sent by the app.')).toBeTruthy();

@@ -16,6 +16,16 @@ export function displayMoney(m: Money): string {
     .replace(/\d+/, (whole) => whole.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 }
 
+/**
+ * Minor units as the whole-unit figure a person types, grouped in thousands and without the
+ * currency: 3200000 gives "32,000" and 3200050 gives "32,000.50". For number fields only;
+ * a shown amount uses displayMoney.
+ */
+export function majorUnitsText(amountMinor: number): string {
+  const [figure = ''] = displayMoney({ amountMinor, currency: '' }).split(' ');
+  return figure.endsWith('.00') ? figure.slice(0, -3) : figure;
+}
+
 export interface AmountProps {
   value: Money;
   size?: 'figure' | 'card' | 'body' | 'small' | undefined;
