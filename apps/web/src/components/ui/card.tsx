@@ -12,13 +12,17 @@ import { cn } from './cn.js';
 
 type DivProps = HTMLAttributes<HTMLDivElement>;
 
-export const Card = forwardRef<HTMLDivElement, DivProps & { as?: 'div' | 'section' | 'article' | 'li' }>(
-  function Card({ className, as: Tag = 'div', ...props }, ref) {
+/** Card sizes (tokens.css `.lo-card`): compact, standard (max 560px), wide; inside the canvas every card is flat. */
+export type CardSize = 'compact' | 'standard' | 'wide';
+
+export const Card = forwardRef<HTMLDivElement, DivProps & { as?: 'div' | 'section' | 'article' | 'li'; size?: CardSize | undefined }>(
+  function Card({ className, as: Tag = 'div', size, ...props }, ref) {
     const Comp = Tag as 'div';
     return (
       <Comp
         ref={ref}
-        className={cn('rounded-card border border-line bg-card p-4 text-ink shadow-card md:p-6', className)}
+        data-size={size}
+        className={cn('lo-card rounded-card border border-line bg-card p-4 text-ink shadow-card md:p-6', className)}
         {...props}
       />
     );

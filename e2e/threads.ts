@@ -77,7 +77,7 @@ async function readStream(base: string, token: string, path: string, until: (f: 
   return frames;
 }
 
-export async function threadJourney(api: APIRequestContext, check: Check, rid: () => string, base: string, token: string): Promise<void> {
+export async function threadJourney(api: APIRequestContext, check: Check, rid: () => string, base: string, token: string): Promise<string> {
   await api.patch('/v1/settings', { headers: { 'x-request-id': rid() }, data: { APP_CURRENCY: 'INR' } });
   const ws = (await (await api.post('/v1/workspaces', { headers: { 'x-request-id': rid() }, data: { template: 'home', name: 'Home chat', modelRoute: 'states_only' } })).json()) as Envelope<{ id: string }>;
   const created = await api.post('/v1/threads', { headers: { 'x-request-id': rid() }, data: { workspaceId: ws.data.id } });
@@ -127,4 +127,5 @@ export async function threadJourney(api: APIRequestContext, check: Check, rid: (
 
   const poll = (await (await api.get(`/v1/threads/${threadId}/events?cursor=999999999`)).json()) as Envelope<{ frames: StreamFrame[] }>;
   check('T31 an expired cursor answers with a reset frame', poll.success && poll.data.frames[0]?.type === 'reset');
+  return threadId;
 }

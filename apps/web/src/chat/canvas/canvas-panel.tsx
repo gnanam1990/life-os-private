@@ -105,7 +105,7 @@ function CanvasBody({ tab, onTab }: { tab: CaseTab; onTab: (t: CaseTab) => void 
     return <CardFailed onRetry={casePayload.reload} detail={casePayload.message} />;
   const data = casePayload.data;
   return (
-    <div className="flex flex-col gap-6">
+    <div data-canvas className="flex flex-col gap-6">
       <PinnedStrip />
       <Tabs
         label="Board sections"
@@ -224,7 +224,7 @@ export function CanvasPanel({
           'flex min-h-0 flex-col bg-page',
           mode === 'column'
             ? 'relative shrink-0 border-l border-line'
-            : 'fixed top-14 right-0 bottom-0 z-30 w-[min(560px,calc(100%-80px))] animate-panel-in border-l border-line shadow-float motion-reduce:animate-none',
+            : 'fixed top-14 right-0 bottom-0 z-30 w-[min(560px,calc(100%-80px))] animate-slide-in-end border-l border-line shadow-float motion-reduce:animate-none',
         )}
       >
         {mode === 'column' ? <ResizeHandle width={width} onWidth={setWidth} /> : null}

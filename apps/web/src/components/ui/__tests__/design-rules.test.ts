@@ -111,6 +111,8 @@ const KIT_FILES = [
   ...sourceFiles(join(SRC, 'components', 'app-shell')),
   ...sourceFiles(join(SRC, 'gallery')),
   ...sourceFiles(join(SRC, 'chat')),
+  ...sourceFiles(join(SRC, 'motion')),
+  join(SRC, 'styles', 'legacy.css'),
 ];
 
 // Each rule: a pattern the kit must never contain, and why.
@@ -126,6 +128,11 @@ const BANNED: readonly [RegExp, string][] = [
   [/\bhover:scale-|\bhover:-translate-y/, 'hover lift or zoom (DIRECTION 10)'],
   [/\bbackdrop-blur/, 'glass blur (DIRECTION 10)'],
   [/\bfont-(?:serif|display)\b/, 'second display face: Inter and Geist Mono only'],
+  [
+    /transition(?:-property)?:[^;]*\b(?:width|height|max-height|top|left|right|bottom|margin|padding)\b|\btransition-\[(?:width|height|max-height|margin|padding|top|left)/,
+    'layout transition: animate transform and opacity only (D-motion)',
+  ],
+  [/\b(?:weight|variant)=["'{]*(?:thin|light|duotone)\b/, 'Phosphor weight other than regular, bold or fill'],
 ];
 
 describe('anti-slop source rules (DIRECTION 10)', () => {

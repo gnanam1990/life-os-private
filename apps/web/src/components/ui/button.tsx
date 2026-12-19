@@ -14,7 +14,7 @@ export const buttonVariants = cva(
     'relative inline-flex shrink-0 items-center justify-center gap-2 rounded-pill border whitespace-nowrap select-none',
     'text-body font-medium',
     'transition-[background-color,border-color,color,transform] duration-(--lo-dur-2) ease-out',
-    'active:scale-98 active:duration-(--lo-dur-1)',
+    'active:scale-(--lo-press-scale) active:duration-(--lo-dur-1)',
     'aria-disabled:pointer-events-none aria-disabled:opacity-40 aria-disabled:shadow-none',
     '[&_svg]:size-4.5 [&_svg]:shrink-0',
   ],

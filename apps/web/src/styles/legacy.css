@@ -1,0 +1,280 @@
+/* Screens written before the kit (case tabs, Library pages, Settings fields) render plain HTML:
+   headings, forms, fieldsets, labels, inputs and buttons with no classes. `.lo-legacy` gives them
+   the kit's type, controls and rhythm from one place, so they read as part of the same app in
+   the canvas and the thread column. It sits in the components layer, so a utility class on a
+   wrapper still wins. Move a screen to the kit to drop it. */
+@layer components {
+  .lo-legacy {
+    container-type: inline-size;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--lo-ink);
+  }
+
+  /* Type */
+  .lo-legacy h1 {
+    margin-bottom: 16px;
+    font-size: 28px;
+    line-height: 34px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .lo-legacy h2 {
+    margin: 28px 0 12px;
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+  }
+  .lo-legacy h2:first-child,
+  .lo-legacy form > h2:first-child,
+  .lo-legacy section > h2:first-child {
+    margin-top: 0;
+  }
+  .lo-legacy h3 {
+    margin: 16px 0 8px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .lo-legacy p {
+    margin: 8px 0;
+    max-width: 72ch;
+  }
+  .lo-legacy small {
+    font-size: 14px;
+    color: var(--lo-ink-2);
+  }
+  .lo-legacy ul {
+    margin: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lo-legacy li {
+    min-width: 0;
+  }
+  .lo-legacy nav ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .lo-legacy section {
+    margin: 16px 0;
+  }
+  .lo-legacy a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  /* A screen's own skip link stays for keyboards but shows only on focus (the shell has one). */
+  .lo-legacy a[href^='#']:not([href^='#/']):not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Tables */
+  .lo-legacy table {
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .lo-legacy th {
+    padding: 8px 12px 8px 0;
+    text-align: left;
+    font-weight: 500;
+    color: var(--lo-ink-2);
+  }
+  .lo-legacy td {
+    padding: 8px 12px 8px 0;
+    border-top: 1px solid var(--lo-line);
+  }
+
+  /* Forms: one card, fields in a grid. From 440px of room, short fields sit two by two; headings,
+     notes, groups, long text and actions take the full row. 440px of room is the canvas at its default width. */
+  .lo-legacy form {
+    margin: 16px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px 16px;
+    align-items: end;
+    padding: 18px;
+    border: 1px solid var(--lo-line);
+    border-radius: 16px;
+    background: var(--lo-card);
+    box-shadow: var(--lo-shadow-card);
+  }
+  /* Only forms whose labels wrap their fields go two by two; a form with a bare label and input
+     pair keeps one column so each label stays above its field. */
+  @container (min-width: 440px) {
+    .lo-legacy form {
+      padding: 22px 24px;
+    }
+    .lo-legacy form:not(:has(> input, > select, > textarea)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lo-legacy form > :not(label),
+    .lo-legacy form > label:has(textarea),
+    .lo-legacy form > label:has(input[type='file']),
+    .lo-legacy form > label:has(> input[type='checkbox']),
+    .lo-legacy form > label:has(> input[type='radio']) {
+      grid-column: 1 / -1;
+    }
+  }
+  .lo-legacy form > h2,
+  .lo-legacy form > h3 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+  .lo-legacy form > p {
+    margin: 0;
+  }
+  /* A bare label sits close above the field it names. */
+  .lo-legacy form > label + :is(input, select, textarea) {
+    margin-top: -8px;
+  }
+
+  /* Labels and fields */
+  .lo-legacy label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--lo-ink);
+  }
+  .lo-legacy input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  .lo-legacy select,
+  .lo-legacy textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--lo-line-strong);
+    border-radius: 13px;
+    background: var(--lo-card);
+    color: var(--lo-ink);
+    font-size: 16px;
+    font-weight: 400;
+    transition: border-color var(--lo-dur-2) var(--lo-ease-out);
+  }
+  .lo-legacy input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  .lo-legacy select {
+    height: 44px;
+    padding: 0 12px;
+  }
+  .lo-legacy textarea {
+    min-height: 96px;
+    padding: 12px;
+  }
+  .lo-legacy input:hover:not(:disabled, [type='checkbox'], [type='radio'], [type='range']),
+  .lo-legacy select:hover,
+  .lo-legacy textarea:hover {
+    border-color: var(--lo-ink-3);
+  }
+  .lo-legacy input[type='range'] {
+    width: 100%;
+    accent-color: var(--lo-ink);
+  }
+  .lo-legacy input[type='checkbox'],
+  .lo-legacy input[type='radio'] {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin: 0;
+    accent-color: var(--lo-ink);
+  }
+
+  /* Choice rows: the control sits right beside its words, the whole row is the target, and the
+     chosen row is tinted (references.md, Perplexity question card). */
+  .lo-legacy label:has(> input[type='radio']),
+  .lo-legacy label:has(> input[type='checkbox']) {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background-color var(--lo-dur-2) var(--lo-ease-out);
+  }
+  .lo-legacy label:has(> input[type='radio']):hover,
+  .lo-legacy label:has(> input[type='checkbox']):hover {
+    background: var(--lo-raised);
+  }
+  .lo-legacy label:has(> input[type='radio']:checked) {
+    background: var(--lo-raised);
+    font-weight: 500;
+  }
+
+  /* Groups: a fieldset is one quiet panel with a caption heading. */
+  .lo-legacy fieldset {
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 6px 6px;
+    border: 1px solid var(--lo-line);
+    border-radius: 13px;
+    background: var(--lo-muted);
+  }
+  .lo-legacy legend {
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--lo-ink-3);
+  }
+  .lo-legacy section > fieldset + label,
+  .lo-legacy section > label + label,
+  .lo-legacy section > label + fieldset,
+  .lo-legacy section > fieldset + fieldset {
+    margin-top: 14px;
+  }
+
+  /* Buttons that are not kit buttons */
+  .lo-legacy button:not([data-kit]) {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    align-self: start;
+    padding: 0 20px;
+    border: 1px solid var(--lo-btn-secondary-border);
+    border-radius: 9999px;
+    background: var(--lo-btn-secondary-bg);
+    color: var(--lo-btn-secondary-ink);
+    font-size: 16px;
+    font-weight: 500;
+    transition-property: background-color, border-color, transform;
+    transition-duration: var(--lo-dur-2);
+    transition-timing-function: var(--lo-ease-out);
+  }
+  .lo-legacy button:not([data-kit]):hover {
+    background: var(--lo-btn-secondary-bg-hover);
+  }
+  .lo-legacy button:not([data-kit]):active:not(:disabled) {
+    transform: scale(var(--lo-press-scale));
+  }
+  .lo-legacy button:disabled {
+    opacity: 0.4;
+  }
+  .lo-legacy form button[type='submit'] {
+    border-color: var(--lo-btn-primary-border);
+    background: var(--lo-btn-primary-bg);
+    color: var(--lo-btn-primary-ink);
+  }
+  .lo-legacy form button[type='submit']:hover {
+    background: var(--lo-btn-primary-bg-hover);
+  }
+}

@@ -24,7 +24,7 @@ export function TooltipImpl({ content, children, side, defaultOpen }: TooltipImp
             className={cn(
               'z-50 max-w-xs rounded-chip bg-banner px-2.5 py-1.5 text-small text-banner-ink shadow-float',
               'origin-(--radix-tooltip-content-transform-origin)',
-              'data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in',
+              'data-[state=closed]:animate-pop-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in',
             )}
           >
             {content}

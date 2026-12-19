@@ -16,6 +16,7 @@ import { AppMessage, OwnerMessage, PendingMessage } from './messages.js';
 import { ThreadSkeleton } from './thread-skeleton.js';
 import { ownerTextOf, ReplyTextContext } from '../reply-text.js';
 import { useStickToBottom } from './use-stick-to-bottom.js';
+import { useArrivals } from '../../motion/use-arrivals.js';
 
 // The thread column: older-messages button, messages with date dividers, the pending owner
 // bubbles, "Jump to latest", and the composer docked at the bottom.
@@ -46,6 +47,8 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const { containerRef, showJumpToLatest, scrollToBottom } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
   const reply = runningReply(data.messages);
   const tz = useMemo(deviceTimeZone, []);
+  // threadId is null until the conversation has loaded, so what loads first never counts as arriving.
+  const arrived = useArrivals(data.messages.map((m) => m.id), threadId);
   const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;
 
   const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
@@ -80,7 +83,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const rows: readonly Message[] = data.messages;
   return (
     <div
-      className="relative flex min-h-0 flex-1 flex-col"
+      className="relative flex min-h-0 flex-1 animate-fade-in flex-col"
       onDragOver={(e) => {
         if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
       }}
@@ -117,8 +120,11 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
                 {m.role === 'owner' ? (
                   <OwnerMessage message={m} />
                 ) : (
+                  // A reply that arrives while the conversation is open rises in; what was there on open shows at once.
                   <ReplyTextContext.Provider value={ownerTextOf(rows, m.replyTo)}>
-                    <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} onChoose={thread.choose} onRetry={thread.retryPart} />
+                    <div className={arrived(m.id) ? 'animate-rise-in' : undefined}>
+                      <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} animateParts={arrived(m.id) || m.status === 'running' || m.status === 'pending'} onChoose={thread.choose} onRetry={thread.retryPart} />
+                    </div>
                   </ReplyTextContext.Provider>
                 )}
               </Fragment>

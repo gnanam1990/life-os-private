@@ -71,6 +71,22 @@ What to take from each reference, and what to leave. Mobbin links open the exact
 | [Monzo iOS home](https://mobbin.com/screens/b7fae813-bc81-440e-abe3-2af2fe5f9374?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Amounts with smaller decimals are tempting; do not copy — Life OS shows one money format from `formatMoney` | Coral gradient page, glass tab bar, emoji in rows |
 | [bunq iOS home](https://mobbin.com/screens/44be00d7-cd84-4285-a095-66c44089f0da?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Counter-example only | Rainbow account tiles, coloured action circles |
 
+## Chat, canvas and motion polish (19 Dec 2026)
+
+The polish pass after the chat redesign (D-chat-thread) took these as its bar. Precise and alive, not neon: the anti-slop scan still applies.
+
+| Reference | Take | Leave |
+|---|---|---|
+| [ChatGPT, conversation with sidebar](https://mobbin.com/screens/fa707eb9-8ecd-48e1-b94d-647c03a08bc6?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Replies have no avatar box, so the square ink tile is gone. Owner text sits in a soft bubble with a tight corner on the sender's side. The composer is one raised, rounded surface that carries its actions inside. | Upsell pill in the header |
+| [ChatGPT, new conversation](https://mobbin.com/screens/fa37370a-0355-451d-a3a4-c3d6ba9a90a5?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | The empty conversation is centred: one calm line, the composer, and starting points as quiet tiles. | Image-style carousel |
+| [Linear, issue detail](https://mobbin.com/screens/f00cc4fb-4083-43fc-a0fb-703a6c4ef771?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Content sits on one raised panel over a slightly darker page. Secondary facts sit in small bordered groups with caption headings, and spacing does the grouping. | Coloured label dots |
+| [Linear, grouped list](https://mobbin.com/screens/ef923b0e-9a40-4fdd-80f2-f3aafb4f36ce?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | 36 px rows. The selected row is a filled tint with no detached side bar, which is now the sidebar's active row. | Dense issue ids |
+| [Perplexity, question card](https://mobbin.com/screens/fcdd9e2e-8b53-4f64-9597-cbefe3473b93?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A choice is a full-width row inside one card, with the label beside its control and the chosen row tinted. One primary action sits at the foot. Used for the Decide board. | Serif reply text |
+| [Perplexity, answer with side panel](https://mobbin.com/screens/fa28b1b4-e249-46f0-a225-087a1c36e00b?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | The canvas is a calm column with its own header and close button and compact cards, and the thread keeps its reading width. | Image tiles |
+| [Tines, settings](https://mobbin.com/screens/8aa45368-2fdf-428d-991e-0c39d33fbb54?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Settings are grouped into cards with a section title and a caption under each group. Fields never run full width on a wide screen. | "Book a demo" pill |
+| [Bonsai, field groups](https://mobbin.com/screens/75890184-e06a-49f8-ad77-fbb7976247bc?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Forms use a two-column grid of short fields from 560 px, so the canvas offer form stays short. | Drag handles |
+| [Craft, empty state](https://mobbin.com/screens/c4da6e89-256c-46b6-af45-80fdce71e2fd?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | An empty state is a muted panel with one line icon and one sentence, plus the next step when there is one. | Floating glass tab bar |
+
 ## Owner's skills used
 
 - `C:\Users\Gnanam\.codex\skills\unslop\` — direction lines, nine passes, tokens, signs, checklist (CC BY 4.0, Damir Sokolovsky).

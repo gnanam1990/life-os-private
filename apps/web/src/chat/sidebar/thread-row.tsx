@@ -18,8 +18,7 @@ export const rowClass = cn(
   'transition-colors duration-(--lo-dur-2) ease-out hover:bg-raised hover:text-ink',
 );
 export const activeRowClass = cn(
-  'bg-card text-ink shadow-card hover:bg-card',
-  "before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-pill before:bg-ink before:content-['']",
+  'bg-raised font-medium text-ink hover:bg-raised',
 );
 
 export interface ThreadRowProps {
@@ -86,7 +85,7 @@ export function ThreadRow({ thread, current, unread, caseState, onOpen, onRename
   ];
 
   return (
-    <li className="relative">
+    <li className="relative" data-flip={thread.id}>
       <a
         href={`#/t/${thread.id}`}
         aria-current={current ? 'page' : undefined}

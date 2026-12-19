@@ -1,5 +1,6 @@
 /* All tokens live in styles/tokens.css (see docs/CUSTOMISE.md). */
 @import './styles/tokens.css';
+@import './styles/legacy.css';
 
 /*
  * Legacy aliases. Screens written before the kit refer to these names. They

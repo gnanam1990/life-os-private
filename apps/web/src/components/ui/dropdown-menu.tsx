@@ -45,7 +45,7 @@ export function DropdownMenu({ trigger, items, align = 'end', radio, defaultOpen
           collisionPadding={8}
           className={cn(
             'z-50 min-w-48 rounded-input border border-line bg-card p-1 text-ink shadow-float',
-            'data-[state=open]:animate-pop-in data-[state=closed]:animate-fade-out',
+            'data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out',
           )}
         >
           {radio !== undefined ? (

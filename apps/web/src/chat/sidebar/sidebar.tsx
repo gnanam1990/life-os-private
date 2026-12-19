@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from 'radix-ui';
 import {
   BinocularsIcon,
@@ -24,6 +24,7 @@ import { ThemeMenu } from '../../components/app-shell/theme-control.js';
 import { BUCKET_PAGE, groupThreads, type WorkspaceGroup } from './group-threads.js';
 import { activeRowClass, rowClass, ThreadRow, type CaseStateName } from './thread-row.js';
 import { deviceTimeZone } from '../format.js';
+import { useFlip } from '../../motion/use-flip.js';
 import type { ThreadPatch } from '../data/thread-client.js';
 
 // The conversation sidebar (CHAT-UI 1.2): wordmark, New conversation, search, pinned,
@@ -115,6 +116,10 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
     [threads, names, search, currentWorkspace],
   );
 
+  // A conversation that moves (a new reply, a pin) slides to its new place.
+  const listRef = useRef<HTMLElement | null>(null);
+  useFlip(listRef, threads.map((t) => `::`).join('|'));
+
   const row = (t: Thread) => (
     <ThreadRow
       key={t.id}
@@ -165,7 +170,7 @@ export function Sidebar({ threads, workspaces, unread, caseStates, current, load
           />
         </label>
       </div>
-      <nav aria-label="Conversations" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3">
+      <nav ref={listRef} aria-label="Conversations" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3">
         {loadError !== null ? (
           <p role="alert" className="px-2.5 text-small text-ink-2">
             {loadError}

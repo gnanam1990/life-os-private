@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { withViewTransition } from '../../motion/view-transition.js';
 
 // Theme setting: System, Light or Dark. Stored on this device only. The
 // resolved theme is written to <html data-theme>; index.html does the same
@@ -38,7 +39,12 @@ function prefersDark(): boolean {
 }
 
 export function applyTheme(resolved: ResolvedTheme): void {
-  if (typeof document !== 'undefined') document.documentElement.setAttribute('data-theme', resolved);
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (root.getAttribute('data-theme') === resolved) return;
+  // A cross-fade between themes (D-motion); no transition on first paint or with reduced motion.
+  if (!root.hasAttribute('data-theme')) root.setAttribute('data-theme', resolved);
+  else withViewTransition(() => root.setAttribute('data-theme', resolved));
 }
 
 export interface ThemeState {
