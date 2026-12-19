@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { missing, labeled } from '../../labels/labels.js';
 import type { EngineInput, ReplacementInput } from '../engine.js';
 import { buildScenarios, preview, repairCost, replacementDelivered, ruleOfThumbRatio, undo, watchMet } from '../engine.js';
@@ -225,4 +225,26 @@ it('a trip that is entirely foreign-currency yields no scenario against a USD en
     { id: 'comp_opt', amount: { amountMinor: 22000, currency: 'INR' }, locked: false, enabled: true, refundableUntil: '2030-04-01' },
   ];
   expect(buildScenarios(input)).toEqual([]);
+});
+
+describe('purchase scenarios', () => {
+  it('buy_or_wait compares the landed cost against the budget', async () => {
+    const { buildPurchaseScenarios } = await import('../engine.js');
+    const input = vectorA();
+    const scenarios = buildPurchaseScenarios(input);
+    expect(scenarios.map((s) => s.optionId)).toEqual(['buy', 'wait', 'watch', 'drop']);
+    const buy = scenarios[0];
+    if (buy === undefined) throw new Error('expected a buy scenario');
+    // vector A: price 64000 + delivery 6000 = 70000 minor units
+    expect(buy.cost?.amountMinor).toBe(70000);
+    expect(buy.state).not.toBe('incomplete');
+  });
+
+  it('a missing offer makes buy incomplete, never free', async () => {
+    const { buildPurchaseScenarios } = await import('../engine.js');
+    const input = { ...vectorA(), replacement: null };
+    const scenarios = buildPurchaseScenarios(input);
+    expect(scenarios[0]?.state).not.toBe('fits');
+    expect(scenarios[0]?.cost).toBeNull();
+  });
 });

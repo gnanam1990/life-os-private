@@ -12,6 +12,8 @@ import type {
 } from '@lifeos/contracts';
 import {
   CaseSchema,
+  ObservationSchema,
+  WatchSchema,
   DecisionSchema,
   OfferSchema,
   OutboundCallSchema,
@@ -25,9 +27,10 @@ import {
 import { openVault, Repository, sha256Hex, type OpenedVault } from '@lifeos/store';
 import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
-import { buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
+import { buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
+import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './routes/watches.js';
 
-type ErrorCode =
+export type ErrorCode =
   | 'VALIDATION_FAILED'
   | 'CONFLICT_STALE_REVISION'
   | 'NOT_FOUND'
@@ -83,6 +86,8 @@ interface VaultRepos {
   envelopes: Repository<Envelope>;
   tripComponents: Repository<TripComponent>;
   receipts: Repository<import('@lifeos/contracts').OutboundCall>;
+  watches: Repository<import('@lifeos/contracts').Watch>;
+  observations: Repository<import('@lifeos/contracts').Observation>;
 }
 
 const MIGRATIONS: never[] = [];
@@ -114,6 +119,8 @@ export function createLifeOs(ports: Ports): LifeOs {
         envelopes: new Repository(db, EnvelopeSchema, 'envelope', key),
         tripComponents: new Repository(db, TripComponentSchema, 'trip_component', key),
         receipts: new Repository(db, OutboundCallSchema, 'outbound_call', key),
+        watches: new Repository(db, WatchSchema, 'watch', key),
+        observations: new Repository(db, ObservationSchema, 'observation', key),
       };
     })();
     vaults.set(vaultId, pending);
@@ -140,6 +147,17 @@ export function createLifeOs(ports: Ports): LifeOs {
       else if (p !== a) return null;
     }
     return params;
+  }
+
+  function watchDeps(repos: VaultRepos): WatchRouteDeps {
+    return {
+      watches: repos.watches,
+      observations: repos.observations,
+      nowIso,
+      newId,
+      ...(ports.lookupBroker !== undefined ? { lookupBroker: ports.lookupBroker } : {}),
+      receipts: repos.receipts,
+    };
   }
 
   async function createCase(req: CoreRequest): Promise<ApiEnvelope> {
@@ -309,8 +327,11 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!repos) return fail('LOCKED', 'vault unavailable');
     const found = await repos.cases.findById(req.context.vaultId, id);
     if (!found) return fail('NOT_FOUND', 'no such case');
+    if (found.template !== 'repair_or_replace' && found.template !== 'buy_or_wait') {
+      return fail('NOT_SET_UP', `no calculation is implemented for template ${found.template} yet`);
+    }
     const input = await engineInputFor(repos, found);
-    const scenarios = buildScenarios(input);
+    const scenarios = found.template === 'buy_or_wait' ? buildPurchaseScenarios(input) : buildScenarios(input);
     const stamp = nowIso();
     // Scenario rows persist under a content key: a repeat preview replays the
     // same rows and a reopened case still shows its comparison.
@@ -554,6 +575,21 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (method === 'POST' && (params = matchPath('/v1/cases/{id}/screen', path))) return screen(req, params['id'] as string);
     if (method === 'POST' && (params = matchPath('/v1/cases/{id}/decision', path))) return decision(req, params['id'] as string);
     if (method === 'POST' && (params = matchPath('/v1/cases/{id}/outcome', path))) return outcome(req, params['id'] as string);
+    if (method === 'POST' && path === '/v1/watches') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return createWatch(req, watchDeps(repos));
+    }
+    if (method === 'PATCH' && (params = matchPath('/v1/watches/{id}', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return patchWatch(req, params['id'] as string, watchDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/watches/{id}/check', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return checkWatch(req, params['id'] as string, watchDeps(repos));
+    }
     if (method === 'GET' && (params = matchPath('/v1/cases/{id}/events', path))) {
       void params;
       return ok([], { total: 0 });
