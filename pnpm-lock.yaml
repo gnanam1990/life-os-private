@@ -198,11 +198,37 @@ importers:
 
   apps/mobile: {}
 
-  apps/service: {}
+  apps/service:
+    dependencies:
+      '@lifeos/app-core':
+        specifier: workspace:*
+        version: link:../../packages/app-core
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@lifeos/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      hono:
+        specifier: ^4.6.0
+        version: 4.13.27
 
   apps/web: {}
 
-  packages/app-core: {}
+  packages/app-core:
+    dependencies:
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@lifeos/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lifeos/monid':
+        specifier: workspace:*
+        version: link:../monid
+      '@lifeos/store':
+        specifier: workspace:*
+        version: link:../store
 
   packages/connector-sdk: {}
 
@@ -1237,6 +1263,10 @@ packages:
   has-flag@4.0.0:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
     engines: {node: '>=8'}
+
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
+    engines: {node: '>=16.9.0'}
 
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
@@ -2591,6 +2621,8 @@ snapshots:
   globals@14.0.0: {}
 
   has-flag@4.0.0: {}
+
+  hono@4.13.27: {}
 
   html-escaper@2.0.2: {}
 
