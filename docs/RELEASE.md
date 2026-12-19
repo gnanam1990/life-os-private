@@ -10,13 +10,13 @@ The landing page's download buttons read the same facts from `apps/landing/src/d
 
 | Platform | Asset | Size | SHA-256 | Signing |
 | --- | --- | --- | --- | --- |
-| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,901,074 bytes (110.5 MB) | `41675cbb13ac99b3e617ad65751f4f9b3f299bdbca065258262ce7d4bc9951c8` | not code-signed |
-| Android 8+ | `life-os-0.1.0-android.apk` | 64,795,050 bytes (61.8 MB) | `8a0255eecc6e983f9dd78ca27d71a1b527f9eb9da55b8d879e3b2ab9ccd5955b` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
+| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,617,867 bytes (110.3 MB) | `5d3033a824d7e6521811dd0233ebdc7b25cd867f361e91f97a61bb2de39a51a2` | not code-signed |
+| Android 8+ | `life-os-0.1.0-android.apk` | 64,795,050 bytes (61.8 MB) | `32cf4c8bd6ae627bb638b1cf746cff024abfd92fb68a37eac08a724c0b68219b` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
 | macOS 12+ Apple silicon | `life-os-0.1.0-macos-arm64.dmg` | not built | none | owner step: needs a Mac |
 | iPhone | none | none | none | runs only in the iOS simulator so far |
 
 Built on 19 December 2026 on Windows 11 from `feat/landing-launch`. That branch is `main` at
-f5292ee, which includes the brand icons, plus the landing changes and the version bump to 0.1.0.
+b7d513d, which includes the brand icons and the desktop reconcile (#55: Windows key store, conversation case fixes), plus the landing changes and the version bump to 0.1.0.
 
 ## How each was built
 
@@ -59,7 +59,7 @@ node tools/release/stage-assets.mjs windows=<setup.exe> android=<signed.apk>
 `gh release create v0.1.0 --draft` holds the two assets and `SHA256SUMS`. GitHub's own digests
 match the table above. It is a draft: nobody outside the repository can see it, and the
 repository is private. Draft link (for repository members):
-https://github.com/gnanam1990/life-os/releases/tag/untagged-ca3f6c34c34e9cf364be. The tag
+https://github.com/gnanam1990/life-os/releases/tag/untagged-76b0b2b668f9f3253539. The tag
 `v0.1.0` is created when the owner publishes it.
 
 ## Owner steps
