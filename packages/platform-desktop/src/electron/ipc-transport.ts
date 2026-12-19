@@ -1,11 +1,23 @@
-import type { Result } from '@lifeos/contracts';
+import { ThreadStreamFrameSchema, type Result, type ThreadStreamFrame } from '@lifeos/contracts';
 
 // The page talks to the main process over the context bridge. No network
 // port is opened: the transport is an ipc invoke of `METHOD /path`.
 
 export interface IpcBridge {
   invoke(method: string, params: unknown): Promise<Result<unknown, 'MAIN_PROCESS_ERROR'>>;
+  // Present in the desktop preload: opens a thread event stream on the IPC event channel.
+  subscribe?(
+    streamId: string,
+    path: string,
+    cursor: string | null,
+    vaultId: string,
+    onFrame: (frame: unknown) => void,
+  ): Promise<{ ok: boolean; error?: string; unsubscribe: () => void }>;
 }
+
+type StreamErrorCode = 'LOCKED' | 'SCOPE_DENIED' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE';
+const STREAM_ERRORS: readonly StreamErrorCode[] = ['LOCKED', 'SCOPE_DENIED', 'NOT_FOUND', 'SOURCE_UNAVAILABLE'];
+let streamCounter = 0;
 
 export interface TransportResult {
   ok: boolean;
@@ -54,6 +66,43 @@ export class IpcTransport {
     if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };
     return { ok: true, value: result.value };
   }
+  /**
+   * Transport.subscribe on desktop: frames for `/v1/threads/{id}/events` arrive over the IPC event
+   * channel. Frames are checked against the contract before they reach the page. Returns the
+   * function that closes the stream.
+   */
+  subscribe(
+    path: string,
+    cursor: string | null,
+    onEvent: (frame: ThreadStreamFrame) => void,
+    onError?: (code: StreamErrorCode) => void,
+  ): () => void {
+    const bridge = this.bridge;
+    if (bridge.subscribe === undefined) {
+      onError?.('SOURCE_UNAVAILABLE');
+      return () => {};
+    }
+    streamCounter += 1;
+    const streamId = `s${Date.now().toString(36)}-${streamCounter}`;
+    let closed = false;
+    let unsubscribe: (() => void) | null = null;
+    void bridge
+      .subscribe(streamId, path, cursor, this.vaultId, (raw) => {
+        const parsed = ThreadStreamFrameSchema.safeParse(raw);
+        if (!closed && parsed.success) onEvent(parsed.data);
+      })
+      .then((result) => {
+        unsubscribe = result.unsubscribe;
+        if (closed) result.unsubscribe();
+        else if (!result.ok) onError?.(STREAM_ERRORS.find((c) => c === result.error) ?? 'SOURCE_UNAVAILABLE');
+      })
+      .catch(() => onError?.('SOURCE_UNAVAILABLE'));
+    return () => {
+      closed = true;
+      unsubscribe?.();
+    };
+  }
+
   async delete(path: string): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
     const result = await this.request('DELETE', path);
     if (!result.ok) return { ok: false, error: result.error ?? 'MAIN_PROCESS_ERROR' };

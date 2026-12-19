@@ -74,7 +74,8 @@ export async function importFile(req: CoreRequest, deps: DocumentDeps): Promise<
   };
   const written = await deps.documents.create(doc, { requestId: req.context.requestId });
   if (!written.ok) return fail('INTERNAL', 'the reading could not be saved');
-  return ok({ documentId: written.value.id, reading: written.value.reading });
+  // The file is attached to a thread message as src_<ULID>, the same ULID as its reading.
+  return ok({ documentId: written.value.id, sourceId: `src_${written.value.id.slice('doc_'.length)}`, reading: written.value.reading });
 }
 
 type FieldName = keyof OcrReading['fields'];
@@ -98,6 +99,7 @@ export async function answerQuestion(req: CoreRequest, deps: DocumentDeps): Prom
     const field = doc.reading.fields[rule.field];
     if (field === undefined || field.region.w <= 0 || field.region.h <= 0) continue;
     return ok({
+      documentId: doc.id,
       question: transcript,
       answer: `${rule.label}: ${field.text}`,
       source: { label: `Invoice read on ${doc.createdAt.slice(0, 10)}`, excerpt: field.text, region: field.region },

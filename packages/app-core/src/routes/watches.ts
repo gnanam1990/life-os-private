@@ -20,6 +20,8 @@ export interface WatchRouteDeps {
   newId: (prefix: string) => string;
   lookupBroker?: import('@lifeos/contracts').LookupBroker;
   receipts: Repository<OutboundCall>;
+  // Called once per new crossing (a new alert fingerprint), after the observation is stored.
+  onCrossing?: (watch: Watch, observation: Observation) => Promise<void>;
 }
 
 export const CreateWatchBodySchema = z.strictObject({
@@ -161,5 +163,7 @@ export async function checkWatch(req: CoreRequest, id: string, deps: WatchRouteD
   });
   const saved = await deps.observations.create(observation, { requestId: `${req.context.requestId}:obs` });
   if (!saved.ok) return fail('INTERNAL', saved.error ?? 'write failed');
+  const crossed = outcome.alertFingerprint !== null && outcome.alertFingerprint !== existing.alertFingerprint;
+  if (crossed && deps.onCrossing !== undefined) await deps.onCrossing(stored.value, saved.value);
   return ok(saved.value);
 }

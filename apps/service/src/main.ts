@@ -8,6 +8,7 @@ import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
 import { ModelClient } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
+import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
 import { Hono } from 'hono';
@@ -212,12 +213,29 @@ ports.draftWriter = new DraftingClient({
     : {}),
 });
 
+// The chat thread's "Read a message" call (D-read-message) uses the same endpoints as drafts:
+// hosted on text_with_preview, the self-hosted one on local. Off on every other route.
+ports.messageReader = new MessageReaderClient({
+  httpClient: ports.httpClient,
+  secretStore: ports.secretStore,
+  hosted: { baseUrl: MODEL_BASE_URL, model: MODEL_NAME, ...draftEffort },
+  ...(LOCAL_MODEL_BASE_URL !== undefined
+    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...draftEffort } }
+    : {}),
+});
+
 // The session token is handed to clients through a file only the owner can
 // read. It is never printed or logged.
 await mkdir(dataDir, { recursive: true });
 await writeFile(join(dataDir, 'session-token'), sessionToken, { mode: 0o600 });
 
-const inner = createServiceApp({ ports, sessionToken, allowedOrigins });
+// Replies in a chat thread get their board from the same case-description pipeline.
+const inner = createServiceApp({
+  ports,
+  sessionToken,
+  allowedOrigins,
+  coreOptions: { screen: (core, req, caseId) => runScreenPipeline(core, ports.screenGenerator, req, caseId) },
+});
 
 // The screen route is intercepted before app-core's stub: the outer app runs
 // the case-description pipeline and only then the model. Auth matches the

@@ -87,6 +87,10 @@ const postMessage = z
   .strictObject({
     text: z.string().min(1).max(OWNER_TEXT_MAX_LENGTH).optional(),
     sourceIds: z.array(z.string().regex(/^src_[0-9A-HJKMNP-TV-Z]{26}$/)).min(1).max(MAX_ATTACHMENTS).optional(),
+    // Set when the composer showed "This text goes to {endpoint}" and the owner chose Send
+    // (D-read-message, D-thread-preview). Only then may a text_with_preview workspace send the
+    // masked text to the "Read a message" call; the thread remembers it from then on.
+    previewShown: z.literal(true).optional(),
   })
   .refine((b) => b.text !== undefined || b.sourceIds !== undefined, { message: 'a message carries text or attachments' });
 

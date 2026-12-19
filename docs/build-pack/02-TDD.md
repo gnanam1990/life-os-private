@@ -610,7 +610,7 @@ Moving the slider or a toggle never triggers generation. That arithmetic runs in
 
 ## 9. Model calls
 
-Every model call is listed here. There are no others. ("Read a message" added 19 Dec 2026, `docs/DECISIONS.md` D-read-message.)
+Every model call is listed here. There are no others. ("Read a message" added 19 Dec 2026, `docs/DECISIONS.md` D-read-message; it runs through `Ports.messageReader`, implemented by `MessageReaderClient` in `@lifeos/model/read-message`, D-message-reader.)
 
 | Call | Module | Route | Input | Output and validation | On failure |
 |---|---|---|---|---|---|

@@ -5,6 +5,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, request as playwrightRequest } from 'playwright';
 import { devCommands } from '../tools/dev-commands.mjs';
 import { caseJourney, navJourney } from './journeys.js';
+import { threadJourney } from './threads.js';
 
 // M16 end-to-end journeys. Everything here runs against the real service
 // process and the real web bundle — no recorded mode anywhere. Journeys that
@@ -184,6 +185,9 @@ async function main(): Promise<void> {
   // T10: the receipt view answers (empty until a real outbound call happened).
   const receipts = await api.get('/v1/receipts');
   check('T10 receipt view answers', receipts.ok());
+
+  // Chat thread journeys over the real service (no UI).
+  await threadJourney(api, check, rid, BASE, token);
 
   // Browser journeys: the real web bundle against the real service.
   if (!(await waitFor(WEB_BASE))) {

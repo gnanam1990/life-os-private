@@ -102,13 +102,52 @@ function main(): void {
         context: {
           actorId: 'owner',
           vaultId: vaultParam !== undefined && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultParam) ? vaultParam : '',
-          requestId: randomUUID(),
+          // A page-chosen request id makes a retried write replay instead of running twice.
+          requestId:
+            params !== null && typeof params === 'object' && typeof (params as { requestId?: unknown }).requestId === 'string' &&
+            /^[A-Za-z0-9:_-]{8,128}$/.test((params as { requestId: string }).requestId)
+              ? (params as { requestId: string }).requestId
+              : randomUUID(),
         },
       });
       return { ok: true, value: envelope };
     } catch {
       return { ok: false, error: 'MAIN_PROCESS_ERROR' };
     }
+  });
+
+  // Thread event streams (Transport.subscribe on desktop): the page opens a stream with an id it
+  // chose; frames come back on `lifeos:event` to that page only. Closing the window or the page
+  // asking to unsubscribe ends the stream.
+  const streams = new Map<string, { close(): void }>();
+  ipcMain.handle('lifeos:subscribe', async (event, streamId: unknown, path: unknown, cursor: unknown, vaultId: unknown) => {
+    try {
+      if (typeof streamId !== 'string' || !/^[A-Za-z0-9-]{1,64}$/.test(streamId) || streams.has(streamId)) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+      const match = typeof path === 'string' ? /^\/v1\/threads\/(thr_[0-9A-HJKMNP-TV-Z]{26})\/events$/.exec(path) : null;
+      if (match === null) return { ok: false, error: 'NOT_FOUND' };
+      const vault = typeof vaultId === 'string' && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultId) ? vaultId : '';
+      const from = typeof cursor === 'string' && /^\d{1,18}$/.test(cursor) ? cursor : null;
+      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'));
+      const sender = event.sender;
+      const opened = await composed.subscribe({ vaultId: vault, actorId: 'owner' }, match[1] as string, from, (frame) => {
+        if (!sender.isDestroyed()) sender.send('lifeos:event', streamId, frame);
+      });
+      if (!opened.ok) return { ok: false, error: opened.error };
+      streams.set(streamId, opened.handle);
+      sender.once('destroyed', () => {
+        streams.get(streamId)?.close();
+        streams.delete(streamId);
+      });
+      return { ok: true, value: null };
+    } catch {
+      return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+    }
+  });
+  ipcMain.handle('lifeos:unsubscribe', (_event, streamId: unknown) => {
+    if (typeof streamId !== 'string') return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+    streams.get(streamId)?.close();
+    streams.delete(streamId);
+    return { ok: true, value: null };
   });
 
   // Closing every window keeps the tray process alive: background checks
