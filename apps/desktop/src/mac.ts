@@ -1,10 +1,10 @@
 // macOS integration for the desktop shell: product name, menu bar, dock,
-// window chrome, theme-matched window colour and the text context menu.
+// window chrome, window appearance from the theme setting and the text context menu.
 // main.ts calls these on darwin only; Windows and Linux are unchanged.
 
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, type MenuItemConstructorOptions } from 'electron';
 import { join } from 'node:path';
-import { MAC_CHROME_CSS, macAppMenuTemplate, pageBackground, parseThemeReport } from '@lifeos/platform-desktop/electron';
+import { MAC_CHROME_CSS, MAC_FULLSCREEN_CSS, macAppMenuTemplate, parseThemeSetting } from '@lifeos/platform-desktop/electron';
 
 export const PRODUCT_NAME = 'Life OS';
 const RESOURCES = join(__dirname, '..', 'resources', 'mac');
@@ -51,11 +51,12 @@ export function setupMacApp(openWindow: () => BrowserWindow): void {
   app.on('activate', () => {
     openWindow();
   });
-  // The page reports its resolved theme; resize edges then match it instead of flashing.
-  ipcMain.on('lifeos:theme', (event, value: unknown) => {
-    const theme = parseThemeReport(value);
-    const window = BrowserWindow.fromWebContents(event.sender);
-    if (theme !== null && window !== null) window.setBackgroundColor(pageBackground(theme));
+  // The page reports its theme setting (System, Light or Dark). The window's appearance,
+  // and so the sidebar material, follows it: a dark page never sits on a light sidebar.
+  // System hands the choice back to macOS, which the page then follows too.
+  ipcMain.on('lifeos:theme-setting', (_event, value: unknown) => {
+    const setting = parseThemeSetting(value);
+    if (setting !== null && nativeTheme.themeSource !== setting) nativeTheme.themeSource = setting;
   });
 }
 
@@ -71,11 +72,26 @@ function contextMenuFor(window: BrowserWindow, params: Electron.ContextMenuParam
   return params.selectionText.trim().length > 0 ? [{ role: 'copy' }] : [];
 }
 
-/** Per window: inset title bar styles, first-paint reveal and the text context menu. */
+/** Per window: inset title bar and material styles, the full-screen variant and the text context menu. */
 export function dressMacWindow(window: BrowserWindow): void {
+  let fullScreenKey: Promise<string> | null = null;
+  const showFullScreen = (on: boolean): void => {
+    if (on && fullScreenKey === null) {
+      fullScreenKey = window.webContents.insertCSS(MAC_FULLSCREEN_CSS);
+    } else if (!on && fullScreenKey !== null) {
+      const key = fullScreenKey;
+      fullScreenKey = null;
+      void key.then((k) => window.webContents.removeInsertedCSS(k));
+    }
+  };
   window.webContents.on('dom-ready', () => {
     void window.webContents.insertCSS(MAC_CHROME_CSS);
+    // A reload drops inserted sheets; put the full-screen one back if still in full screen.
+    fullScreenKey = null;
+    showFullScreen(window.isFullScreen());
   });
+  window.on('enter-full-screen', () => showFullScreen(true));
+  window.on('leave-full-screen', () => showFullScreen(false));
   window.webContents.on('context-menu', (_event, params) => {
     const items = contextMenuFor(window, params);
     if (items.length > 0) Menu.buildFromTemplate(items).popup({ window });

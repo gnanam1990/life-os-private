@@ -4,10 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   MAC_CHROME_CSS,
+  MAC_FULLSCREEN_CSS,
   MAC_TRAFFIC_LIGHT_POSITION,
   macAppMenuTemplate,
-  pageBackground,
-  parseThemeReport,
+  parseThemeSetting,
+  THEME_SETTING_KEY,
   windowOptions,
 } from '../electron/index.js';
 
@@ -15,13 +16,13 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..
 
 describe('macOS window options', () => {
   it('uses the unified inset title bar with the traffic lights inside the top band', () => {
-    const options = windowOptions('preload.cjs', { platform: 'darwin', dark: false });
+    const options = windowOptions('preload.cjs', { platform: 'darwin' });
     expect(options.titleBarStyle).toBe('hiddenInset');
     expect(options.trafficLightPosition).toEqual(MAC_TRAFFIC_LIGHT_POSITION);
   });
 
   it('opens at a desktop size with a minimum that keeps the navigation rail on screen', () => {
-    const options = windowOptions('preload.cjs', { platform: 'darwin', dark: false });
+    const options = windowOptions('preload.cjs', { platform: 'darwin' });
     expect(options.width).toBeGreaterThanOrEqual(1200);
     expect(options.height).toBeGreaterThanOrEqual(780);
     // The rail appears from 768px (Tailwind md); below it the shell switches to the phone layout.
@@ -29,39 +30,43 @@ describe('macOS window options', () => {
     expect(options.minHeight).toBeGreaterThanOrEqual(560);
   });
 
-  it('waits for the first paint and paints the theme page colour, so no white flash shows', () => {
-    expect(windowOptions('preload.cjs', { platform: 'darwin', dark: false })).toMatchObject({ show: false, backgroundColor: '#f5f5f5' });
-    expect(windowOptions('preload.cjs', { platform: 'darwin', dark: true })).toMatchObject({ show: false, backgroundColor: '#171717' });
+  it('backs the window with the macOS sidebar material, dimmed with the window like Finder', () => {
+    const options = windowOptions('preload.cjs', { platform: 'darwin' });
+    expect(options.vibrancy).toBe('sidebar');
+    expect(options.visualEffectState).toBe('followWindow');
+    // Fully transparent, so the material shows wherever the page leaves it uncovered.
+    expect(options.backgroundColor).toBe('#00000000');
+    // Shown only after the first paint.
+    expect(options.show).toBe(false);
   });
 
   it('keeps the page sandboxed on macOS', () => {
-    const { webPreferences } = windowOptions('preload.cjs', { platform: 'darwin', dark: true });
+    const { webPreferences } = windowOptions('preload.cjs', { platform: 'darwin' });
     expect(webPreferences).toEqual({ contextIsolation: true, nodeIntegration: false, sandbox: true, preload: 'preload.cjs' });
   });
 
   it('leaves Windows and Linux windows exactly as before', () => {
     for (const platform of ['win32', 'linux']) {
-      expect(windowOptions('p.cjs', { platform, dark: true })).toEqual(windowOptions('p.cjs'));
+      expect(windowOptions('p.cjs', { platform })).toEqual(windowOptions('p.cjs'));
     }
     expect(Object.keys(windowOptions('p.cjs'))).toEqual(['webPreferences']);
   });
-
-  it('matches the page colours in apps/web tokens', () => {
-    const tokens = readFileSync(join(repo, 'apps', 'web', 'src', 'styles', 'tokens.css'), 'utf8');
-    const light = /:root,\s*\[data-theme='light'\]\s*\{[^}]*--lo-page:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1];
-    const dark = /\[data-theme='dark'\]\s*\{[^}]*--lo-page:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1];
-    expect(pageBackground('light')).toBe(light);
-    expect(pageBackground('dark')).toBe(dark);
-  });
 });
 
-describe('theme report from the page', () => {
-  it('accepts only light or dark', () => {
-    expect(parseThemeReport('light')).toBe('light');
-    expect(parseThemeReport('dark')).toBe('dark');
-    for (const bad of ['system', '', 'DARK', null, undefined, 1, { theme: 'dark' }]) {
-      expect(parseThemeReport(bad)).toBeNull();
+describe('theme setting reported by the page', () => {
+  it('accepts only System, Light or Dark', () => {
+    expect(parseThemeSetting('system')).toBe('system');
+    expect(parseThemeSetting('light')).toBe('light');
+    expect(parseThemeSetting('dark')).toBe('dark');
+    for (const bad of ['', 'DARK', 'auto', null, undefined, 1, { theme: 'dark' }]) {
+      expect(parseThemeSetting(bad)).toBeNull();
     }
+  });
+
+  it('uses the storage key and values of the web theme setting', () => {
+    const theme = readFileSync(join(repo, 'apps', 'web', 'src', 'components', 'app-shell', 'theme.ts'), 'utf8');
+    expect(theme).toContain(`THEME_STORAGE_KEY = '${THEME_SETTING_KEY}'`);
+    expect(theme).toContain("export type ThemeSetting = 'system' | 'light' | 'dark';");
   });
 });
 
@@ -118,6 +123,34 @@ describe('macOS window chrome stylesheet', () => {
     expect(MAC_CHROME_CSS).toContain('[data-vaul-drawer-direction="left"]');
   });
 
+  it('lets the material show through the sidebar and rail, and only once the shell is on screen', () => {
+    const rules = [...MAC_CHROME_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ selectors: m[1] ?? '', body: m[2] ?? '' }));
+    const clear = rules.filter((rule) => /background(-color)?:\s*transparent/.test(rule.body)).map((rule) => rule.selectors).join(',');
+    expect(clear).toContain('aside[aria-label="Sidebar"]');
+    expect(clear).toContain('nav[aria-label="Rail"]');
+    // Setup, lock and error screens have no shell: they keep their opaque page.
+    expect(clear).toMatch(/html:has\(\[data-testid="chat-shell"\]\)/);
+    expect(clear).not.toMatch(/(^|,)\s*html\s*(,|$)/);
+  });
+
+  it('keeps the content on an opaque page-coloured panel', () => {
+    const rules = [...MAC_CHROME_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ selectors: m[1] ?? '', body: m[2] ?? '' }));
+    const panel = rules.find((rule) => rule.selectors.includes(':has(> main)'));
+    expect(panel?.body).toMatch(/background(-color)?:\s*var\(--lo-page\)/);
+  });
+
+  it('in full screen, drops the panel inset and gives the brand rows back their mark', () => {
+    // display-mode: fullscreen does not match an Electron full-screen window; the host swaps this sheet in.
+    expect(MAC_CHROME_CSS).not.toContain('display-mode');
+    const rules = [...MAC_FULLSCREEN_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ selectors: m[1] ?? '', body: m[2] ?? '' }));
+    const panel = rules.find((rule) => rule.selectors.includes(':has(> main)'));
+    expect(panel?.body).toMatch(/margin:\s*0/);
+    expect(panel?.body).toMatch(/border-radius:\s*0/);
+    const restored = rules.filter((rule) => /revert-layer/.test(rule.body)).map((rule) => rule.selectors).join(',');
+    expect(restored).toContain('aside[aria-label="Sidebar"]');
+    expect(restored).toContain('nav[aria-label="Rail"]');
+  });
+
   it('targets landmarks that the web shell still renders', () => {
     // The stylesheet lives with the desktop host; this fails if the shell markup it relies on moves.
     const shell = readFileSync(join(repo, 'apps', 'web', 'src', 'chat', 'chat-shell.tsx'), 'utf8');
@@ -128,5 +161,8 @@ describe('macOS window chrome stylesheet', () => {
     expect(shell).toMatch(/<header className="flex h-14/);
     expect(shell).toMatch(/<nav aria-label="Rail"[^>]*>\s*<div className="flex h-12/);
     expect(sidebar).toMatch(/<div className="flex h-full min-h-0 flex-col">\s*<div className="flex h-14/);
+    // The content column is the shell's child that holds <main>.
+    expect(shell).toMatch(/<div className="flex min-w-0 flex-1 flex-col">\s*<header/);
+    expect(shell).toContain('<main id="main"');
   });
 });

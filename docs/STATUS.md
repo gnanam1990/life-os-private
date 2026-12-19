@@ -96,3 +96,4 @@ Still open, recorded honestly:
 ## macOS desktop (Claude, 2026-12-19)
 
 - macos-desktop-polish: the Mac build packs to an unsigned arm64 DMG and runs the main flows. Native inset title bar, menu bar, Dock reopen, template tray icon, app icon, Life OS user data folder, text context menu; desktop writes no longer fail on the stray `vaultId` body key (all desktop OSes); Keychain writes keep the secret off the command line; the generated `apps/desktop/renderer/index.html` is no longer tracked.
+- macos-desktop-polish: the window now sits on the macOS sidebar material: translucent sidebar and rail, the content on a floating rounded panel, the window appearance following the in-app theme setting, a flat variant in full screen.
