@@ -57,6 +57,21 @@ describe('Decisions screen', () => {
     expect(onReviewDateChange).toHaveBeenCalledWith('decision-1', '2027-01-19');
   });
 
+
+  it('asks for a due outcome using the owner local calendar date', () => {
+    const originalTimezone = process.env.TZ;
+    process.env.TZ = 'Asia/Kolkata';
+    const now = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-19T20:30:00Z').getTime());
+    try {
+      render(<DecisionsScreen status="success" decisions={[{ ...DECISION, reviewDate: '2026-12-20' }]} />);
+      expect(screen.getByText('What happened? Record the outcome.')).toBeTruthy();
+    } finally {
+      now.mockRestore();
+      if (originalTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTimezone;
+    }
+  });
+
   it('empty, loading, error and success states are present and pass axe', async () => {
     const empty = render(<DecisionsScreen status="empty" />);
     expect(screen.getByText('No decisions yet. A saved decision appears here.')).toBeTruthy();
