@@ -14,3 +14,4 @@
 | M17 | Devin | upcoming | pending | statement CSV/PDF (registry + OCR hand-off), .eml, .ics busy-intervals, registers, digest/reference dedupe, identity masking |
 | M19 | Devin | upcoming | pending | ledger entries (pending/posted/reversed/refunded), single-use allocations, reference-first matching, closure states, follow-up pause, migration 001 |
 | M21 | Devin | upcoming | pending | permission matrix, custom workspace validation, context broker with granted-fields-only contexts, grant create/revoke routes |
+| M23 | Devin | upcoming | pending | eleven monitor rules with triggers and stops, file-freshness rule, planned-spend estimate, approval invalidation causes |
