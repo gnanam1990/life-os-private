@@ -27,7 +27,7 @@ const baseData: FinanceData = {
     expectedDate: '2026-12-15',
     state: 'open',
     closure: null,
-    closureEvidence: { providerConfirmed: true, ownerConfirmed: false },
+    closureEvidence: { matchedAmount: true, providerConfirmed: true, ownerConfirmed: false },
   },
   timeline: [
     { at: '2026-12-01', label: 'Refund promised' },
@@ -102,6 +102,46 @@ describe('Finance and recovery workspace', () => {
     expect(screen.getByText('Please confirm the remaining refund and its expected posting date.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hand off follow-up draft' }));
     expect(handedOff).toEqual(['Please confirm the remaining refund and its expected posting date.']);
+  });
+
+  it('verified closure is unavailable until the amount is matched', () => {
+    const closures: string[] = [];
+    const data = {
+      ...baseData,
+      obligation: {
+        ...baseData.obligation,
+        closureEvidence: { matchedAmount: false, providerConfirmed: true, ownerConfirmed: false },
+      },
+    } as FinanceData;
+    render(<FinanceWorkspace state="ready" data={data} onCloseCase={(closure) => closures.push(closure)} />);
+    fireEvent.change(screen.getByLabelText('Closure state'), { target: { value: 'verified' } });
+    expect((screen.getByRole('button', { name: 'Close the case' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(closures).toEqual([]);
+  });
+
+  it('changing the column or currency after confirmation requires confirmation again', () => {
+    render(<FinanceWorkspace state="ready" data={baseData} />);
+    fireEvent.change(screen.getByLabelText('Money out column'), { target: { value: 'Money out' } });
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'INR' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I confirm the money-out column and currency' }));
+    const continueButton = screen.getByRole('button', { name: 'Continue import' }) as HTMLButtonElement;
+    expect(continueButton.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } });
+    expect(continueButton.disabled).toBe(true);
+  });
+
+  it('only posted credits are offered as matches', () => {
+    render(<FinanceWorkspace state="ready" data={baseData} />);
+    expect(screen.getAllByRole('button', { name: 'Match this credit' })).toHaveLength(1);
+  });
+
+  it('duplicate review shows both transaction details before the owner decides', () => {
+    render(<FinanceWorkspace state="ready" data={baseData} />);
+    const duplicate = screen.getByTestId('duplicate-dup-1');
+    expect(duplicate.textContent).toContain('merchant refund');
+    expect(duplicate.textContent).toContain('merchant adjustment');
+    expect(duplicate.textContent).toContain('2000.00 INR');
+    expect(duplicate.textContent).toContain('1000.00 INR');
   });
 
   it('closes only through a named closure state supported by evidence', () => {

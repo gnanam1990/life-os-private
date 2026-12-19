@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatMoney, type Money } from '@lifeos/core';
+import { canClose, formatMoney, type Money } from '@lifeos/core';
 import { MonitorChip, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from '../shopping/workspace-ui.js';
 
 export interface StatementImportPreview {
@@ -31,6 +31,7 @@ export interface FinanceObligation {
   state: 'open' | 'follow_up_queued' | 'follow_up_sent' | 'closed';
   closure: RecoveryClosure | null;
   closureEvidence: {
+    matchedAmount: boolean;
     providerConfirmed: boolean;
     ownerConfirmed: boolean;
     denied?: boolean | undefined;
@@ -74,8 +75,7 @@ const LEDGER_STATES: readonly { state: LedgerEntryState; title: string }[] = [
 ];
 
 function closureAllowed(closure: RecoveryClosure, evidence: FinanceObligation['closureEvidence']): boolean {
-  if (closure === 'verified') return evidence.providerConfirmed;
-  if (closure === 'owner_reported') return evidence.ownerConfirmed;
+  if (closure === 'verified' || closure === 'owner_reported') return canClose(evidence) === closure;
   if (closure === 'denied') return evidence.denied === true;
   if (closure === 'withdrawn') return evidence.withdrawn === true;
   return true;
@@ -110,14 +110,20 @@ function ConfirmImportForm({ preview, onConfirmImport }: {
       <p className="lo-ws-warning">Confirm which column is money out, and the currency.</p>
       <label className="lo-ws-field">
         Money out column
-        <select value={moneyOutColumn} onChange={(event) => setMoneyOutColumn(event.target.value)}>
+        <select value={moneyOutColumn} onChange={(event) => {
+          setMoneyOutColumn(event.target.value);
+          setColumnsConfirmed(false);
+        }}>
           <option value="">Choose a column</option>
           {preview.columns.map((column) => <option key={column} value={column}>{column}</option>)}
         </select>
       </label>
       <label className="lo-ws-field">
         Currency
-        <input value={currency} maxLength={3} placeholder="Three-letter code" onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
+        <input value={currency} maxLength={3} placeholder="Three-letter code" onChange={(event) => {
+          setCurrency(event.target.value.toUpperCase());
+          setColumnsConfirmed(false);
+        }} />
       </label>
       <label>
         <input type="checkbox" checked={columnsConfirmed} onChange={(event) => setColumnsConfirmed(event.target.checked)} />
@@ -164,9 +170,10 @@ function EvidenceMatchCard({ obligation, entries, onMatchCredit }: {
       {entries.filter((entry) => entry.direction === 'credit').map((entry) => (
         <div key={entry.id}>
           <p>{entry.description}: {formatMoney(entry.amount)} on {entry.at} ({entry.state}; {entry.hasReceipt ? 'receipt attached' : 'no receipt'})</p>
-          <button type="button" onClick={() => onMatchCredit?.(entry.id)}>Match this credit</button>
+          {entry.state === 'posted' ? <button type="button" onClick={() => onMatchCredit?.(entry.id)}>Match this credit</button> : null}
         </div>
       ))}
+      <p className="lo-ws-muted">Only posted credits can be matched.</p>
       <p className="lo-ws-muted">A matching amount alone cannot close a case.</p>
     </WorkspaceCard>
   );
@@ -231,17 +238,24 @@ function ReconciliationCard({ obligation, entries, onCloseCase }: {
   );
 }
 
-function DuplicateReviewCard({ duplicates, onResolveDuplicate }: {
+function DuplicateEntryDetails({ entry, entryId }: { entry: FinanceLedgerEntry | undefined; entryId: string }) {
+  if (entry === undefined) return <p>Entry not in the ledger: {entryId}</p>;
+  return <p>{entry.description}: {formatMoney(entry.amount)} on {entry.at} ({entry.state})</p>;
+}
+
+function DuplicateReviewCard({ duplicates, entries, onResolveDuplicate }: {
   duplicates: FinanceData['possibleDuplicates'];
+  entries: readonly FinanceLedgerEntry[];
   onResolveDuplicate?: ((duplicateId: string, resolution: 'confirmed_duplicate' | 'not_duplicate') => void) | undefined;
 }) {
   return (
     <WorkspaceCard title="Duplicate review">
       {duplicates.length === 0 ? <p>No possible duplicates.</p> : duplicates.map((duplicate) => (
-        <div key={duplicate.id}>
+        <div key={duplicate.id} data-testid={`duplicate-${duplicate.id}`}>
           <h3>Possible duplicate</h3>
           <p>{duplicate.reason}</p>
-          <p>{duplicate.firstEntryId} and {duplicate.secondEntryId}</p>
+          <DuplicateEntryDetails entry={entries.find((entry) => entry.id === duplicate.firstEntryId)} entryId={duplicate.firstEntryId} />
+          <DuplicateEntryDetails entry={entries.find((entry) => entry.id === duplicate.secondEntryId)} entryId={duplicate.secondEntryId} />
           <div className="lo-ws-actions">
             <button type="button" onClick={() => onResolveDuplicate?.(duplicate.id, 'not_duplicate')}>Not a duplicate</button>
             <button type="button" onClick={() => onResolveDuplicate?.(duplicate.id, 'confirmed_duplicate')}>Confirm duplicate</button>
@@ -287,7 +301,7 @@ export function FinanceWorkspace({
             <EvidenceMatchCard obligation={data.obligation} entries={data.ledgerEntries} onMatchCredit={onMatchCredit} />
             <TimelineCard timeline={data.timeline} />
             <ReconciliationCard obligation={data.obligation} entries={data.ledgerEntries} onCloseCase={onCloseCase} />
-            <DuplicateReviewCard duplicates={data.possibleDuplicates} onResolveDuplicate={onResolveDuplicate} />
+            <DuplicateReviewCard duplicates={data.possibleDuplicates} entries={data.ledgerEntries} onResolveDuplicate={onResolveDuplicate} />
             <FollowUpCard draft={data.followUpDraft} onHandoffFollowUp={onHandoffFollowUp} />
           </div>
         </>
