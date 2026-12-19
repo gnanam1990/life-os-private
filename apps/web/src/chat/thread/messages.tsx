@@ -6,7 +6,8 @@ import { cn } from '../../components/ui/cn.js';
 import { CardView } from '../cards/card-view.js';
 import { exactTime, timeOfDay } from '../format.js';
 import { CodeLine } from '../parts/code-line.js';
-import { OpenUiBlock } from '../parts/openui-part.js';
+import { CardSkeleton } from '../../components/ui/card-templates.js';
+import { Lazy, lazyNamed } from '../../lazy-route.js';
 import { Choices, ErrorPartView } from '../parts/simple-parts.js';
 import { StepRow } from '../parts/step-row.js';
 import { useOptionalThreadContext } from '../thread-context.js';
@@ -17,6 +18,9 @@ import type { PendingSend } from '../data/thread-state.js';
 // app unbubbled on the left with its parts in order, and a quiet footer.
 
 const MAX_ITEMS_IN_THREAD = 3;
+
+// Generated blocks bring the OpenUI renderer; it loads with the first one, behind a board skeleton.
+const OpenUiBlock = lazyNamed(() => import('../parts/openui-part.js'), 'OpenUiBlock');
 
 function Attachments({ items }: { items: readonly { sourceId: string; mime: string; pages?: number | undefined }[] }) {
   if (items.length === 0) return null;
@@ -174,7 +178,11 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest 
       case 'card':
         return <CardView part={part} />;
       case 'openui':
-        return <OpenUiBlock part={part} />;
+        return (
+          <Lazy fallback={<CardSkeleton template="board" />}>
+            <OpenUiBlock part={part} />
+          </Lazy>
+        );
       case 'choices':
         return <Choices part={part} disabled={!latest} onChoose={(i) => onChoose(message.id, i)} />;
       case 'error':

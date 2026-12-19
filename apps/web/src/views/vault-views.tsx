@@ -6,7 +6,7 @@ import { apiDelete, apiGet, apiPost, describeFailure, hasList } from '../api.js'
 import { go, routeHref } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
-import { LoadFailure } from './nav-views.js';
+import { LoadFailure } from './load-failure.js';
 
 export function VaultsView({ transport }: { transport: Transport }) {
   const loaded = useLoad(() => apiGet<{ vaults: VaultView[] }>(transport, '/v1/vaults', hasList('vaults')), 'vaults');

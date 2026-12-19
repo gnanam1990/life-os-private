@@ -25,6 +25,8 @@ export interface DropdownMenuProps {
   align?: 'start' | 'center' | 'end' | undefined;
   /** Radio list instead of actions (e.g. theme). */
   radio?: (({ value: string; onValueChange: (value: string) => void; options: readonly { value: string; label: string; icon?: ReactNode }[] })) | undefined;
+  /** Open on mount (used when a press arrived before the menu code had loaded). */
+  defaultOpen?: boolean | undefined;
 }
 
 const itemClass = cn(
@@ -32,9 +34,9 @@ const itemClass = cn(
   'data-[highlighted]:bg-raised data-[disabled]:opacity-40 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-ink-2',
 );
 
-export function DropdownMenu({ trigger, items, align = 'end', radio }: DropdownMenuProps) {
+export function DropdownMenu({ trigger, items, align = 'end', radio, defaultOpen = false }: DropdownMenuProps) {
   return (
-    <MenuPrimitive.Root>
+    <MenuPrimitive.Root defaultOpen={defaultOpen}>
       <MenuPrimitive.Trigger asChild>{trigger}</MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
         <MenuPrimitive.Content

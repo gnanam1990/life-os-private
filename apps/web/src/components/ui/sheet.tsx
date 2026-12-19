@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 import { Drawer } from 'vaul';
+import { XIcon } from '@phosphor-icons/react';
 import { cn } from './cn.js';
+import { IconButton } from './icon-button.js';
 
 // Sheet: a bottom sheet for phones (More, filters, the private display off
-// confirmation). Built on vaul: drag the handle down or press Escape to close;
-// focus is trapped and returns to the trigger. On wider screens it is capped
-// at the dialog width and centred; desktop layouts should prefer a side
-// column or a dialog (DIRECTION 7).
+// confirmation). Built on vaul: drag the handle down, press Escape or use the
+// Close button; focus is trapped and returns to the trigger. vaul moves the
+// sheet with transform only, on the motion tokens. On wider screens it is
+// capped at the dialog width and centred; desktop layouts should prefer a side
+// column or a dialog (DIRECTION 7). Screens that open a sheet only on demand
+// use LazySheet (sheet-lazy.tsx) so vaul is not part of the first paint.
 
 export interface SheetProps {
   open?: boolean | undefined;
@@ -24,7 +28,7 @@ export function Sheet({ open, onOpenChange, trigger, title, hideTitle = false, d
     <Drawer.Root {...(open !== undefined ? { open } : {})} {...(onOpenChange !== undefined ? { onOpenChange } : {})}>
       {trigger !== undefined ? <Drawer.Trigger asChild>{trigger}</Drawer.Trigger> : null}
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/40 dark:bg-page/70" />
+        <Drawer.Overlay className="lo-overlay fixed inset-0 z-50 bg-ink/40 dark:bg-page/70" />
         <Drawer.Content
           {...(description === undefined ? { 'aria-describedby': undefined } : {})}
           className={cn(
@@ -32,14 +36,19 @@ export function Sheet({ open, onOpenChange, trigger, title, hideTitle = false, d
             'rounded-t-panel border border-b-0 border-line bg-card text-ink shadow-float outline-none',
           )}
         >
-          <Drawer.Handle className="mx-auto mt-3 mb-1 h-1 w-9 shrink-0 rounded-pill bg-ink-3" />
-          <div className="overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Drawer.Title className={cn('text-section text-ink', hideTitle && 'sr-only')}>{title}</Drawer.Title>
-            {description !== undefined ? (
-              <Drawer.Description className="mt-1 text-body text-ink-2">{description}</Drawer.Description>
-            ) : null}
-            <div className={cn(!hideTitle && 'mt-4')}>{children}</div>
+          <Drawer.Handle className="mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-pill bg-line-strong" />
+          <div className="flex items-start gap-2 px-4 pt-1">
+            <div className="min-w-0 flex-1 pt-2">
+              <Drawer.Title className={cn('text-section text-ink text-balance', hideTitle && 'sr-only')}>{title}</Drawer.Title>
+              {description !== undefined ? (
+                <Drawer.Description className="mt-1 text-body text-ink-2 text-pretty">{description}</Drawer.Description>
+              ) : null}
+            </div>
+            <Drawer.Close asChild>
+              <IconButton size="sm" label="Close" icon={<XIcon aria-hidden="true" />} className="-mr-1" />
+            </Drawer.Close>
           </div>
+          <div className="overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

@@ -12,9 +12,11 @@ import { threadJourney } from './threads.js';
 // need an owner key (live model, live Monid) are covered by test:live and are
 // listed in docs/PROVEN.md with their state.
 
-const PORT = 8899;
+// E2E_PORT and E2E_WEB_PORT let two worktrees run e2e side by side; a port another process holds
+// would otherwise send the journeys to that process's server.
+const PORT = Number(process.env.E2E_PORT ?? 8899);
 const BASE = `http://127.0.0.1:${PORT}`;
-const WEB_PORT = 5174;
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5174);
 const WEB_BASE = `http://localhost:${WEB_PORT}`;
 
 const failures: string[] = [];
@@ -49,7 +51,7 @@ function start(spec: SpawnSpec, extraArgs: string[], env: NodeJS.ProcessEnv): Ch
   return spawn(spec.cmd, [...spec.args, ...extraArgs], {
     cwd: spec.cwd,
     env: { ...process.env, ...env },
-    stdio: 'ignore',
+    stdio: process.env.E2E_VERBOSE === '1' ? 'inherit' : 'ignore',
   });
 }
 

@@ -15,8 +15,17 @@ async function bodyText(page: Page): Promise<string> {
   return page.evaluate(() => document.body.innerText);
 }
 
+/**
+ * Waits for the page to finish loading. `networkidle` is reached once per page load, so after a
+ * hash navigation it returns at once; screens, case tabs and cards also load their code on first
+ * use. So this also waits until no loading status (a skeleton's or a screen's "Loading ...") is
+ * left, up to 15 s, and lets the checks that follow report what is still missing.
+ */
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
+  await page
+    .waitForFunction(() => ![...document.querySelectorAll('[role="status"]')].some((el) => /^\s*Loading/.test(el.textContent ?? '')), undefined, { timeout: 15_000 })
+    .catch(() => undefined);
   await page.waitForTimeout(300);
 }
 
@@ -75,7 +84,8 @@ export async function caseJourney(page: Page, check: Check): Promise<void> {
   await page.waitForURL(/#\/cases\/case_[0-9A-Z]{26}\/capture/);
   await settle(page);
   check('T14 opening a case lands on its own address', /#\/cases\/case_/.test(page.url()), page.url());
-  check('T14 the case header names its workspace', (await bodyText(page)).includes('Home assets and repair'));
+  // The case joins the vault's existing home workspace: the thread journey made one named Home chat.
+  check('T14 the case header names its workspace', /Cases \/ (Home chat|Home assets and repair)/.test(await bodyText(page)));
 
   await fillAndSubmit(page, 'Budget', { 'Money available': '50000', 'Tight below': '5000' }, 'Save budget');
   await fillAndSubmit(page, 'Repair quote', { 'Quote (': '12000', Includes: 'labour, drum bearing', 'Valid until': inDays(10) }, 'Save quote');

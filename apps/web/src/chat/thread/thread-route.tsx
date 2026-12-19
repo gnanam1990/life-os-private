@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Workspace } from '@lifeos/contracts';
 import type { CaseTab } from '../../router.js';
 import type { Transport } from '../../transport.js';
-import { CanvasPanel, type CanvasMode } from '../canvas/canvas-panel.js';
+import type { CanvasMode } from '../canvas/canvas-panel.js';
+import { Lazy, lazyNamed } from '../../lazy-route.js';
 import { readCanvas, shouldAutoOpen, writeCanvas, type CanvasState } from '../canvas/canvas-state.js';
 import { useThread } from '../data/use-thread.js';
 import { ThreadProvider } from '../thread-context.js';
@@ -12,6 +13,9 @@ import { ThreadView } from './thread-view.js';
 // One conversation: the thread column and, when the thread has a case, its board. The hash
 // holds whether the board is open and on which tab (#/t/{id}/board/{tab}), so links and the
 // back button work; per-thread memory (opened once, keep open) lives in canvas-state.
+
+// The board (case tabs, plan impact, decide) loads only for a thread that has a case.
+const CanvasPanel = lazyNamed(() => import('../canvas/canvas-panel.js'), 'CanvasPanel');
 
 export interface ThreadRouteProps {
   transport: Transport;
@@ -91,6 +95,7 @@ export function ThreadRoute({ transport, threadId, board, workspaces, disabledRe
           <ThreadView transport={transport} thread={thread} workspace={workspace} disabledReason={disabledReason} />
         </div>
         {caseId !== null ? (
+          <Lazy fallback={null}>
           <CanvasPanel
             mode={mode}
             open={open}
@@ -103,6 +108,7 @@ export function ThreadRoute({ transport, threadId, board, workspaces, disabledRe
             onClose={close}
             onToggleKeepOpen={() => remember({ ...memory, keepOpen: !memory.keepOpen })}
           />
+          </Lazy>
         ) : null}
       </div>
     </ThreadProvider>

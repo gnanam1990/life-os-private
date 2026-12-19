@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { IpcTransport, type IpcBridge } from '@lifeos/platform-desktop/electron';
+import type { IpcBridge } from '@lifeos/platform-desktop/electron';
 import { App } from './app.js';
 import { HttpTransport, type Transport } from './transport.js';
 import './theme.css';
@@ -35,8 +35,13 @@ function ownerVaultId(): string {
 }
 const vaultId = ownerVaultId();
 
-const transport: Transport =
-  bridge !== undefined ? new IpcTransport(bridge, vaultId) : new HttpTransport(baseUrl, sessionToken, vaultId);
+// The desktop transport (and the contract schemas it checks frames with) loads only inside the
+// desktop shell, from local files; the browser build's first paint does not carry it.
+async function desktopTransport(desktopBridge: IpcBridge): Promise<Transport> {
+  const { IpcTransport } = await import('@lifeos/platform-desktop/electron');
+  return new IpcTransport(desktopBridge, vaultId);
+}
+
 const rootEl = document.getElementById('root');
 if (rootEl !== null) {
   const root = createRoot(rootEl);
@@ -45,7 +50,12 @@ if (rootEl !== null) {
   // chunk are removed by the bundler.
   if (import.meta.env.DEV && window.location.pathname === '/__gallery') {
     void import('./gallery/index.js').then(({ Gallery }) => root.render(<Gallery />));
+  } else if (bridge !== undefined) {
+    void desktopTransport(bridge).then(
+      (transport) => root.render(<App transport={transport} />),
+      () => root.render(<p role="alert">The desktop app could not start its connection. Restart the app.</p>),
+    );
   } else {
-    root.render(<App transport={transport} />);
+    root.render(<App transport={new HttpTransport(baseUrl, sessionToken, vaultId)} />);
   }
 }
