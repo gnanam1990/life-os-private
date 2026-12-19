@@ -112,7 +112,7 @@ prefers reduced motion. A test in `src/__tests__/page.test.ts` holds both rules.
 | 768 ms masked call | the receipt in the screenshots: two calls to `gemma4:e4b`, 1,025 ms first and 768 ms second |
 | 5 of 5 valid screens, `gemma4:12b` | `docs/LOCAL-MODELS.md` |
 | 124 tok/s, `gemma4:e4b` | `docs/LOCAL-MODELS.md` |
-| 1,123 tests | `pnpm test`, 19 December 2026 |
+| 1,221 tests | `pnpm test`, 19 December 2026 |
 | Version, sizes, checksums | `src/downloads.json`, written by `tools/release/stage-assets.mjs` |
 | Platform details in the questions | `docs/RELEASE.md`, `docs/PROVEN.md` and `STATUS.md` |
 
