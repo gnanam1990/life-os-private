@@ -88,6 +88,12 @@ const SYSTEM_RULES = [
   'Each Opinion must use the stance given in the input for its kind.',
 ];
 
+// Normalize the base URL: endpoints may or may not end in /v1.
+export function endpointBase(baseUrl: string): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  return base.endsWith('/v1') ? base : `${base}/v1`;
+}
+
 const AMOUNT_SCAN = /[$€£₹¥]\s?\d|\b\d+\.\d{2}\b|\b\d[\d,]*\s?(USD|EUR|GBP|INR|JPY|CAD|AUD)\b/i;
 
 function allowedIdsOf(cd: CaseDescription): Set<string> {
@@ -158,28 +164,31 @@ export class ModelClient {
     const started = Date.now();
     const res = await this.opts.httpClient.request({
       method: 'POST',
-      url: `${this.opts.baseUrl.replace(/\/$/, '')}/v1/chat/completions`,
+      url: `${endpointBase(this.opts.baseUrl)}/chat/completions`,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body,
       timeoutMs: this.timeoutMs,
     });
     const latencyMs = Date.now() - started;
     if (!res.ok || res.value.status !== 200) return { ok: false };
-    let parsed: CompletionShape;
+    let parsed: CompletionShape | null;
     try {
-      parsed = JSON.parse(res.value.body) as CompletionShape;
+      parsed = JSON.parse(res.value.body) as CompletionShape | null;
     } catch {
-      return { ok: false };
+      parsed = null;
     }
-    const content = parsed.choices?.[0]?.message?.content;
-    if (typeof content !== 'string') return { ok: false };
+    const content = parsed?.choices?.[0]?.message?.content;
+    const usable = typeof content === 'string';
+    // Every outbound call writes a receipt row, ok or not (BUG fix: failures
+    // were previously unrecorded).
     this.receipt({
-      endpoint: '/v1/chat/completions',
+      endpoint: '/chat/completions',
       fieldsSent: ['model', 'messages.role', 'messages.content', 'temperature'],
       notSent: ['amounts', 'names', 'invoice images', 'calendar'],
       latencyMs,
-      status: 'ok',
+      status: usable ? 'ok' : 'failed',
     });
+    if (!usable) return { ok: false };
     return { ok: true, content, latencyMs };
   }
 

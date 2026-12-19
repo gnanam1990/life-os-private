@@ -39,7 +39,7 @@ const KINDS = ['washer', 'laptop', 'phone', 'bike', 'tv', 'fridge', 'camera', 's
 
 function caseFor(kind: string, i: number) {
   return CaseDescriptionSchema.parse({
-    case: { id: `case_${String(i).repeat(26)}`.replace(/0/g, '1'), type: 'repair_or_replace', market: 'IN', asset: { kind, brand: 'brandx', model: `m${i}` } },
+    case: { id: `case_${String(i + 1).padStart(2, '1').repeat(13).slice(0, 26).replace(/0/g, '1')}`, type: 'repair_or_replace', market: 'IN', asset: { kind, brand: 'brandx', model: `m${i}` } },
     options: [
       { id: 'repair', state: 'fits' },
       { id: 'replace', state: 'shortfall' },

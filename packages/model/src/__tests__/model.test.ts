@@ -285,6 +285,39 @@ describe('logging', () => {
   });
 });
 
+describe('endpoint normalization and failure receipts', () => {
+  it('a base URL ending in /v1 is not doubled', async () => {
+    server.responder = () => ({ status: 200, body: completionsBody(VALID_PROGRAM) });
+    const { client } = makeClient(`${baseUrl}/v1`);
+    const result = await client.generateScreen({
+      caseDescription: caseDescription(),
+      group: GROUP,
+      route: 'states_only',
+    });
+    expect(result.fallback).toBe(false);
+    expect(server.requests.at(-1)?.url).toBe('/v1/chat/completions');
+  });
+
+  it('HTTP 200 with JSON null falls back instead of throwing', async () => {
+    server.responder = () => ({ status: 200, body: 'null' });
+    const { client } = makeClient(baseUrl);
+    const result = await client.generateScreen({
+      caseDescription: caseDescription(),
+      group: GROUP,
+      route: 'states_only',
+    });
+    expect(result.fallback).toBe(true);
+  });
+
+  it('a failed call still writes a receipt row', async () => {
+    server.responder = () => ({ status: 200, body: 'null' });
+    const { client, receipts } = makeClient(baseUrl);
+    await client.generateScreen({ caseDescription: caseDescription(), group: GROUP, route: 'states_only' });
+    expect(receipts.length).toBeGreaterThan(0);
+    expect(receipts.at(-1)?.status).toBe('failed');
+  });
+});
+
 describe('assertRouteAllows', () => {
   it('none rejects everything', () => {
     expect(assertRouteAllows({ states: true }, 'none').ok).toBe(false);
