@@ -153,7 +153,7 @@ export async function caseJourney(page: Page, check: Check): Promise<void> {
       'Price (': '32000',
       'Delivery (': '0',
       'Installation (': '500',
-      'Listing link': 'https://example.com/listing/washer-8kg',
+      // No link: a manual quote may have none (D-offer-url-optional).
     },
     'Save offer',
   );

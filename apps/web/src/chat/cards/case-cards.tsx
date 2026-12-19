@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowSquareOutIcon } from '@phosphor-icons/react';
 import { CaseStateChip } from './case-state.js';
-import type { Offer } from '@lifeos/contracts';
+import { OWNER_ENTERED_SOURCE, type Offer } from '@lifeos/contracts';
 import { Amount } from '../../components/ui/amount.js';
 import { Button } from '../../components/ui/button.js';
 import { Chip } from '../../components/ui/chip.js';
@@ -188,7 +188,9 @@ export function OfferItem({ part, payload, offerId }: { part: CardPart; payload:
       else setNote(describeFailure(res));
     });
   };
+  const enteredByOwner = offer.sourceEndpoint === OWNER_ENTERED_SOURCE;
   const rating = offer.rating !== null ? `${offer.rating.toFixed(1)} rating${offer.reviewCount !== null ? `, ${offer.reviewCount} reviews` : ''}` : 'No rating';
+  const provenance = enteredByOwner ? `Entered ${relativeTime(offer.fetchedAt)}` : `${rating} · fetched ${relativeTime(offer.fetchedAt)}`;
   return (
     <ItemCard
       header={
@@ -198,11 +200,7 @@ export function OfferItem({ part, payload, offerId }: { part: CardPart; payload:
         </>
       }
       figure={<OfferFigure offer={offer} />}
-      meta={
-        <>
-          {rating} · fetched {relativeTime(offer.fetchedAt)}
-        </>
-      }
+      meta={provenance}
       caption={
         <>
           {offer.excluded ? <CardCaption kind="gone">Excluded from the comparison</CardCaption> : null}
@@ -211,11 +209,15 @@ export function OfferItem({ part, payload, offerId }: { part: CardPart; payload:
         </>
       }
       actions={
-        <Button size="sm" asChild>
-          <a href={offer.url} target="_blank" rel="noopener noreferrer">
-            Open listing
-          </a>
-        </Button>
+        offer.url !== null ? (
+          <Button size="sm" asChild>
+            <a href={offer.url} target="_blank" rel="noopener noreferrer">
+              Open listing
+            </a>
+          </Button>
+        ) : (
+          <span className="text-small text-ink-2">Entered by you, no link</span>
+        )
       }
       icons={
         <CardMenu

@@ -27,6 +27,8 @@ export interface Offer {
   incomplete: boolean;
   excluded: boolean;
   possibleVariantMatch: boolean;
+  /** False for an owner-entered quote with no link; its source cannot be opened. */
+  hasLink?: boolean;
 }
 
 export interface CompareProps {
@@ -162,9 +164,13 @@ function OfferTable({
               {onAction !== undefined ? (
                 <td>
                   <span className="flex flex-wrap gap-2">
-                    <button type="button" aria-label={`Open the source of ${o.store}`} onClick={() => onAction('open_evidence', { sourceId: o.id })}>
-                      Source
-                    </button>
+                    {o.hasLink === false ? (
+                      <span className="text-small text-ink-2">Entered by you</span>
+                    ) : (
+                      <button type="button" aria-label={`Open the source of ${o.store}`} onClick={() => onAction('open_evidence', { sourceId: o.id })}>
+                        Source
+                      </button>
+                    )}
                     <button type="button" aria-label={o.excluded ? `Include ${o.store} again` : `Exclude ${o.store}`} onClick={() => onAction('exclude_offer', { offerId: o.id, excluded: !o.excluded })}>
                       {o.excluded ? 'Include' : 'Exclude'}
                     </button>

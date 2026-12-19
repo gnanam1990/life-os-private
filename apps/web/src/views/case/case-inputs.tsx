@@ -23,7 +23,7 @@ export function prefillAmount(prefill: FormPrefill | null | undefined, currency:
 }
 
 export function PrefillNote({ prefill, currency }: { prefill: FormPrefill | null | undefined; currency: string }) {
-  if (prefill === null || prefill === undefined || (prefill.amount === null && prefill.date === null)) return null;
+  if (prefill === null || prefill === undefined || (prefill.amount === null && prefill.date === null && prefill.item === null)) return null;
   const other = prefill.amount !== null && prefill.amount.currency !== null && prefill.amount.currency !== currency;
   return (
     <p>

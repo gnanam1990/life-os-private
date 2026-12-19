@@ -20,9 +20,12 @@ export function toCompareOffer(o: StoredOffer): Offer {
     amountMinor: o.price.value?.amountMinor ?? 0,
     currency: o.price.value?.currency ?? 'XXX',
     observedAt: o.price.observedAt ?? o.fetchedAt,
-    incomplete: [o.price, o.delivery, o.installation].some((m) => m.value === null),
+    // The same rule as the engine: price and delivery are needed; installation and discount
+    // count as nothing when left out.
+    incomplete: [o.price, o.delivery].some((m) => m.value === null),
     excluded: o.excluded,
     possibleVariantMatch: o.match === 'possible',
+    hasLink: o.url !== null,
   };
 }
 
@@ -64,7 +67,8 @@ export function CompareTab(props: CaseTabProps) {
         res.ok ? reload() : setNote(describeFailure(res)),
       );
     } else if (name === 'open_evidence' && offer !== undefined) {
-      window.open(offer.url, '_blank', 'noopener,noreferrer');
+      if (offer.url !== null) window.open(offer.url, '_blank', 'noopener,noreferrer');
+      else setNote(`${offer.seller} was entered by you and has no link.`);
     } else if (name === 'refresh_lookup') {
       void lookup();
     } else if (name === 'decide') {

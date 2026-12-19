@@ -55,7 +55,8 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
     if (event.type === 'decide') ctx.openBoard('decide');
     else if (event.type === 'open_evidence') {
       const offer = payload?.offers.find((o) => o.id === event.params?.['offerId'] || o.id === event.params?.['sourceId']);
-      if (offer !== undefined) window.open(offer.url, '_blank', 'noopener,noreferrer');
+      // An owner-entered quote may have no link (D-offer-url-optional): nothing to open.
+      if (offer !== undefined && offer.url !== null) window.open(offer.url, '_blank', 'noopener,noreferrer');
     } else if (event.type === 'mark_opinion_not_useful') ctx.openBoard('opinions');
     else if (event.type === 'refresh_lookup' || event.type === 'exclude_offer') ctx.openBoard('compare');
   };

@@ -2,6 +2,7 @@ import {
   EnvelopeSchema,
   MoneySchema,
   OfferSchema,
+  OWNER_ENTERED_SOURCE,
   QuoteSchema,
   TripComponentSchema,
   type ApiEnvelope,
@@ -56,7 +57,8 @@ const OfferBody = z.strictObject({
   installation: MoneySchema.optional(),
   discount: MoneySchema.optional(),
   condition: z.enum(['new', 'used', 'refurbished', 'unknown']),
-  url: z.string().regex(/^https?:\/\/\S+$/),
+  // Optional: a shop's spoken or written quote has no listing link (D-offer-url-optional).
+  url: z.union([z.string().regex(/^https?:\/\/\S+$/), z.null()]).optional(),
 });
 
 function ok(data: unknown, revision?: number): ApiEnvelope {
@@ -189,7 +191,7 @@ export async function addOwnerOffer(req: CoreRequest, caseId: string, deps: Case
   const theCase = await caseOf(req, caseId, deps);
   if (theCase === null) return fail('NOT_FOUND', 'no such case');
   const parsed = OfferBody.safeParse(req.body);
-  if (!parsed.success) return fail('VALIDATION_FAILED', 'title, seller, price, condition and a listing link are required');
+  if (!parsed.success) return fail('VALIDATION_FAILED', 'title, seller, price and condition are required; a link, when given, must start with http:// or https://');
   const body = parsed.data;
   if (!sameCurrency(theCase, [body.price, body.delivery, body.installation, body.discount])) {
     return fail('CURRENCY_MISMATCH', `offers are compared in ${theCase.currency} only`);
@@ -209,10 +211,10 @@ export async function addOwnerOffer(req: CoreRequest, caseId: string, deps: Case
     condition: body.condition,
     rating: null,
     reviewCount: null,
-    url: body.url,
+    url: body.url ?? null,
     match: 'exact',
     excluded: false,
-    sourceEndpoint: 'owner_entered',
+    sourceEndpoint: OWNER_ENTERED_SOURCE,
     fetchedAt: stamp,
     runId: `owner_${id}`,
     vaultId: theCase.vaultId,
