@@ -1,6 +1,7 @@
 import type { CaseDescription } from './schemas/case-description.js';
 import type { LookupResult } from './schemas/lookup-result.js';
 import type { OcrReading } from './schemas/ocr-reading.js';
+import type { ThreadStreamFrame } from './schemas/thread-event.js';
 
 export type Result<T, E extends string> =
   | { ok: true; value: T }
@@ -179,9 +180,23 @@ export interface CaseEvent {
 
 export type { ApiEnvelope as ApiResponse } from './schemas/api-envelope.js';
 
+// What a stream delivers: case progress events, or thread frames (docs/design/CHAT-UI.md 3.2).
+export type StreamEvent = CaseEvent | ThreadStreamFrame;
+
 export interface Transport {
   send(req: ApiRequest): Promise<import('./schemas/api-envelope.js').ApiEnvelope>;
-  subscribe(path: string, cursor: string | null, onEvent: (e: CaseEvent) => void): () => void;
+  // Optional. Opens a stream on an events path (`/v1/cases/{id}/events`,
+  // `/v1/threads/{id}/events`) from `cursor` (null = from now) and returns the unsubscribe
+  // function. HTTP: Server-Sent Events; desktop: an IPC event channel; mobile: an in-process
+  // callback. A host without it polls the same path with `?cursor=` every THREAD_EVENT_POLL_MS.
+  // `onError` receives an error code when the stream ends abnormally; the caller resumes from
+  // its last applied cursor.
+  subscribe?(
+    path: string,
+    cursor: string | null,
+    onEvent: (e: StreamEvent) => void,
+    onError?: (code: 'LOCKED' | 'SCOPE_DENIED' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE') => void,
+  ): () => void;
 }
 
 export interface Ports {

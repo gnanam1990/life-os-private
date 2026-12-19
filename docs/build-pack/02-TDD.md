@@ -610,7 +610,7 @@ Moving the slider or a toggle never triggers generation. That arithmetic runs in
 
 ## 9. Model calls
 
-Every model call is listed here. There are no others.
+Every model call is listed here. There are no others. ("Read a message" added 19 Dec 2026, `docs/DECISIONS.md` D-read-message.)
 
 | Call | Module | Route | Input | Output and validation | On failure |
 |---|---|---|---|---|---|
@@ -618,6 +618,7 @@ Every model call is listed here. There are no others.
 | Word an opinion | M06 | `states_only` | Inside the same call: the `Opinion` component's `reasons` text | Stance must equal the computed stance | Opinion shows its coded reason text |
 | Draft a message | M28 | `text_with_preview` or `local` | Exactly the text the owner previewed, masked | Plain text, length cap, shown in an editor | Editor stays usable, empty |
 | Word a Mirror note | M30 | `states_only` | Counts and choice labels of matched episodes | Plain text, length cap | Coded sentence with the count |
+| Read a message | chat-ui | `text_with_preview` (after the composer preview) or `local` | The owner's typed text after `maskPrivateText` and the slot masker (`[slot_n]` placeholders), plus the closed intent list | `ReadMessageOutputSchema`: one intent from the closed set, slot placeholders, optional reply prose that passes the model-line rules (D-reply-prose); anything else dropped | Choices part from the rule scores; the code line replaces any refused prose |
 
 Routes are enforced in code by `assertRouteAllows(payload, route)`:
 

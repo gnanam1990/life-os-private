@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/message.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "threadId": {
+      "type": "string",
+      "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "app"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "running",
+        "complete",
+        "stopped",
+        "failed"
+      ]
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "reply",
+        "scheduler"
+      ]
+    },
+    "replyTo": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "owner_text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "attachment"
+              },
+              "sourceId": {
+                "type": "string",
+                "pattern": "^src_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "mime": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "sourceId",
+              "mime"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "line"
+              },
+              "origin": {
+                "type": "string",
+                "const": "code"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "refs": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z]+_[0-9A-HJKMNP-TV-Z]{26}$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "origin",
+              "key",
+              "refs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "line"
+              },
+              "origin": {
+                "type": "string",
+                "const": "model"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280,
+                "pattern": "^[^0-9$€£₹¥@]*$"
+              },
+              "fallbackKey": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "origin",
+              "text",
+              "fallbackKey"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "step"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "running",
+                  "done",
+                  "failed",
+                  "not_set_up",
+                  "not_started"
+                ]
+              },
+              "callId": {
+                "type": "string",
+                "pattern": "^call_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "card"
+              },
+              "template": {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "item",
+                  "board",
+                  "sealed",
+                  "status",
+                  "form"
+                ]
+              },
+              "cardType": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "ref": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "case",
+                      "offer",
+                      "repair_shop",
+                      "evidence",
+                      "quote",
+                      "envelope",
+                      "trip_component",
+                      "scenario",
+                      "opinion",
+                      "decision",
+                      "watch",
+                      "observation",
+                      "outbound_call",
+                      "action",
+                      "draft",
+                      "asset",
+                      "source",
+                      "document_reading",
+                      "workspace",
+                      "episode",
+                      "alert"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z]+_[0-9A-HJKMNP-TV-Z]{26}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "revisionAtPost": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "template",
+              "cardType",
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "openui"
+              },
+              "caseId": {
+                "type": "string",
+                "pattern": "^case_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "group": {
+                "type": "string",
+                "minLength": 1
+              },
+              "program": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fallback": {
+                "type": "string",
+                "enum": [
+                  "generator_unavailable",
+                  "not_set_up",
+                  "endpoint_unreachable",
+                  "invalid_twice",
+                  "route_none"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "caseId",
+              "group"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "choices"
+              },
+              "options": {
+                "minItems": 1,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "intent": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "open_case_from_attachment",
+                            "open_case",
+                            "add_quote",
+                            "set_envelope",
+                            "add_trip_component",
+                            "lookup_prices",
+                            "lookup_repair_shops",
+                            "show_compare",
+                            "show_plan_impact",
+                            "show_opinions",
+                            "decide",
+                            "record_outcome",
+                            "watch",
+                            "show_receipt",
+                            "show_today",
+                            "show_approvals",
+                            "draft_message",
+                            "question_about_document",
+                            "help"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "const": "open_library"
+                        }
+                      ]
+                    },
+                    "refs": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z]+_[0-9A-HJKMNP-TV-Z]{26}$"
+                      }
+                    },
+                    "label": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  },
+                  "required": [
+                    "intent",
+                    "refs",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "kind": {
+                "type": "string",
+                "const": "error"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_FAILED",
+                  "CONFLICT_STALE_REVISION",
+                  "NOT_FOUND",
+                  "SCOPE_DENIED",
+                  "NOT_SET_UP",
+                  "SOURCE_UNAVAILABLE",
+                  "RATE_LIMITED",
+                  "COST_CAP_EXCEEDED",
+                  "CURRENCY_MISMATCH",
+                  "MODEL_ROUTE_NONE",
+                  "LOCKED",
+                  "APPROVAL_INVALID",
+                  "INTERNAL"
+                ]
+              },
+              "partRef": {
+                "type": "string",
+                "pattern": "^part_[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "retryable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "code",
+              "retryable"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "required": [
+    "id",
+    "threadId",
+    "seq",
+    "role",
+    "status",
+    "origin",
+    "replyTo",
+    "requestId",
+    "parts",
+    "createdAt",
+    "updatedAt"
+  ],
+  "additionalProperties": false,
+  "title": "Message",
+  "description": "One owner or app message with typed parts. No app part carries an amount or a name; a model line carries no digit, currency sign, \"@\" or URL. docs/design/CHAT-UI.md 3.1."
+}
