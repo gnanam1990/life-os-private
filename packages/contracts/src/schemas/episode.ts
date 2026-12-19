@@ -24,6 +24,10 @@ export const EpisodeSchema = z.strictObject({
     z.string().min(1),
     z.null()
   ]),
+  "reviewDate": z.union([
+    z.string().min(1),
+    z.null()
+  ]).optional(),
   "permissions": z.strictObject({
     "retrieval": z.boolean(),
     "evaluation": z.boolean(),

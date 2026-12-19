@@ -17,6 +17,7 @@ import {
   WatchSchema,
   WorkspaceSchema,
   ActionSchema,
+  EpisodeSchema,
   DecisionSchema,
   OfferSchema,
   OutboundCallSchema,
@@ -37,6 +38,7 @@ import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './rout
 import { createWorkspace, listWorkspaces, type WorkspaceRouteDeps } from './routes/workspaces.js';
 import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.js';
 import { approveAction, handoffAction, prepareAction, rejectAction, type ActionRouteDeps } from './routes/actions.js';
+import { captureEpisode, finalChoice, firstChoice, listEpisodes, patchMemoryEpisode, revokeMemoryEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
 
 export type ErrorCode =
   | 'VALIDATION_FAILED'
@@ -100,6 +102,7 @@ interface VaultRepos {
   workspaces: Repository<import('@lifeos/contracts').Workspace>;
   grants: Repository<import('@lifeos/contracts').Grant>;
   actions: Repository<import('@lifeos/contracts').Action>;
+  episodes: Repository<import('@lifeos/contracts').Episode>;
 }
 
 const MIGRATIONS = [...ledgerMigrations];
@@ -136,6 +139,7 @@ export function createLifeOs(ports: Ports): LifeOs {
         workspaces: new Repository(db, WorkspaceSchema, 'workspace', key),
         grants: new Repository(db, GrantSchema, 'grant', key),
         actions: new Repository(db, ActionSchema, 'action', key),
+        episodes: new Repository(db, EpisodeSchema, 'episode', key),
       };
     })();
     vaults.set(vaultId, pending);
@@ -205,6 +209,10 @@ export function createLifeOs(ports: Ports): LifeOs {
     };
   }
 
+  function episodeDeps(repos: VaultRepos): EpisodeRouteDeps {
+    return { episodes: repos.episodes, workspaceIsHealth: false, nowIso, newId };
+  }
+
   async function createCase(req: CoreRequest): Promise<ApiEnvelope> {
     const repos = await reposFor(req.context.vaultId);
     if (!repos) return fail('LOCKED', 'vault unavailable');
@@ -234,6 +242,13 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!parsed.success) return fail('VALIDATION_FAILED', 'case input failed validation');
     const written = await repos.cases.create(parsed.data, { requestId: req.context.requestId });
     if (!written.ok) return fail('INTERNAL', 'write failed');
+    await captureEpisode(
+      req,
+      written.value.workspaceId,
+      episodeDeps(repos),
+      { caseId: written.value.id, alternatives: [] },
+      { containsHealth: false, containsCredentials: false, containsChildRecords: false, containsIdentityDocuments: false },
+    );
     return ok({ caseId: written.value.id, revision: written.value.revision, missing: written.value.missing });
   }
 
@@ -440,6 +455,19 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!parsed.success) return fail('VALIDATION_FAILED', 'decision failed validation');
     const written = await repos.decisions.create(parsed.data, { requestId: req.context.requestId });
     if (!written.ok) return fail('INTERNAL', 'write failed');
+    // Completing the decision completes the case's memory: the episode records
+    // the final choice and the reason instead of staying blank.
+    const episodes = await repos.episodes.findAll(req.context.vaultId);
+    const episode = episodes.find((ep) => ep.caseId === found.id && ep.revokedAt === null);
+    if (episode !== undefined) {
+      const stamp2 = nowIso();
+      // A different choice invalidates any outcome recorded for the old one.
+      const staleOutcome = episode.finalChoice !== null && episode.finalChoice !== body.choice;
+      await repos.episodes.update(
+        { ...episode, finalChoice: body.choice, changeReason: body.reason, reviewDate: body.checkInDate, observedOutcome: staleOutcome ? null : episode.observedOutcome, updatedAt: stamp2 },
+        { requestId: `${req.context.requestId}:episode-final`, expectedRevision: episode.revision },
+      );
+    }
     return ok(written.value, { revision: written.value.revision });
   }
 
@@ -467,6 +495,14 @@ export function createLifeOs(ports: Ports): LifeOs {
       expectedRevision: req.context.expectedRevision,
     });
     if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
+    const episodes = await repos.episodes.findAll(req.context.vaultId);
+    const episode = episodes.find((ep) => ep.caseId === id && ep.revokedAt === null);
+    if (episode !== undefined) {
+      await repos.episodes.update(
+        { ...episode, observedOutcome: body.outcome, updatedAt: nowIso() },
+        { requestId: `${req.context.requestId}:episode-outcome`, expectedRevision: episode.revision },
+      );
+    }
     return ok(written.value, { revision: written.value.revision });
   }
 
@@ -786,6 +822,31 @@ export function createLifeOs(ports: Ports): LifeOs {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
       return deleteGrant(req, params['id'] as string, grantDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/decisions/{id}/first-choice', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return firstChoice(req, params['id'] as string, episodeDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/decisions/{id}/final', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return finalChoice(req, params['id'] as string, episodeDeps(repos));
+    }
+    if (method === 'GET' && path === '/v1/memory/episodes') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return listEpisodes(req, episodeDeps(repos));
+    }
+    if (method === 'PATCH' && (params = matchPath('/v1/memory/episodes/{id}', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return patchMemoryEpisode(req, params['id'] as string, episodeDeps(repos));
+    }
+    if (method === 'POST' && (params = matchPath('/v1/episodes/{id}/revoke', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return revokeMemoryEpisode(req, params['id'] as string, episodeDeps(repos));
     }
     if (method === 'POST' && path === '/v1/actions/prepare') {
       const repos = await reposFor(req.context.vaultId);

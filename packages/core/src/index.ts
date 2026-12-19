@@ -11,3 +11,4 @@ export * from './ledger/ledger.js';
 export * from './access/access.js';
 export * from './policy/policy.js';
 export * from './actions/actions.js';
+export * from './learning/learning.js';
