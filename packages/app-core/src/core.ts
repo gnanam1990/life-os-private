@@ -310,7 +310,8 @@ export function createLifeOs(ports: Ports): LifeOs {
     const stamp = nowIso();
     // Scenario rows persist under a content key: a repeat preview replays the
     // same rows and a reopened case still shows its comparison.
-    const contentKey = (await sha256Hex(new TextEncoder().encode(JSON.stringify(input)))).slice(0, 16);
+    // `now` is volatile: the content key covers the comparison inputs, not the clock.
+    const contentKey = (await sha256Hex(new TextEncoder().encode(JSON.stringify({ ...input, now: null })))).slice(0, 16);
     const out = [];
     for (const [i, s] of scenarios.entries()) {
       const candidate = {
