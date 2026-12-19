@@ -39,7 +39,14 @@ export interface ServiceOptions {
   allowedOrigins: readonly string[];
 }
 
-export function createServiceApp(options: ServiceOptions): Hono {
+/**
+ * The service's HTTP app plus `dispose`, which closes every vault database the
+ * app opened. Windows refuses to delete an open SQLite file, so callers must
+ * dispose before removing the data directory or exiting.
+ */
+export type ServiceApp = Hono & { dispose(): Promise<void> };
+
+export function createServiceApp(options: ServiceOptions): ServiceApp {
   const core = createLifeOs(options.ports);
   const app = new Hono();
 
@@ -107,7 +114,7 @@ export function createServiceApp(options: ServiceOptions): Hono {
     return c.json(envelope, envelope.success ? 200 : 422);
   });
 
-  return app;
+  return Object.assign(app, { dispose: () => core.dispose() });
 }
 
 export { createLifeOs };

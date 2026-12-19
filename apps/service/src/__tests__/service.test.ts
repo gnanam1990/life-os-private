@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import type { Server } from 'node:http';
 import type { Ports, SecretName } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
-import { createServiceApp, serveOnLoopback } from '../server.js';
+import { createServiceApp, serveOnLoopback, type ServiceApp } from '../server.js';
 
 const VAULT = `vault_${'0'.repeat(25)}A`;
 
@@ -54,6 +54,7 @@ function makePorts(dataDir: string): Ports {
 
 const TOKEN = 'test-session-token';
 let server: Server;
+let app: ServiceApp;
 let base: string;
 let dir: string;
 
@@ -61,7 +62,7 @@ beforeAll(async () => {
   dir = join(tmpdir(), `lifeos-service-${Date.now()}`);
   const ports = makePorts(dir);
   await ports.keyProvider.createVaultKey(VAULT);
-  const app = createServiceApp({
+  app = createServiceApp({
     ports,
     sessionToken: TOKEN,
     allowedOrigins: ['http://localhost:5173'],
@@ -75,6 +76,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  // Close the vault databases first: Windows cannot unlink an open SQLite file.
+  await app.dispose();
   await rm(dir, { recursive: true, force: true });
 });
 

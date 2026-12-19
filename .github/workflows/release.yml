@@ -1,9 +1,9 @@
 name: release
 
+# Manual only (see D-local-ci): run it from the Actions tab when Actions can
+# run again. Locally, `node tools/release/dry-run.mjs` covers the same checks.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 env:
   DO_NOT_TRACK: '1'

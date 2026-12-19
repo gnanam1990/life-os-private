@@ -12,7 +12,7 @@ Read `AGENTS.md` first. Everything in it applies to you. This file adds what is 
 
 1. Open a new session in the repo.
 2. Paste the next prompt from `docs/build-pack/06-prompts/claude/`.
-3. Follow it: read, write the failing tests, implement, run the gates, open the PR, wait for green, review your diff, merge.
+3. Follow it: read, write the failing tests, implement, run `pnpm verify`, open the PR with its summary pasted in the body, review your diff, merge.
 4. End with the hand-off block from `AGENTS.md` section 13.
 
 ## Before you write code

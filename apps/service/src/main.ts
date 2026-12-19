@@ -212,6 +212,23 @@ app.all('/v1/cases/:id/screen', async (c) => {
 });
 app.all('*', (c) => inner.fetch(c.req.raw) as never);
 
-serveOnLoopback(app, port).on('listening', () => {
+const server = serveOnLoopback(app, port).on('listening', () => {
   process.stdout.write(`lifeos service listening on 127.0.0.1:${port}\n`);
 });
+
+// Close every vault database before exit so SQLite checkpoints its WAL and
+// Windows releases the file locks.
+let shuttingDown = false;
+async function shutdown(): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  server.close();
+  try {
+    await Promise.all([inner.dispose(), pipelineCore.dispose()]);
+  } catch (error) {
+    process.stderr.write(`lifeos service: closing vaults failed: ${String(error)}\n`);
+    process.exitCode = 1;
+  }
+  process.exit();
+}
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void shutdown());

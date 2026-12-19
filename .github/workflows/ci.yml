@@ -1,8 +1,9 @@
 name: ci
+# Manual only: GitHub Actions cannot run for this repo (billing), so every
+# push used to create a failed run. `pnpm verify` runs these checks locally.
+# See docs/LOCAL-CI.md and D-local-ci in docs/DECISIONS.md.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 env:
   DO_NOT_TRACK: '1'
 jobs:

@@ -11,11 +11,12 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:live": "LIVE=1 vitest run",
+    "test:live": "node tools/test-live.mjs",
     "build": "node tools/build.mjs",
     "scan:no-sample": "node tools/scan-no-sample.mjs .",
     "check:isomorphic": "node tools/check-isomorphic.mjs",
     "dev": "node tools/dev.mjs",
+    "verify": "node tools/verify.mjs",
     "e2e": "tsx e2e/run.ts",
     "desktop": "pnpm --filter @lifeos/app-desktop start"
   },
