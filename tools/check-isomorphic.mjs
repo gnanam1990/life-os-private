@@ -27,15 +27,17 @@ const plugin = {
 };
 
 try {
-  await build({
-    entryPoints: ['packages/app-core/src/index.ts'],
-    bundle: true,
-    platform: 'browser',
-    write: false,
-    logLevel: 'silent',
-    plugins: [plugin],
-  });
-  console.log('check:isomorphic passed — @lifeos/app-core bundles for browser with no Node import');
+  for (const entryPoint of ['packages/app-core/src/index.ts', 'packages/connector-sdk/src/index.ts']) {
+    await build({
+      entryPoints: [entryPoint],
+      bundle: true,
+      platform: 'browser',
+      write: false,
+      logLevel: 'silent',
+      plugins: [plugin],
+    });
+  }
+  console.log('check:isomorphic passed — isomorphic packages bundle for browser with no Node import');
 } catch (error) {
   console.error('check:isomorphic failed');
   console.error(error.message ?? error);

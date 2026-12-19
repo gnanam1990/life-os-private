@@ -20,3 +20,4 @@
 | M29 | Devin | upcoming | pending | authority levels, restricted kinds with no executor, the twelve-state action machine with prepare/approve/reject/handoff routes |
 | M31 | Devin | upcoming | pending | episode lifecycle, per-use permissions, sealed predictions with leakage exclusion, effective counts, revocation cascade and the adapter gate |
 | M33 | Devin | upcoming | pending | panic lock blocks grants/actions/outside ops, AES-256-GCM backup v1 with the key outside the file, empty-install restore with owner isolation, append-only hash-chained audit journal |
+| M35 | Devin | upcoming | pending | connector manifest contract, conformance kit rejecting undeclared outgoing fields, HMAC webhook checks with replay rejection, local MCP server allow-listed by version; no provider connector ships |
