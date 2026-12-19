@@ -13,3 +13,4 @@ __pycache__/
 apps/desktop/dist/
 apps/desktop/renderer/
 apps/desktop/dist-installers/
+apps/desktop/native-staging/

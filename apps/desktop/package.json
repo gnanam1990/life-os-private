@@ -15,13 +15,14 @@
   "dependencies": {
     "@lifeos/app-core": "workspace:*",
     "@lifeos/contracts": "workspace:*",
-    "@lifeos/platform-desktop": "workspace:*",
-    "@lifeos/store": "workspace:*",
     "@lifeos/model": "workspace:*",
     "@lifeos/monid": "workspace:*",
-    "@lifeos/ocr-client": "workspace:*"
+    "@lifeos/ocr-client": "workspace:*",
+    "@lifeos/platform-desktop": "workspace:*",
+    "@lifeos/store": "workspace:*"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
     "electron": "^39.2.0",
     "electron-builder": "^26.0.12"
   }
