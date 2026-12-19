@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Renderer } from '@openuidev/react-lang';
 import { DataClientContext } from '@lifeos/openui-lib';
 import { GROUP_EXAMPLE_PROGRAMS, type TemplateGroupName } from '../../../../../../packages/openui-lib/src/groups/examples.js';
@@ -59,5 +59,29 @@ describe('template group runtime libraries', () => {
       </DataClientContext.Provider>,
     );
     expect(await screen.findByText('Refund ended on 2000-01-01')).toBeTruthy();
+  });
+
+  it('refund deadlines use the owner local calendar date', async () => {
+    const originalTimezone = process.env.TZ;
+    process.env.TZ = 'Asia/Kolkata';
+    const now = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-19T20:30:00Z').getTime());
+    try {
+      const client = {
+        ...templateDataClient(),
+        async refundTerms() {
+          return { terms: 'Refundable before departure', refundEndDate: '2026-12-19', sourceId: null };
+        },
+      };
+      render(
+        <DataClientContext.Provider value={client}>
+          <Renderer library={GROUP_RUNTIME_LIBRARIES.book_or_hold as never} response={GROUP_EXAMPLE_PROGRAMS.book_or_hold} />
+        </DataClientContext.Provider>,
+      );
+      expect(await screen.findByText('Refund ended on 2026-12-19')).toBeTruthy();
+    } finally {
+      now.mockRestore();
+      if (originalTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTimezone;
+    }
   });
 });
