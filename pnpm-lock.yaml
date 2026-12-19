@@ -223,6 +223,9 @@ importers:
       '@lifeos/core':
         specifier: workspace:*
         version: link:../core
+      '@lifeos/importers':
+        specifier: workspace:*
+        version: link:../importers
       '@lifeos/monid':
         specifier: workspace:*
         version: link:../monid

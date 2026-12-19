@@ -9,3 +9,12 @@ export {
   readAttachment,
   type StoredAttachment,
 } from './attachments.js';
+export {
+  insertEntry,
+  entriesForVault,
+  insertAllocation,
+  allocationsForObligation,
+  type LedgerEntryRow,
+  type AllocationRow,
+} from './repos/ledger.js';
+export { ledgerMigrations } from '../migrations/001-ledger.js';

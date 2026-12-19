@@ -323,3 +323,127 @@ describe('lookups', () => {
     await rm(dir, { recursive: true, force: true });
   });
 });
+
+describe('statement import and ledger allocations', () => {
+  it('importing a CSV statement opens renewal cases for recurring charges', async () => {
+    const { core } = await newCore();
+    const csv = [
+      'Date,Description,Amount',
+      '2026-10-01,NETFLIX.COM | STREAMING,-15.49',
+      '2026-11-01,NETFLIX.COM | STREAMING,-15.49',
+      '2026-11-02,CORNER SHOP,4.10',
+    ].join('\n');
+    const res = await core.handle(
+      req({
+        method: 'POST',
+        path: '/v1/imports',
+        body: {
+          mime: 'text/csv',
+          csvText: csv,
+          mapping: { date: 'Date', description: 'Description', amount: 'Amount' },
+          separator: '.',
+        },
+      }),
+    );
+    expect(res.success).toBe(true);
+    const data = res.data as { rows: number; renewalCasesOpened: string[] };
+    expect(data.rows).toBe(3);
+    expect(data.renewalCasesOpened).toHaveLength(1);
+    const cases = await core.handle(req({ method: 'GET', path: '/v1/cases' }));
+    expect(cases.success).toBe(true);
+  });
+
+  it('twin charges in one statement both land, and re-importing replays with no new entries', async () => {
+    const { core } = await newCore();
+    const csv = [
+      'Date,Description,Amount',
+      '2026-11-02,CORNER SHOP,-4.10',
+      '2026-11-02,CORNER SHOP,-4.10',
+      '2026-11-03,REFUND,10.00',
+    ].join('\n');
+    const body = {
+      mime: 'text/csv',
+      csvText: csv,
+      mapping: { date: 'Date', description: 'Description', amount: 'Amount' },
+      separator: '.',
+    };
+    const first = await core.handle(req({ method: 'POST', path: '/v1/imports', body }));
+    expect(first.success).toBe(true);
+    expect((first.data as { ledgerEntriesWritten: number }).ledgerEntriesWritten).toBe(3);
+    const entries = await core.handle(req({ method: 'GET', path: '/v1/ledger' }));
+    expect(entries.success).toBe(true);
+    const rows = entries.data as { id: string }[];
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(3);
+    const second = await core.handle(req({ method: 'POST', path: '/v1/imports', body }));
+    expect(second.success).toBe(true);
+    expect((second.data as { ledgerEntriesWritten: number }).ledgerEntriesWritten).toBe(0);
+  });
+
+  it('a second allocation in a different currency is rejected', async () => {
+    const { core } = await newCore();
+    const csv = [
+      'Date,Description,Amount,Currency',
+      '2026-11-02,REFUND A,50.00,USD',
+      '2026-11-03,REFUND B,50.00,EUR',
+    ].join('\n');
+    const importRes = await core.handle(
+      req({
+        method: 'POST',
+        path: '/v1/imports',
+        body: {
+          mime: 'text/csv',
+          csvText: csv,
+          mapping: { date: 'Date', description: 'Description', amount: 'Amount', currency: 'Currency' },
+          separator: '.',
+        },
+      }),
+    );
+    expect(importRes.success).toBe(true);
+    const entries = await core.handle(req({ method: 'GET', path: '/v1/ledger' }));
+    const rows = entries.data as { id: string; amount: { currency: string } }[];
+    const usdCredit = rows.find((r) => r.amount.currency === 'USD');
+    const eurCredit = rows.find((r) => r.amount.currency === 'EUR');
+    expect(usdCredit).toBeDefined();
+    expect(eurCredit).toBeDefined();
+    const firstAlloc = await core.handle(
+      req({
+        method: 'POST',
+        path: '/v1/ledger/allocations',
+        body: { ledgerEntryId: usdCredit?.id, obligationId: 'ob_mix', amount: { amountMinor: 5000, currency: 'USD' } },
+      }),
+    );
+    expect(firstAlloc.success).toBe(true);
+    const mixedAlloc = await core.handle(
+      req({
+        method: 'POST',
+        path: '/v1/ledger/allocations',
+        body: { ledgerEntryId: eurCredit?.id, obligationId: 'ob_mix', amount: { amountMinor: 5000, currency: 'EUR' } },
+      }),
+    );
+    expect(mixedAlloc.success).toBe(false);
+    expect(mixedAlloc.error?.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('allocating against an unknown ledger entry fails with NOT_FOUND', async () => {
+    const { core } = await newCore();
+    const res = await core.handle(
+      req({
+        method: 'POST',
+        path: '/v1/ledger/allocations',
+        body: { ledgerEntryId: 'entry_missing', obligationId: 'ob_x', amount: { amountMinor: 100, currency: 'USD' } },
+      }),
+    );
+    expect(res.success).toBe(false);
+    expect(res.error?.code).toBe('NOT_FOUND');
+  });
+
+  it('allocation requests are validated at the boundary', async () => {
+    const { core } = await newCore();
+    const res = await core.handle(
+      req({ method: 'POST', path: '/v1/ledger/allocations', body: { ledgerEntryId: 'x' } }),
+    );
+    expect(res.success).toBe(false);
+    expect(res.error?.code).toBe('VALIDATION_FAILED');
+  });
+});

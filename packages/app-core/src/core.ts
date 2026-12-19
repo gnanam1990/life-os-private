@@ -26,10 +26,12 @@ import {
   TripComponentSchema,
   EnvelopeSchema,
 } from '@lifeos/contracts';
-import { openVault, Repository, sha256Hex, type OpenedVault } from '@lifeos/store';
+import { openVault, Repository, allocationsForObligation, entriesForVault, insertAllocation, insertEntry, ledgerMigrations, sha256Hex, type OpenedVault } from '@lifeos/store';
 import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
-import { buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
+import { allocate, buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
+import { findRecurring } from './workspaces/subscriptions/service.js';
+import { parseStatementCsv } from '@lifeos/importers';
 import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './routes/watches.js';
 import { createWorkspace, listWorkspaces, type WorkspaceRouteDeps } from './routes/workspaces.js';
 import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.js';
@@ -96,7 +98,7 @@ interface VaultRepos {
   grants: Repository<import('@lifeos/contracts').Grant>;
 }
 
-const MIGRATIONS: never[] = [];
+const MIGRATIONS = [...ledgerMigrations];
 
 export function createLifeOs(ports: Ports): LifeOs {
   const vaults = new Map<string, Promise<VaultRepos | null>>();
@@ -500,9 +502,154 @@ export function createLifeOs(ports: Ports): LifeOs {
   }
 
   async function imports(req: CoreRequest): Promise<ApiEnvelope> {
-    void req;
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const body = req.body as { mime?: unknown; csvText?: unknown; mapping?: unknown; separator?: unknown } | undefined;
+    if (typeof body?.csvText === 'string' && body.mapping !== undefined && (body.separator === '.' || body.separator === ',')) {
+      const mapping = body.mapping as { date: string; description: string; amount: string; currency?: string };
+      const result = parseStatementCsv(new TextEncoder().encode(body.csvText), mapping, body.separator);
+      // Every parsed row lands in the ledger; recurring debits open renewal cases.
+      // Row ids are content-derived and keyed with the vault key, so importing
+      // the same statement twice replays, while a copy of the database alone
+      // cannot confirm a guessed transaction. The occurrence index keeps twin
+      // charges (same date, description and amount) as separate entries.
+      const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+      const existingEntryIds = new Set((await entriesForVault(repos.vault.db, repos.vault.key, req.context.vaultId)).map((r) => r.id));
+      const contentOccurrences = new Map<string, number>();
+      let entriesWritten = 0;
+      for (const row of result.rows) {
+        const content = `${row.date} ${row.description} ${row.amountMinor} ${row.currency ?? ''}`;
+        const occurrence = contentOccurrences.get(content) ?? 0;
+        contentOccurrences.set(content, occurrence + 1);
+        const textBytes = new TextEncoder().encode(`${content}#${occurrence}`);
+        const material = new Uint8Array(repos.vault.key.length + textBytes.length);
+        material.set(repos.vault.key, 0);
+        material.set(textBytes, repos.vault.key.length);
+        const digest = await sha256Hex(material);
+        let entryId = 'led_';
+        for (let k = 0; k < 26; k += 1) entryId += CROCKFORD[Number.parseInt(digest.slice(k * 2, k * 2 + 2), 16) % 32];
+        if (existingEntryIds.has(entryId)) continue;
+        await insertEntry(repos.vault.db, repos.vault.key, {
+          id: entryId,
+          vault_id: req.context.vaultId,
+          state: 'posted',
+          direction: row.amountMinor < 0 ? 'debit' : 'credit',
+          at: `${row.date}T00:00:00Z`,
+          has_receipt: 0,
+          amount_minor: Math.abs(row.amountMinor),
+          currency: row.currency ?? 'USD',
+          provider_reference: null,
+          merchant: row.description,
+          account_id: 'imported-statement',
+          transfer_pair_id: null,
+        });
+        entriesWritten += 1;
+        existingEntryIds.add(entryId);
+      }
+      const recurring = findRecurring(
+        result.rows
+          .filter((r) => r.amountMinor < 0)
+          .map((r) => ({ date: r.date, description: r.description, amountMinor: Math.abs(r.amountMinor), currency: r.currency })),
+      );
+      const stamp = nowIso();
+      const opened: string[] = [];
+      for (const [i, charge] of recurring.entries()) {
+        const candidate = {
+          id: newId('case'),
+          workspaceId: req.context.workspaceId ?? `ws_${ulid(ports.clock.now().getTime())}`,
+          template: 'renew_or_cancel',
+          state: 'open',
+          objective: `renewal: ${charge.merchant} ${charge.amountMinor}`,
+          currency: charge.currency ?? result.rows[0]?.currency ?? 'USD',
+          lockedItemIds: [],
+          missing: [],
+          vaultId: req.context.vaultId,
+          revision: 1,
+          createdAt: stamp,
+          updatedAt: stamp,
+        };
+        const parsed = CaseSchema.safeParse(candidate);
+        if (!parsed.success) continue;
+        // The request id carries an index, never the merchant name.
+        const written = await repos.cases.create(parsed.data, { requestId: `${req.context.requestId}:renewal:${i}` });
+        if (written.ok) opened.push(written.value.id);
+      }
+      return ok({
+        rows: result.rows.length,
+        ledgerEntriesWritten: entriesWritten,
+        malformed: result.malformed,
+        mustConfirm: result.mustConfirm,
+        renewalCasesOpened: opened,
+      });
+    }
     if (!ports.ocrClient) return fail('NOT_SET_UP', 'ocr is not set up; typed entry still works');
-    return fail('SOURCE_UNAVAILABLE', 'ocr client present but import pipeline belongs to M17');
+    return fail('VALIDATION_FAILED', 'provide csvText with mapping and separator, or attach a file for OCR');
+  }
+
+  async function ledgerList(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const rows = await entriesForVault(repos.vault.db, repos.vault.key, req.context.vaultId);
+    return ok(rows.map((r) => ({
+      id: r.id,
+      amount: { amountMinor: r.amount_minor, currency: r.currency },
+      state: r.state,
+      direction: r.direction,
+      merchant: r.merchant,
+      at: r.at,
+    })));
+  }
+
+  async function ledgerAllocate(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const body = req.body as { ledgerEntryId?: unknown; obligationId?: unknown; amount?: unknown } | undefined;
+    const amount = body?.amount as { amountMinor?: unknown; currency?: unknown } | undefined;
+    if (typeof body?.ledgerEntryId !== 'string' || typeof body.obligationId !== 'string'
+        || typeof amount?.amountMinor !== 'number' || typeof amount.currency !== 'string') {
+      return fail('VALIDATION_FAILED', 'ledgerEntryId, obligationId and amount are required');
+    }
+    const rows = await entriesForVault(repos.vault.db, repos.vault.key, req.context.vaultId);
+    const credit = rows.find((r) => r.id === body.ledgerEntryId);
+    if (credit === undefined) return fail('NOT_FOUND', 'ledger entry not found');
+    const prior = await allocationsForObligation(repos.vault.db, repos.vault.key, req.context.vaultId, body.obligationId);
+    // Earlier allocations fixed the obligation's currency: a later call in a
+    // different currency would subtract the old minor units from the new one.
+    const priorCredits = prior
+      .map((a) => rows.find((r) => r.id === a.credit_entry_id))
+      .filter((r): r is NonNullable<typeof r> => r !== undefined);
+    if (priorCredits.some((r) => r.currency !== amount.currency)) {
+      return fail('VALIDATION_FAILED', 'allocation currency differs from earlier allocations');
+    }
+    const result = allocate(
+      { id: body.obligationId, due: { amountMinor: amount.amountMinor, currency: amount.currency } },
+      [{
+        id: credit.id,
+        amount: { amountMinor: credit.amount_minor, currency: credit.currency },
+        state: credit.state,
+        direction: credit.direction,
+        providerReference: credit.provider_reference,
+        merchant: credit.merchant,
+        at: credit.at,
+        accountId: credit.account_id,
+        transferPairId: credit.transfer_pair_id,
+        hasReceipt: credit.has_receipt === 1,
+      }],
+      // Prior allocations count: a second credit never overfunds the obligation.
+      prior.map((a) => ({ creditEntryId: a.credit_entry_id, obligationId: a.obligation_id, amountMinor: a.amount_minor })),
+    );
+    if (!result.ok) return fail('VALIDATION_FAILED', result.error);
+    const first = result.value.allocations[0];
+    if (first === undefined) return fail('VALIDATION_FAILED', 'entry is not a posted credit');
+    const inserted = await insertAllocation(repos.vault.db, repos.vault.key, {
+      id: `alloc_${ulid(ports.clock.now().getTime())}`,
+      vault_id: req.context.vaultId,
+      credit_entry_id: first.creditEntryId,
+      obligation_id: first.obligationId,
+      amount_minor: first.amountMinor,
+    });
+    if (!inserted.ok) return fail('CONFLICT_STALE_REVISION', inserted.error);
+    return ok({ allocation: first, openMinor: result.value.openMinor });
   }
 
   async function receipts(req: CoreRequest): Promise<ApiEnvelope> {
@@ -580,6 +727,8 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (method === 'GET' && path === '/v1/cases') return listCases(req);
     if (method === 'GET' && path === '/v1/receipts') return receipts(req);
     if (method === 'POST' && path === '/v1/imports') return imports(req);
+    if (method === 'GET' && path === '/v1/ledger') return ledgerList(req);
+    if (method === 'POST' && path === '/v1/ledger/allocations') return ledgerAllocate(req);
     if (method === 'GET' && path === '/v1/settings') return getSettings(req);
     if (method === 'PATCH' && path === '/v1/settings') return patchSettings(req);
     if (method === 'GET' && path === '/v1/connections') return listConnections();
