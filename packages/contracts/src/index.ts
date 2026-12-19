@@ -1,6 +1,7 @@
 export const packageName = '@lifeos/contracts' as const;
 
 export * from './ports.js';
+export * from './opinion-stances.js';
 export { ROUTES, ErrorCode, THREAD_PAGE_SIZE, THREAD_QUERY } from './routes.js';
 export type { RouteSpec } from './routes.js';
 

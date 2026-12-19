@@ -49,6 +49,7 @@ import { listDecisions, listPlans, listWatches, patchDecision, vaultSummary, typ
 import { answerQuestion, createDraft, DocumentReadingSchema, importFile, type DocumentDeps, type DocumentReading } from './routes/documents.js';
 import { scorecardResponse } from './routes/scorecard.js';
 import { defaultWorkspaceFor } from './default-workspace.js';
+import { runScreenPipeline } from './screen/pipeline.js';
 
 export type ErrorCode =
   | 'VALIDATION_FAILED'
@@ -703,10 +704,7 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
     const found = await repos.cases.findById(req.context.vaultId, id);
     if (!found) return fail('NOT_FOUND', 'no such case');
     if (options.screen !== undefined) return options.screen(self, req, id);
-    if (!ports.screenGenerator) {
-      return ok({ fallback: true, reason: 'generator_unavailable' });
-    }
-    return fail('MODEL_ROUTE_NONE', 'no case description pipeline in this module');
+    return runScreenPipeline(handle, ports.screenGenerator, req, id);
   }
 
   async function imports(req: CoreRequest): Promise<ApiEnvelope> {

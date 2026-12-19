@@ -138,8 +138,12 @@ root = Screen("Buy or wait", [columns])
     expect(validateGroupProgram(program, group, new Set(ALLOWED_IDS), STANCES).ok).toBe(true);
     expect(validateGroupProgram(program, group, new Set(ALLOWED_IDS), { ...STANCES, mirror: 'wait' }).ok).toBe(false);
 
-    const firstCaseProgram = program.replace('Buy or wait', 'Repair or replace');
-    expect(validateGroupProgram(firstCaseProgram, GROUP_SPECS.repair_or_replace, new Set(ALLOWED_IDS), STANCES).ok).toBe(false);
+    // A template group takes its own stance words, checked against code; the first-case group
+    // takes only the shared list the code computes.
+    const unknownStance = program.replace('Opinion("wait"', 'Opinion("lease"');
+    expect(validateGroupProgram(unknownStance, group, new Set(ALLOWED_IDS), { ...STANCES, challenger: 'lease' }).ok).toBe(true);
+    expect(validateGroupProgram(unknownStance, group, new Set(ALLOWED_IDS), STANCES).ok).toBe(false);
+    expect(validateGroupProgram(unknownStance, GROUP_SPECS.repair_or_replace, new Set(ALLOWED_IDS), { ...STANCES, challenger: 'lease' }).ok).toBe(false);
   });
 
 

@@ -2,23 +2,21 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { FallbackReason, OutboundCall, Ports, SecretName } from '@lifeos/contracts';
+import type { OutboundCall, Ports, SecretName } from '@lifeos/contracts';
 import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
-import { ModelClient } from '@lifeos/model';
+import { createScreenGenerator } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
-import { Hono } from 'hono';
 import { createServiceApp, serveOnLoopback } from './server.js';
-import { runScreenPipeline } from './screen-pipeline.js';
 
-// M16 wiring: the service host connects the real ports — model client, Monid
-// broker, OCR worker — and intercepts the screen route with the
-// case-description pipeline. Keys arrive only through the Connections screen
-// or the owner-edited .env.local.
+// M16 wiring: the service host connects the real ports — screen generator, Monid
+// broker, OCR worker, drafts and the message reader. app-core runs the
+// case-description pipeline on the screen generator. Keys arrive only through
+// the Connections screen or the owner-edited .env.local.
 
 // Composition root for the service host. Edited in M09; afterwards only in M16 and M36.
 // Environment variables are read only here, only in development (AGENTS.md §10.3).
@@ -153,43 +151,6 @@ const MODEL_REASONING_EFFORT = REASONING_EFFORTS.find((effort) => effort === rea
 const MONID_BASE_URL = process.env['MONID_BASE_URL'] ?? 'https://api.monid.dev';
 const OCR_WORKER_URL = process.env['OCR_WORKER_URL'] ?? 'http://127.0.0.1:8791';
 
-const makeScreenGenerator = (): NonNullable<Ports['screenGenerator']> => ({
-  generate: async (input) => {
-    // ModelClient reports its meta through onLog; capture the row for this
-    // call so the receipt carries real numbers.
-    let meta = { model: MODEL_NAME, promptRevision: 'm06-r1', retries: 0, ms: 0 };
-    const metered = new ModelClient({
-      httpClient: ports.httpClient,
-      baseUrl: MODEL_BASE_URL,
-      model: MODEL_NAME,
-      secretStore: ports.secretStore,
-      ...(MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {}),
-      onLog: (line) => {
-        meta = { model: line.model, promptRevision: line.promptRevision, retries: line.retries, ms: line.ms };
-      },
-    });
-    const group = input.group === 'core' || input.group === 'repair_or_replace' ? input.group : 'core';
-    const result = await metered.generateScreen({
-      caseDescription: input.caseDescription,
-      group,
-      route: input.route,
-      expectedStances: input.expectedStances,
-    });
-    if (result.fallback) {
-      // The contracts port and the model layer name fallback reasons
-      // differently; map onto the port vocabulary here.
-      const reason: FallbackReason =
-        result.reason === 'validation_failed' || result.reason === 'empty_reply'
-          ? 'invalid_twice'
-          : result.reason === 'route_blocked'
-            ? 'route_none'
-            : result.reason;
-      return { fallback: true, reason };
-    }
-    return { fallback: false, program: result.program, meta };
-  },
-});
-
 const monid = new MonidClient(ports.httpClient, MONID_BASE_URL, () => ports.secretStore.get('MONID_API_KEY'));
 const broker = new LookupBrokerImpl(monid, {
   clock: () => new Date(),
@@ -197,7 +158,14 @@ const broker = new LookupBrokerImpl(monid, {
 });
 const ocr = new OcrClient(OCR_WORKER_URL, process.env['LIFEOS_OCR_TOKEN'] ?? '');
 
-ports.screenGenerator = makeScreenGenerator();
+// Every board (screen route and thread replies) runs app-core's case pipeline on this generator.
+ports.screenGenerator = createScreenGenerator({
+  httpClient: ports.httpClient,
+  secretStore: ports.secretStore,
+  baseUrl: MODEL_BASE_URL,
+  model: MODEL_NAME,
+  ...(MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {}),
+});
 ports.lookupBroker = broker;
 ports.ocrClient = ocr;
 // Drafts use the hosted endpoint by default; a self-hosted endpoint is used
@@ -229,48 +197,10 @@ ports.messageReader = new MessageReaderClient({
 await mkdir(dataDir, { recursive: true });
 await writeFile(join(dataDir, 'session-token'), sessionToken, { mode: 0o600 });
 
-// Replies in a chat thread get their board from the same case-description pipeline.
-const inner = createServiceApp({
-  ports,
-  sessionToken,
-  allowedOrigins,
-  coreOptions: { screen: (core, req, caseId) => runScreenPipeline(core, ports.screenGenerator, req, caseId) },
-});
+// app-core serves the screen route itself with its case-description pipeline.
+const inner = createServiceApp({ ports, sessionToken, allowedOrigins });
 
-// The screen route is intercepted before app-core's stub: the outer app runs
-// the case-description pipeline and only then the model. Auth matches the
-// inner middleware exactly; every other route is forwarded untouched.
-const app = new Hono();
-app.all('/v1/cases/:id/screen', async (c) => {
-  // Preflights and origin checks are the inner app's: forward them unchanged.
-  const origin = c.req.header('origin');
-  if (c.req.method === 'OPTIONS' || (origin !== undefined && !allowedOrigins.includes(origin))) {
-    return inner.fetch(c.req.raw) as never;
-  }
-  const cors: Record<string, string> = origin !== undefined ? { 'access-control-allow-origin': origin } : {};
-  const auth = c.req.header('authorization');
-  if (auth !== `Bearer ${sessionToken}`) {
-    return c.json(
-      { success: false, data: null, error: { code: 'SCOPE_DENIED', message: 'bad session token', fields: {} }, meta: {} },
-      401,
-      cors,
-    );
-  }
-  const vaultId = c.req.header('x-vault-id') ?? '';
-  const actorId = c.req.header('x-actor-id') ?? '';
-  const requestId = c.req.header('x-request-id') ?? '';
-  const envelope = await runScreenPipeline(inner.core, ports.screenGenerator, {
-    method: 'POST',
-    path: c.req.path,
-    body: undefined,
-    query: {},
-    context: { actorId, vaultId, requestId },
-  }, c.req.param('id'));
-  return c.json(envelope, envelope.success ? 200 : 422, cors);
-});
-app.all('*', (c) => inner.fetch(c.req.raw) as never);
-
-const server = serveOnLoopback(app, port).on('listening', () => {
+const server = serveOnLoopback(inner, port).on('listening', () => {
   process.stdout.write(`lifeos service listening on 127.0.0.1:${port}\n`);
 });
 

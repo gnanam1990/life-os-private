@@ -11,7 +11,7 @@ import type { OutboundCall, Ports, SecretName } from '@lifeos/contracts';
 import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
-import { ModelClient } from '@lifeos/model';
+import { createScreenGenerator } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
@@ -151,49 +151,8 @@ export function composeDesktop(dataDir: string): DesktopComposition {
     keyProvider,
     secretStore: secrets,
     httpClient: httpClient(),
-    screenGenerator: {
-      generate: async (input) => {
-        // ModelClient reports its meta through onLog; capture the row for
-        // this call so the receipt carries real numbers.
-        let meta: { model: string; promptRevision: string; retries: number; ms: number } = {
-          model: MODEL_NAME,
-          promptRevision: 'm06-r1',
-          retries: 0,
-          ms: 0,
-        };
-        const metered = new ModelClient({
-          httpClient: httpClient(),
-          baseUrl: MODEL_BASE_URL,
-          model: MODEL_NAME,
-          secretStore: secrets,
-          ...EFFORT,
-          onLog: (line) => {
-            meta = { model: line.model, promptRevision: line.promptRevision, retries: line.retries, ms: line.ms };
-          },
-        });
-        const group = input.group === 'core' || input.group === 'repair_or_replace' ? input.group : 'core';
-        const result = await metered.generateScreen({
-          caseDescription: input.caseDescription,
-          group,
-          route: input.route,
-          expectedStances: input.expectedStances,
-        });
-        if (result.fallback) {
-          // The contracts port and the model layer name fallback reasons
-          // differently; map onto the port vocabulary here.
-          const reason =
-            result.reason === 'validation_failed'
-              ? 'invalid_twice'
-              : result.reason === 'route_blocked'
-                ? 'route_none'
-                : result.reason === 'empty_reply'
-                  ? 'invalid_twice'
-                  : result.reason;
-          return { fallback: true, reason };
-        }
-        return { fallback: false, program: result.program, meta };
-      },
-    },
+    // Boards run app-core's case pipeline on this generator, as on the service host.
+    screenGenerator: createScreenGenerator({ httpClient: httpClient(), secretStore: secrets, baseUrl: MODEL_BASE_URL, model: MODEL_NAME, ...EFFORT }),
     lookupBroker: broker,
     ocrClient: ocr,
     draftWriter: new DraftingClient({
