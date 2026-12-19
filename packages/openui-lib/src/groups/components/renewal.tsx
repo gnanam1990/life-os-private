@@ -6,6 +6,15 @@ import { CardState, moneyText, useCardData, useOpenEvidence } from './shared.js'
 
 type In<P> = ComponentRenderProps<P, ReactNode>;
 
+function safeWebUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export const RenewalCard = defineComponent({
   name: 'RenewalCard',
   props: RenewalCardProps,
@@ -73,9 +82,11 @@ export const OfficialLink = defineComponent({
       <CardState result={result} empty="Add the provider's official page." label="Official link">
         {(data) => {
           if (data.url === null) return <p>Add the provider's official page.</p>;
+          const url = safeWebUrl(data.url);
           return (
             <p data-evidence-id={input.props.evidenceId}>
-              {input.props.label}: {data.linkLabel}{' '}
+              {input.props.label}:{' '}
+              {url === null ? data.linkLabel : <a href={url}>{data.linkLabel}</a>}{' '}
               <button type="button" onClick={() => openEvidence(input.props.evidenceId)}>Open source</button>
             </p>
           );
