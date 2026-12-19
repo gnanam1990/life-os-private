@@ -38,7 +38,7 @@ mkdirSync(join(staging, 'node_modules'), { recursive: true });
 writeFileSync(join(staging, 'package.json'), '{"name":"desktop-native-staging","private":true,"dependencies":{"better-sqlite3":"13.2.0"}}\n');
 const stagedLink = join(staging, 'node_modules', 'better-sqlite3');
 rmSync(stagedLink, { force: true });
-symlinkSync(sqliteDir, stagedLink, 'dir');
+symlinkSync(sqliteDir, stagedLink, process.platform === 'win32' ? 'junction' : 'dir');
 shell(
   `"${process.execPath}" "${rebuildBin}" --module-dir "${staging}" --only better-sqlite3 --version "${electronVersion}" --force`,
   root,
