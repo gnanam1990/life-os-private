@@ -39,5 +39,13 @@ const transport: Transport =
   bridge !== undefined ? new IpcTransport(bridge, vaultId) : new HttpTransport(baseUrl, sessionToken, vaultId);
 const rootEl = document.getElementById('root');
 if (rootEl !== null) {
-  createRoot(rootEl).render(<App transport={transport} />);
+  const root = createRoot(rootEl);
+  // The component gallery exists only in development builds: in a production
+  // build `import.meta.env.DEV` is false, so this branch and the gallery
+  // chunk are removed by the bundler.
+  if (import.meta.env.DEV && window.location.pathname === '/__gallery') {
+    void import('./gallery/index.js').then(({ Gallery }) => root.render(<Gallery />));
+  } else {
+    root.render(<App transport={transport} />);
+  }
 }

@@ -1,0 +1,429 @@
+/*
+ * Life OS design tokens. The one file to edit to change how the app looks.
+ * How to customise: docs/CUSTOMISE.md. Why each value: docs/design/DIRECTION.md.
+ *
+ * Source of the look: openui.com, computed styles read live on 19 Dec 2026
+ * (page oklch(0.97 0 89.876), ink oklch(0.097 0 0), primary pill rgb(10,10,10)
+ * with 1px rgba(255,255,255,.12) border, secondary pill rgba(10,10,10,.02) with
+ * 1px rgba(0,0,0,.08) border, card #fff + 1px ink/6% + two-step soft shadow,
+ * radius 16, chip radius 10, framed preview radius 19.5 with a 6.5px ring).
+ *
+ * Changes against 04-UIUX-SPEC, on purpose:
+ *  - Text roles are opaque, not alpha, so contrast holds on every surface.
+ *    ink-3 moves from ink/50% (3.9:1 on white, fails AA) to #6b6b6b (5.3:1).
+ *  - Dark theme gets an explicit raised step and opaque text roles.
+ *  - A mono family is added for Receipt endpoints, field names, IDs and times.
+ *
+ * Contrast is recomputed from this file by
+ * apps/web/src/components/ui/__tests__/contrast.test.ts. Change a colour,
+ * run `pnpm test`, and the test tells you if a pair dropped below WCAG AA.
+ */
+
+/* Fonts are bundled from node_modules: no network request (T25). */
+@import '@fontsource-variable/inter/opsz.css';
+@import '@fontsource-variable/geist-mono/index.css';
+@import 'tailwindcss';
+
+/* Dark mode follows data-theme on <html> (set before first paint in index.html)
+   or on any wrapper, so a panel can be previewed in the other theme. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* A Radix Select trigger before anything is chosen. */
+@custom-variant no-choice (&[data-placeholder]);
+
+/* ------------------------------------------------------------------ */
+/* Light theme (default)                                               */
+/* ------------------------------------------------------------------ */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* 60 - surfaces */
+  --lo-page: #f5f5f5;
+  --lo-card: #ffffff;
+  --lo-raised: #f0f0f0;
+  --lo-muted: #f4f4f4;
+  --lo-chip: rgb(10 10 10 / 0.06);
+
+  /* 30 - ink */
+  --lo-ink: #0a0a0a;
+  --lo-ink-2: #5c5c5c;
+  --lo-ink-3: #6b6b6b;
+  --lo-ink-inverse: #ffffff;
+
+  /* Hairlines */
+  --lo-line: rgb(10 10 10 / 0.06);
+  --lo-line-strong: rgb(10 10 10 / 0.1);
+
+  /* Buttons (captured) */
+  --lo-btn-primary-bg: #0a0a0a;
+  --lo-btn-primary-bg-hover: #262626;
+  --lo-btn-primary-ink: #ffffff;
+  --lo-btn-primary-border: rgb(255 255 255 / 0.12);
+  --lo-btn-secondary-bg: rgb(10 10 10 / 0.02);
+  --lo-btn-secondary-bg-hover: rgb(10 10 10 / 0.05);
+  --lo-btn-secondary-ink: #0a0a0a;
+  --lo-btn-secondary-border: rgb(0 0 0 / 0.08);
+  --lo-btn-secondary-border-hover: rgb(0 0 0 / 0.16);
+
+  /* Depth: card, float (popover, sheet, dialog), and the sealed frame */
+  --lo-shadow-card: 0 4px 4px -2px rgb(0 0 0 / 0.05), 0 4px 8px -2px rgb(0 0 0 / 0.04);
+  --lo-shadow-float: 0 1px 2px rgb(0 0 0 / 0.04), 0 16px 40px -8px rgb(0 0 0 / 0.12);
+  /* The signature: used only on model-proof surfaces (Decide, Approval card,
+     recovery key, lock card). Nothing else gets a ring. */
+  --lo-shadow-sealed:
+    0 0 0 6.5px #ffffff,
+    0 0 0 7.5px rgb(0 0 0 / 0.06),
+    0 1px 2px 7.5px rgb(0 0 0 / 0.04),
+    0 16px 40px -7.5px rgb(0 0 0 / 0.12);
+
+  /* 10 - meaning. Status hues appear ONLY as icons, bar fills and outlines.
+     Never as text. */
+  --lo-success-fill: #16a34a;
+  --lo-success-ink: #15803d;
+  --lo-danger-fill: #dc2626;
+  --lo-danger-ink: #b91c1c;
+  --lo-alert-fill: #facc15;
+  --lo-alert-ink: #854d0e;
+  --lo-info-fill: #3b82f6;
+  --lo-info-ink: #1e40af;
+  --lo-purple-fill: #a855f7;
+  --lo-purple-ink: #7e22ce;
+  --lo-pink-fill: #ec4899;
+  --lo-pink-ink: #be185d;
+
+  /* Five value labels (icon colour; the word is always --lo-ink) */
+  --lo-label-observed: var(--lo-info-ink);
+  --lo-label-owner-entered: var(--lo-ink);
+  --lo-label-estimated: var(--lo-purple-ink);
+  --lo-label-missing: var(--lo-pink-ink);
+  --lo-label-stale: var(--lo-alert-ink);
+
+  /* Five scenario states (icon ink + bar fill) */
+  --lo-state-fits: var(--lo-success-ink);
+  --lo-state-fits-fill: var(--lo-success-fill);
+  --lo-state-fits-tight: var(--lo-alert-ink);
+  --lo-state-fits-tight-fill: var(--lo-alert-fill);
+  --lo-state-shortfall: var(--lo-danger-ink);
+  --lo-state-shortfall-fill: var(--lo-danger-fill);
+  --lo-state-incomplete: var(--lo-pink-ink);
+  --lo-state-incomplete-fill: transparent;
+  --lo-state-stale: var(--lo-alert-ink);
+  --lo-state-stale-fill: color-mix(in srgb, var(--lo-alert-fill) 50%, transparent);
+
+  /* Masked value block (private display) */
+  --lo-mask: rgb(10 10 10 / 0.1);
+
+  /* Lock banner and toast: the only inverted surfaces */
+  --lo-banner-bg: #0a0a0a;
+  --lo-banner-ink: #ffffff;
+
+  /* Focus ring: 2px gap in the surface colour, then 2px ink */
+  --lo-focus-ring: 0 0 0 2px var(--lo-card), 0 0 0 4px var(--lo-ink);
+
+  /* Motion: the only durations and curves allowed (spec section 11) */
+  --lo-dur-1: 100ms; /* press, switch */
+  --lo-dur-2: 160ms; /* hover, fade, popover */
+  --lo-dur-3: 240ms; /* panel, sheet, bar length */
+  --lo-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --lo-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Frame sizes */
+  --lo-topbar-h: 56px;
+  --lo-tabbar-h: 56px;
+  --lo-banner-h: 40px;
+  --lo-rail-w: 80px;
+  --lo-sidebar-w: 240px;
+  --lo-content-max: 1200px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dark theme                                                          */
+/* ------------------------------------------------------------------ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --lo-page: #171717;
+  --lo-card: #1f1f1f;
+  --lo-raised: #282828;
+  --lo-muted: #1b1b1b;
+  --lo-chip: rgb(245 245 245 / 0.08);
+
+  --lo-ink: #f5f5f5;
+  --lo-ink-2: #b0b0b0;
+  --lo-ink-3: #999999;
+  --lo-ink-inverse: #0a0a0a;
+
+  --lo-line: rgb(245 245 245 / 0.08);
+  --lo-line-strong: rgb(245 245 245 / 0.14);
+
+  --lo-btn-primary-bg: #f5f5f5;
+  --lo-btn-primary-bg-hover: #d9d9d9;
+  --lo-btn-primary-ink: #0a0a0a;
+  --lo-btn-primary-border: rgb(0 0 0 / 0.12);
+  --lo-btn-secondary-bg: rgb(255 255 255 / 0.04);
+  --lo-btn-secondary-bg-hover: rgb(255 255 255 / 0.08);
+  --lo-btn-secondary-ink: #f5f5f5;
+  --lo-btn-secondary-border: rgb(255 255 255 / 0.12);
+  --lo-btn-secondary-border-hover: rgb(255 255 255 / 0.22);
+
+  /* Depth in dark comes from surface steps and hairlines, not shadows */
+  --lo-shadow-card: none;
+  --lo-shadow-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --lo-shadow-sealed:
+    0 0 0 6.5px #282828,
+    0 0 0 7.5px rgb(255 255 255 / 0.1),
+    0 16px 40px -7.5px rgb(0 0 0 / 0.6);
+
+  /* Status inks lifted so icons hold >= 3:1 on a dark card */
+  --lo-success-ink: #16a34a;
+  --lo-danger-ink: #ff5344;
+  --lo-alert-ink: #facc15;
+  --lo-info-ink: #5d9aff;
+  --lo-purple-ink: #c36eff;
+  --lo-pink-ink: #ec4899;
+
+  --lo-mask: rgb(245 245 245 / 0.14);
+  --lo-banner-bg: #f5f5f5;
+  --lo-banner-ink: #0a0a0a;
+  --lo-focus-ring: 0 0 0 2px var(--lo-card), 0 0 0 4px var(--lo-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lo-dur-1: 0ms;
+    --lo-dur-2: 0ms;
+    --lo-dur-3: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tailwind v4 theme                                                   */
+/* `inline` so utilities resolve to the live var() and follow theme.   */
+/* The Tailwind colour palette is still present for screens that have  */
+/* not moved to the kit yet; the kit itself uses only these tokens     */
+/* (enforced by components/ui/__tests__/anti-slop.test.ts).           */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  /* Breakpoints: base = phone (375), md = rail (768), xl = sidebar (1440) */
+  --breakpoint-md: 768px;
+  --breakpoint-xl: 1440px;
+
+  /* Colours */
+  --color-page: var(--lo-page);
+  --color-card: var(--lo-card);
+  --color-raised: var(--lo-raised);
+  --color-muted: var(--lo-muted);
+  --color-chip: var(--lo-chip);
+  --color-mask: var(--lo-mask);
+  --color-ink: var(--lo-ink);
+  --color-ink-2: var(--lo-ink-2);
+  --color-ink-3: var(--lo-ink-3);
+  --color-ink-inverse: var(--lo-ink-inverse);
+  --color-line: var(--lo-line);
+  --color-line-strong: var(--lo-line-strong);
+  --color-primary: var(--lo-btn-primary-bg);
+  --color-primary-hover: var(--lo-btn-primary-bg-hover);
+  --color-primary-ink: var(--lo-btn-primary-ink);
+  --color-primary-border: var(--lo-btn-primary-border);
+  --color-secondary: var(--lo-btn-secondary-bg);
+  --color-secondary-hover: var(--lo-btn-secondary-bg-hover);
+  --color-secondary-ink: var(--lo-btn-secondary-ink);
+  --color-secondary-border: var(--lo-btn-secondary-border);
+  --color-secondary-border-hover: var(--lo-btn-secondary-border-hover);
+  --color-banner: var(--lo-banner-bg);
+  --color-banner-ink: var(--lo-banner-ink);
+  --color-success: var(--lo-success-ink);
+  --color-success-fill: var(--lo-success-fill);
+  --color-danger: var(--lo-danger-ink);
+  --color-danger-fill: var(--lo-danger-fill);
+  --color-alert: var(--lo-alert-ink);
+  --color-alert-fill: var(--lo-alert-fill);
+  --color-info: var(--lo-info-ink);
+  --color-info-fill: var(--lo-info-fill);
+  --color-purple: var(--lo-purple-ink);
+  --color-purple-fill: var(--lo-purple-fill);
+  --color-pink: var(--lo-pink-ink);
+  --color-pink-fill: var(--lo-pink-fill);
+  --color-label-observed: var(--lo-label-observed);
+  --color-label-owner-entered: var(--lo-label-owner-entered);
+  --color-label-estimated: var(--lo-label-estimated);
+  --color-label-missing: var(--lo-label-missing);
+  --color-label-stale: var(--lo-label-stale);
+  --color-state-fits: var(--lo-state-fits);
+  --color-state-fits-tight: var(--lo-state-fits-tight);
+  --color-state-shortfall: var(--lo-state-shortfall);
+  --color-state-incomplete: var(--lo-state-incomplete);
+  --color-state-stale: var(--lo-state-stale);
+
+  /* Type families (bundled, see the @import lines at the top) */
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-display: 'Inter Variable', Inter, system-ui, sans-serif; /* opsz axis gives the display cut */
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Type scale: text-<name> sets size, line height, tracking and weight together */
+  --text-title: 32px;
+  --text-title--line-height: 36px;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-title-sm: 28px;
+  --text-title-sm--line-height: 34px;
+  --text-title-sm--letter-spacing: -0.02em;
+  --text-title-sm--font-weight: 600;
+  --text-section: 20px;
+  --text-section--line-height: 28px;
+  --text-section--letter-spacing: -0.01em;
+  --text-section--font-weight: 500;
+  --text-figure: 28px;
+  --text-figure--line-height: 32px;
+  --text-figure--letter-spacing: -0.01em;
+  --text-figure--font-weight: 500;
+  --text-card-title: 16px;
+  --text-card-title--line-height: 24px;
+  --text-card-title--font-weight: 500;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body--font-weight: 400;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-small--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-code: 13px;
+  --text-code--line-height: 20px;
+  --text-code--font-weight: 400;
+
+  /* Radius */
+  --radius-tag: 6px; /* keycap, mask block */
+  --radius-chip: 10px; /* chip, nav row, segmented item, row highlight */
+  --radius-input: 13px; /* input, select, textarea, nested block */
+  --radius-card: 16px; /* card */
+  --radius-panel: 19.5px; /* muted panel, sealed frame, sheet top corners */
+  --radius-pill: 9999px; /* buttons and the switch only */
+
+  /* Depth */
+  --shadow-card: var(--lo-shadow-card);
+  --shadow-float: var(--lo-shadow-float);
+  --shadow-sealed: var(--lo-shadow-sealed);
+  --shadow-focus: var(--lo-focus-ring);
+
+  /* Motion: ease-out / ease-in-out utilities and the named animations */
+  --ease-out: var(--lo-ease-out);
+  --ease-in-out: var(--lo-ease-in-out);
+  --animate-pop-in: lo-pop-in var(--lo-dur-2) var(--lo-ease-out);
+  --animate-panel-in: lo-panel-in var(--lo-dur-3) var(--lo-ease-out);
+  --animate-fade-in: lo-fade-in var(--lo-dur-3) var(--lo-ease-out);
+  --animate-fade-out: lo-fade-out var(--lo-dur-1) var(--lo-ease-out);
+  --animate-skeleton: lo-skeleton 1.6s linear infinite;
+
+  @keyframes lo-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes lo-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes lo-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes lo-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes lo-skeleton {
+    50% {
+      opacity: 0.6;
+    }
+  }
+
+  /* Layout widths */
+  --container-content: var(--lo-content-max);
+  --container-prose: 72ch;
+  --container-dialog: 480px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background: var(--lo-page);
+    color: var(--lo-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  /* Visible keyboard focus everywhere: 2px gap, then a 2px ink ring. An
+     outline follows the element's own radius and never hides its shadow. */
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--lo-ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(10 10 10 / 0.12);
+  }
+  [data-theme='dark'] ::selection {
+    background: rgb(245 245 245 / 0.2);
+  }
+}
+
+/* vaul draws its own sheet animation; keep it on the token curve and duration. */
+[data-vaul-drawer] {
+  animation-duration: var(--lo-dur-3) !important;
+  animation-timing-function: var(--lo-ease-out) !important;
+}
+[data-vaul-overlay] {
+  animation-duration: var(--lo-dur-3) !important;
+}
+
+/* Every amount, count, date column and timer */
+@utility figures {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Space for the iOS/Android home indicator under fixed bars */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}

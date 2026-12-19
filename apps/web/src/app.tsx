@@ -7,6 +7,17 @@ import { StandardView } from './views/standard.js';
 import { Settings } from './views/settings.js';
 import { SimpleList } from './views/simple-list.js';
 import { OpenCase } from './views/open-case.js';
+import {
+  BinocularsIcon,
+  CalendarCheckIcon,
+  FoldersIcon,
+  GearSixIcon,
+  MapTrifoldIcon,
+  ReceiptIcon,
+  ScalesIcon,
+  VaultIcon,
+} from '@phosphor-icons/react';
+import { AppShell, TopBarControls, type ShellNavItem } from './components/app-shell/index.js';
 
 export type View =
   | 'today'
@@ -21,15 +32,22 @@ export type View =
   | 'standard'
   | 'approvals';
 
-const NAV: { view: View; label: string }[] = [
-  { view: 'today', label: 'Today' },
-  { view: 'cases', label: 'Cases' },
-  { view: 'plans', label: 'Plans' },
-  { view: 'watchlist', label: 'Watchlist' },
-  { view: 'decisions', label: 'Decisions' },
-  { view: 'vaults', label: 'Vaults' },
-  { view: 'approvals', label: 'Approvals' },
+// Primary navigation (04-UIUX-SPEC 4.2). Add a screen: add its View above,
+// an item here (or in SECONDARY_NAV) and a line in the <AppShell> body.
+const NAV: readonly (ShellNavItem & { id: View })[] = [
+  { id: 'today', label: 'Today', icon: CalendarCheckIcon },
+  { id: 'cases', label: 'Cases', icon: FoldersIcon },
+  { id: 'plans', label: 'Plans', icon: MapTrifoldIcon },
+  { id: 'watchlist', label: 'Watchlist', icon: BinocularsIcon },
+  { id: 'decisions', label: 'Decisions', icon: ScalesIcon },
+  { id: 'vaults', label: 'Vaults', icon: VaultIcon },
 ];
+const SECONDARY_NAV: readonly (ShellNavItem & { id: View })[] = [
+  { id: 'receipt', label: 'Receipt', icon: ReceiptIcon },
+  { id: 'settings', label: 'Settings', icon: GearSixIcon },
+];
+const PHONE_TABS: readonly View[] = ['today', 'cases', 'watchlist'];
+const VIEWS: readonly string[] = [...NAV, ...SECONDARY_NAV].map((n) => n.id);
 
 export function App({
   transport,
@@ -45,54 +63,34 @@ export function App({
 
   return (
     <PrivateDisplayContext.Provider value={privateDisplay}>
-      <div data-theme="light" className="lo-shell">
-        <header>
-          <nav aria-label="Main">
-            <ul>
-              {NAV.map((n) => (
-                <li key={n.view}>
-                  <button type="button" aria-current={view === n.view ? 'page' : undefined} onClick={() => setView(n.view)}>
-                    {n.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <button type="button" aria-pressed={privateDisplay} onClick={() => setPrivateDisplay((p) => !p)}>
-            Private display
-          </button>
-          <button type="button" onClick={() => setView('receipt')}>Receipt</button>
-          <button type="button" onClick={() => setView('settings')}>Settings</button>
-          <button type="button" onClick={() => setView('open-case')}>Open a case</button>
-        </header>
-        <main>
-          {view === 'today' ? <Today transport={transport} /> : null}
-          {view === 'cases' ? <SimpleList transport={transport} path="/v1/cases" title="Cases" /> : null}
-          {view === 'open-case' ? <OpenCase transport={transport} /> : null}
-          {view === 'plans' ? <SimpleList transport={transport} path="/v1/plans" title="Plans" /> : null}
-          {view === 'watchlist' ? <SimpleList transport={transport} path="/v1/watches" title="Watchlist" /> : null}
-          {view === 'decisions' ? <SimpleList transport={transport} path="/v1/decisions" title="Decisions" /> : null}
-          {view === 'vaults' ? <SimpleList transport={transport} path="/v1/vaults" title="Vaults" /> : null}
-          {view === 'approvals' ? <SimpleList transport={transport} path="/v1/approvals" title="Approval inbox" /> : null}
-          {view === 'receipt' ? <Receipt transport={transport} /> : null}
-          {view === 'settings' ? <Settings transport={transport} /> : null}
-          {view === 'standard' ? <StandardView /> : null}
-        </main>
-        <nav aria-label="Phone" className="lo-bottom-bar">
-          <ul>
-            {(['today', 'cases', 'watchlist'] as const).map((v) => (
-              <li key={v}>
-                <button type="button" onClick={() => setView(v)}>
-                  {v[0]?.toUpperCase() + v.slice(1)}
-                </button>
-              </li>
-            ))}
-            <li>
-              <button type="button">More</button>
-            </li>
-          </ul>
-        </nav>
-      </div>
+      <AppShell
+        nav={NAV}
+        secondaryNav={SECONDARY_NAV}
+        phoneTabs={PHONE_TABS}
+        current={view}
+        onNavigate={(id) => {
+          if (VIEWS.includes(id)) setView(id as View);
+        }}
+        primaryAction={{ label: 'Open a case', onSelect: () => setView('open-case') }}
+        controls={
+          <TopBarControls
+            privateDisplay={{ on: privateDisplay, onChange: setPrivateDisplay }}
+            approvals={{ onOpen: () => setView('approvals'), current: view === 'approvals' }}
+          />
+        }
+      >
+        {view === 'today' ? <Today transport={transport} /> : null}
+        {view === 'cases' ? <SimpleList transport={transport} path="/v1/cases" title="Cases" /> : null}
+        {view === 'open-case' ? <OpenCase transport={transport} /> : null}
+        {view === 'plans' ? <SimpleList transport={transport} path="/v1/plans" title="Plans" /> : null}
+        {view === 'watchlist' ? <SimpleList transport={transport} path="/v1/watches" title="Watchlist" /> : null}
+        {view === 'decisions' ? <SimpleList transport={transport} path="/v1/decisions" title="Decisions" /> : null}
+        {view === 'vaults' ? <SimpleList transport={transport} path="/v1/vaults" title="Vaults" /> : null}
+        {view === 'approvals' ? <SimpleList transport={transport} path="/v1/approvals" title="Approval inbox" /> : null}
+        {view === 'receipt' ? <Receipt transport={transport} /> : null}
+        {view === 'settings' ? <Settings transport={transport} /> : null}
+        {view === 'standard' ? <StandardView /> : null}
+      </AppShell>
     </PrivateDisplayContext.Provider>
   );
 }
