@@ -55,7 +55,7 @@ export function PrivateSurface({ privateDisplay, children }: { privateDisplay: b
     if (!privateDisplay || root === null) return;
     scrubPrivateSurface(root);
     const observer = new MutationObserver(() => scrubPrivateSurface(root));
-    observer.observe(root, { childList: true, characterData: true, subtree: true });
+    observer.observe(root, { attributes: true, childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
   }, [privateDisplay]);
 

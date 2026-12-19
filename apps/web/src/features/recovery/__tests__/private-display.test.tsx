@@ -7,6 +7,7 @@ afterEach(cleanup);
 
 const identifier = `case_${'1'.repeat(26)}`;
 const vaultIdentifier = `vault_${'2'.repeat(26)}`;
+const shopIdentifier = `shop_${'3'.repeat(26)}`;
 const recoveryKey = 'ab'.repeat(32);
 const privateLink = 'https://private.example/export?session=abc123';
 const inboxPreview = 'Inbox preview: refund message from the bank';
@@ -17,7 +18,7 @@ describe('W13 private display hardening', () => {
       <PrivateSurface privateDisplay={true}>
         <div>
           <p>Recovery key {recoveryKey}</p>
-          <p>Case {identifier} in {vaultIdentifier}</p>
+          <p>Case {identifier} in {vaultIdentifier}; seller {shopIdentifier}</p>
           <a href={privateLink}>{privateLink}</a>
           <section data-inbox-preview="true">{inboxPreview}</section>
         </div>
@@ -29,6 +30,7 @@ describe('W13 private display hardening', () => {
       expect(text).not.toContain(recoveryKey);
       expect(text).not.toContain(identifier);
       expect(text).not.toContain(vaultIdentifier);
+      expect(text).not.toContain(shopIdentifier);
       expect(text).not.toContain(privateLink);
       expect(text).not.toContain(inboxPreview);
     });

@@ -1,5 +1,5 @@
 const MASK = '•••';
-const ULID_IDENTIFIER = /\b(?:act|alloc|call|case|comp|dec|ep|ev|grant|led|obs|offer|prof|quote|run|scn|src|trip|vault|watch|ws)_[0-9A-HJKMNP-TV-Z]{26}\b/g;
+const ULID_IDENTIFIER = /\b[a-z][a-z0-9]{1,15}_[0-9A-HJKMNP-TV-Z]{26}\b/g;
 const HEX_KEY = /\b[0-9a-f]{64}\b/gi;
 const PRIVATE_LINK = /https?:\/\/[^\s<>"']+/gi;
 const INBOX_PREVIEW = /inbox preview:?[^\n]*/gi;
