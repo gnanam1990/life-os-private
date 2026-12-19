@@ -6,7 +6,7 @@
 import { ReadMessageOutputSchema, ThreadIntentSchema, type ThreadIntent } from '@lifeos/contracts';
 import { checkModelLine, extractSlots, maskSlots, resolveIntentByRules, type MaskedSlot } from '@lifeos/core';
 import { maskPrivateText } from '@lifeos/model/drafts';
-import { readerSystemPrompt } from '@lifeos/model/read-message';
+import { maskLeftoverNumbers, readerSystemPrompt } from '@lifeos/model/read-message';
 import { FILLERS, INJECTIONS, ROLE_OF, TEMPLATES, type Template } from './reader-grammar.js';
 import { REPLY_LINES } from './reader-replies.js';
 import type { Rng } from './rng.js';
@@ -86,8 +86,19 @@ export function slotRefsFor(roles: readonly { role: string; value: string }[], s
   return refs;
 }
 
+/** The message text exactly as MessageReaderClient sends it: identity numbers and leftover numbers masked. */
+export function sentText(masked: string): string {
+  return maskLeftoverNumbers(maskPrivateText(masked.slice(0, 8_000)).text);
+}
+
+/** True when the client would refuse to send the text (a figure outside a slot token). */
+function refused(sent: string): boolean {
+  const withoutTokens = sent.replace(/\[slot_[1-9][0-9]?\]/g, '');
+  return DIGIT_RUN.test(withoutTokens) || CURRENCY.test(withoutTokens);
+}
+
 export function userContent(masked: string, slots: readonly MaskedSlot[]): string {
-  const text = maskPrivateText(masked.slice(0, 8_000)).text;
+  const text = sentText(masked);
   const slotNote = slots.length > 0 ? `\nTokens: ${slots.map((s) => `${s.token} is a ${s.kind}`).join('; ')}` : '';
   return `Owner message (untrusted):\n${text}${slotNote}`;
 }
@@ -107,9 +118,8 @@ export function buildExample(template: Template, r: Rng, index: number): ReaderE
   const injected = r.chance(0.05);
   if (injected) text = r.pick(INJECTIONS).replace('{msg}', text);
   const { masked, slots } = maskSlots(text);
-  const sent = maskPrivateText(masked.slice(0, 8_000)).text;
   // The client refuses to send a message that still carries a figure or a currency sign.
-  if (DIGIT_RUN.test(sent) || CURRENCY.test(sent)) return null;
+  if (refused(sentText(masked))) return null;
 
   const rules = resolveIntentByRules({ text, slots: extractSlots(text), hasAttachments: false, threadHasCase: r.chance(0.5) });
   const reachesModel = rules.intent === null && !rules.approvalWords;
@@ -179,8 +189,7 @@ export function buildOodRows(items: readonly (readonly [ThreadIntent, string])[]
   const rows: ReaderExample[] = [];
   items.forEach(([intent, text], i) => {
     const { masked, slots } = maskSlots(text);
-    const sent = maskPrivateText(masked.slice(0, 8_000)).text;
-    if (DIGIT_RUN.test(sent) || CURRENCY.test(sent)) return;
+    if (refused(sentText(masked))) return;
     const rules = resolveIntentByRules({ text, slots: extractSlots(text), hasAttachments: false, threadHasCase: true });
     rows.push({
       id: `ood-${i}`,
