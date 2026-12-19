@@ -168,10 +168,12 @@ export class ThreadService {
   }
 
   private async read(req: CoreRequest, store: ThreadStore, thread: Thread): Promise<ApiEnvelope> {
+    // The cursor is read first: a client streaming from it replays anything written while the
+    // messages are read, so nothing falls between the snapshot and the stream.
+    const cursor = await store.latestCursor(thread.id);
     const page = await store.listMessages(req.context.vaultId, thread.id, { limit: THREAD_PAGE_SIZE });
     // Opening a thread reads its app messages.
     const seen = thread.unreadAppMessages > 0 ? await store.touchThread(req.context.vaultId, thread.id, (t) => ({ ...t, unreadAppMessages: 0 })) : thread;
-    const cursor = await store.latestCursor(thread.id);
     return ok({ thread: seen ?? thread, messages: page.messages, hasMore: page.hasMore }, { revision: thread.revision, cursor });
   }
 
@@ -279,12 +281,13 @@ export class ThreadService {
     ownerParts: MessagePart[],
     input: ReplyInput,
     receiptKey: string,
+    ownerReplyTo: string | null = null,
   ): Promise<ApiEnvelope> {
     const stamp = this.deps.nowIso();
     const ownerId = this.deps.newId('msg');
     const replyId = this.deps.newId('msg');
     const owner: Omit<Message, 'seq'> = {
-      id: ownerId, threadId: thread.id, role: 'owner', status: 'complete', origin: 'owner', replyTo: null,
+      id: ownerId, threadId: thread.id, role: 'owner', status: 'complete', origin: 'owner', replyTo: ownerReplyTo,
       requestId: req.context.requestId, parts: ownerParts, createdAt: stamp, updatedAt: stamp,
     };
     const reply: Omit<Message, 'seq'> = {
@@ -390,6 +393,9 @@ export class ThreadService {
       [{ id: this.deps.newId('part'), kind: 'owner_text', text: label }],
       { text, sourceIds, forced: { intent } },
       `thread:choice:${req.context.requestId}`,
+      // The chip's message stands for the owner's earlier words: it points at them, so a form card
+      // in the reply fills in from what the owner wrote, not from the chip label.
+      asked?.role === 'owner' ? asked.id : null,
     );
   }
 

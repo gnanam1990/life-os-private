@@ -74,10 +74,24 @@ function slotKinds(slots: readonly Slot[]): Set<Slot['kind']> {
   return new Set(slots.map((s) => s.kind));
 }
 
+// A message that starts by asking for a case ("Open a case: ...", "New case - ...") says what
+// it wants outright; the figures and words after it describe the case, they are not other asks.
+const EXPLICIT_OPEN_CASE = /^\s*(?:please\s+)?(?:(?:open|start|create|make)\s+(?:a\s+|another\s+)?(?:new\s+)?case|new\s+case)\b\s*(?:[:,.\-–—]+\s*|for\s+|about\s+|on\s+)?/i;
+
+/** The case's objective from a typed request: the words after an explicit "Open a case:". */
+export function caseObjectiveFrom(text: string): string {
+  const trimmed = text.trim();
+  const match = EXPLICIT_OPEN_CASE.exec(trimmed);
+  if (match === null) return trimmed;
+  const rest = trimmed.slice(match[0].length).trim();
+  return rest.length > 0 ? rest : trimmed;
+}
+
 export function resolveIntentByRules(input: RuleInput): RuleResult {
   if (input.hasAttachments) {
     return { intent: 'open_case_from_attachment', ranked: ['open_case_from_attachment'], approvalWords: false };
   }
+  if (EXPLICIT_OPEN_CASE.test(input.text)) return { intent: 'open_case', ranked: ['open_case'], approvalWords: false };
   const approvalWords = APPROVAL_WORDS.test(input.text);
   if (approvalWords) return { intent: null, ranked: ['show_approvals'], approvalWords };
   const kinds = slotKinds(input.slots);

@@ -1,5 +1,5 @@
 import type { Action, Case, ChoiceIntent, ErrorCode, OutboundCall, Thread, ThreadIntent, Workspace } from '@lifeos/contracts';
-import { caseFigures, caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
+import { caseFigures, caseObjectiveFrom, caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
 import type { ThreadStore } from '@lifeos/store';
 import { errorCodeOf, type RequestContext, type ThreadDeps } from './deps.js';
 import type { RetryData, ReplyWriter } from './writer.js';
@@ -115,7 +115,7 @@ const openCase: Handler = async (h) => {
     await failWith(h, 'open_case', 'NOT_SET_UP');
     return;
   }
-  const objective = h.sourceIds.length > 0 ? await objectiveFor(h) : h.text.trim().slice(0, 500);
+  const objective = h.sourceIds.length > 0 ? await objectiveFor(h) : caseObjectiveFrom(h.text).slice(0, 500);
   const template = caseTemplateFor(objective, h.workspace.template);
   const created = await h.deps.call(
     { ...sub(h, 'case'), workspaceId: h.workspace.id },

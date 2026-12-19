@@ -25,6 +25,8 @@ export interface ThreadState {
   pending: readonly PendingSend[];
   /** Set when a reset frame asks for a reload; the hook reloads and clears it. */
   needsReload: boolean;
+  /** Set when the stream bound the thread to a case; the hook re-reads the thread row. */
+  needsThreadRead: boolean;
 }
 
 export const EMPTY_THREAD_STATE: ThreadState = {
@@ -35,10 +37,11 @@ export const EMPTY_THREAD_STATE: ThreadState = {
   applied: new Set(),
   pending: [],
   needsReload: false,
+  needsThreadRead: false,
 };
 
 export type ThreadAction =
-  | { type: 'loaded'; thread: Thread; messages: readonly Message[]; hasMore: boolean }
+  | { type: 'loaded'; thread: Thread; messages: readonly Message[]; hasMore: boolean; cursor?: string | null | undefined }
   | { type: 'older'; messages: readonly Message[]; hasMore: boolean }
   | { type: 'frames'; frames: readonly ThreadStreamFrame[]; cursor?: string | undefined }
   | { type: 'send'; pending: PendingSend }
@@ -99,16 +102,33 @@ function caseOfPart(part: MessagePart): string | null {
   return null;
 }
 
+function partsOfFrame(frame: ThreadStreamFrame): readonly MessagePart[] {
+  if (frame.type !== 'event') return [];
+  const payload = frame.event.payload;
+  if ('part' in payload) return [payload.part as MessagePart];
+  if ('message' in payload) return payload.message.parts;
+  return [];
+}
+
 // The core binds a thread to the case its reply opened; the stream carries the parts, not the
-// thread row, so the first part naming a case binds it here until the next snapshot read.
+// thread row, so the first part naming a case binds it here, and the hook then re-reads the
+// thread row (its title and revision changed too).
 function bindOpenedCase(thread: Thread | null, frames: readonly ThreadStreamFrame[]): Thread | null {
   if (thread === null || thread.caseId !== null) return thread;
   for (const frame of frames) {
-    if (frame.type !== 'event' || !('part' in frame.event.payload)) continue;
-    const caseId = caseOfPart(frame.event.payload.part as MessagePart);
-    if (caseId !== null) return { ...thread, caseId };
+    for (const part of partsOfFrame(frame)) {
+      const caseId = caseOfPart(part);
+      if (caseId !== null) return { ...thread, caseId };
+    }
   }
   return thread;
+}
+
+// A thread never loses its case. A snapshot read on the server before the reply opened the case
+// can land after the stream bound it; it must not unbind it.
+function keepBoundCase(current: Thread | null, snapshot: Thread): Thread {
+  if (snapshot.caseId !== null || current === null || current.id !== snapshot.id || current.caseId === null) return snapshot;
+  return { ...snapshot, caseId: current.caseId };
 }
 
 export function threadReducer(state: ThreadState, action: ThreadAction): ThreadState {
@@ -124,7 +144,13 @@ export function threadReducer(state: ThreadState, action: ThreadAction): ThreadS
           return mine !== undefined && progress(mine) > progress(m) ? mine : m;
         }),
       );
-      return { ...state, thread: action.thread, messages, hasMore: action.hasMore, needsReload: false, pending: dropReconciled(state.pending, messages) };
+      // The server binds the thread before it writes the part that names the case, so one read
+      // after that part arrives sees the binding; no further read is asked for.
+      const thread = keepBoundCase(state.thread, action.thread);
+      // The stream opens from this cursor: events stored after the snapshot was read are replayed,
+      // not lost. A cursor the stream already reached is never moved back.
+      const cursor = state.cursor ?? action.cursor ?? null;
+      return { ...state, thread, messages, cursor, hasMore: action.hasMore, needsReload: false, needsThreadRead: false, pending: dropReconciled(state.pending, messages) };
     }
     case 'older':
       return { ...state, messages: mergeMessages(state.messages, action.messages), hasMore: action.hasMore };
@@ -145,7 +171,8 @@ export function threadReducer(state: ThreadState, action: ThreadAction): ThreadS
       }
       if (action.cursor !== undefined) cursor = action.cursor;
       const thread = bindOpenedCase(state.thread, action.frames);
-      return { ...state, thread, messages, cursor, applied, needsReload, pending: dropReconciled(state.pending, messages) };
+      const needsThreadRead = state.needsThreadRead || (thread !== state.thread && thread !== null);
+      return { ...state, thread, messages, cursor, applied, needsReload, needsThreadRead, pending: dropReconciled(state.pending, messages) };
     }
     case 'send':
       return { ...state, pending: [...state.pending, action.pending] };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ThreadIntent } from '@lifeos/contracts';
-import { caseTemplateFor, choiceIntents, resolveIntentByRules } from '../rules.js';
+import { caseObjectiveFrom, caseTemplateFor, choiceIntents, resolveIntentByRules } from '../rules.js';
 import { extractSlots } from '../slots.js';
 
 function intentOf(text: string, threadHasCase = false, hasAttachments = false): ThreadIntent | null {
@@ -30,6 +30,19 @@ describe('resolveIntentByRules', () => {
     ['hmm', false, null],
   ])('%s (case: %s) reads as %s', (text, hasCase, expected) => {
     expect(intentOf(text, hasCase)).toBe(expected);
+  });
+
+  it.each([
+    'Open a case: Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?',
+    'Open a case: compare the quote 4500 with a new one at 32000',
+    'open a new case - look up prices for a 7 kg washer',
+    'Please open a case: my budget is 50000 and the fridge is noisy',
+    'New case: draft a message to the landlord about the leak',
+    'Start a case for the flight refund',
+  ])('an explicit request to open a case is clear whatever else it names: %s', (text) => {
+    expect(intentOf(text, false)).toBe('open_case');
+    // In a thread that already has a case the request is still read as itself, not as a choice.
+    expect(intentOf(text, true)).toBe('open_case');
   });
 
   it('a quote needs a case and a figure', () => {
@@ -73,5 +86,21 @@ describe('caseTemplateFor', () => {
     ['something about school', 'education', 'review_judgement'],
   ])('%s in %s opens %s', (text, ws, expected) => {
     expect(caseTemplateFor(text, ws)).toBe(expected);
+  });
+});
+
+describe('caseObjectiveFrom', () => {
+  it.each([
+    ['Open a case: Washing machine stopped spinning. Repair or replace?', 'Washing machine stopped spinning. Repair or replace?'],
+    ['please open a new case - fridge is noisy', 'fridge is noisy'],
+    ['New case: Netflix renews on 3 Jan', 'Netflix renews on 3 Jan'],
+    ['Start a case for the flight refund', 'the flight refund'],
+    ['My washing machine drum is noisy', 'My washing machine drum is noisy'],
+  ])('%s -> %s', (text, expected) => {
+    expect(caseObjectiveFrom(text)).toBe(expected);
+  });
+
+  it('keeps the whole message when the request is all there is', () => {
+    expect(caseObjectiveFrom('Open a case')).toBe('Open a case');
   });
 });

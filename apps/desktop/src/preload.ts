@@ -2,6 +2,9 @@
 
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
+// Same key as THEME_SETTING_KEY in @lifeos/platform-desktop (kept literal: the sandboxed preload imports only electron).
+const THEME_SETTING_KEY = 'lifeos.theme';
+
 contextBridge.exposeInMainWorld('lifeosBridge', {
   invoke: (method: string, params: unknown) => ipcRenderer.invoke('lifeos:invoke', method, params),
   // Thread event stream: frames for this stream id arrive through `onFrame` until `unsubscribe`.
@@ -21,3 +24,31 @@ contextBridge.exposeInMainWorld('lifeosBridge', {
     };
   },
 });
+
+// macOS: report the page's theme setting (System, Light or Dark) so the window
+// appearance, and the sidebar material behind the page, follows it. The setting
+// lives in localStorage; it is read again whenever the page might have changed
+// it (theme applied, click, key). Only a changed, valid value is sent.
+if (process.platform === 'darwin') {
+  let last: string | null = null;
+  const report = (): void => {
+    let setting: string | null = null;
+    try {
+      setting = window.localStorage.getItem(THEME_SETTING_KEY) ?? 'system';
+    } catch {
+      return;
+    }
+    if (setting === last || (setting !== 'system' && setting !== 'light' && setting !== 'dark')) return;
+    last = setting;
+    ipcRenderer.send('lifeos:theme-setting', setting);
+  };
+  const soon = (): void => {
+    setTimeout(report, 0);
+  };
+  window.addEventListener('DOMContentLoaded', () => {
+    report();
+    new MutationObserver(report).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  });
+  window.addEventListener('click', soon, true);
+  window.addEventListener('keyup', soon, true);
+}

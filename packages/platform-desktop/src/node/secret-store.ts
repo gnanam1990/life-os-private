@@ -15,33 +15,52 @@ export interface SecretStore {
 export type SecretServiceAvailability = 'available' | 'missing';
 
 const KEYCHAIN_SERVICE = 'ai.lifeos.app';
+// Service and account names travel inside a `security -i` command line, so only plain names pass.
+const KEYCHAIN_NAME = /^[A-Za-z0-9._-]{1,128}$/;
+
+/** Runs `security` with these arguments and optional stdin; returns stdout and throws on a non-zero exit. */
+export type SecurityRunner = (args: string[], input?: string) => string;
+
+const runSecurity: SecurityRunner = (args, input) =>
+  execFileSync('security', args, {
+    encoding: 'utf8',
+    ...(input !== undefined ? { input } : {}),
+    stdio: [input !== undefined ? 'pipe' : 'ignore', 'pipe', 'ignore'],
+  });
+
+function keychainName(value: string): string {
+  if (!KEYCHAIN_NAME.test(value)) throw new Error('keychain service or account name has characters outside [A-Za-z0-9._-]');
+  return value;
+}
 
 export class MacOsKeychainStore implements SecretStore {
+  private readonly run: SecurityRunner;
+
+  constructor(run: SecurityRunner = runSecurity) {
+    this.run = run;
+  }
+
   get(service: string, account: string): string | null {
     try {
-      const out = execFileSync('security', ['find-generic-password', '-s', `${KEYCHAIN_SERVICE}.${service}`, '-a', account, '-w'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      return out.trimEnd();
+      return this.run(['find-generic-password', '-s', `${KEYCHAIN_SERVICE}.${service}`, '-a', account, '-w']).trimEnd();
     } catch {
       return null;
     }
   }
 
+  // The secret never goes on the command line, where `ps` shows it to every local process.
+  // `security -i` reads the command from stdin instead. The value is hex (-X), so no quoting
+  // can break the command, and it is not cut to the 128 bytes the -w prompt accepts.
   set(service: string, account: string, secret: string): void {
-    execFileSync(
-      'security',
-      ['add-generic-password', '-U', '-s', `${KEYCHAIN_SERVICE}.${service}`, '-a', account, '-w', secret],
-      { stdio: ['ignore', 'ignore', 'ignore'] },
-    );
+    if (secret.length === 0) throw new Error('refusing to store an empty secret');
+    const name = keychainName(`${KEYCHAIN_SERVICE}.${service}`);
+    const hex = Buffer.from(secret, 'utf8').toString('hex');
+    this.run(['-i'], `add-generic-password -U -s ${name} -a ${keychainName(account)} -X ${hex}\n`);
   }
 
   delete(service: string, account: string): void {
     try {
-      execFileSync('security', ['delete-generic-password', '-s', `${KEYCHAIN_SERVICE}.${service}`, '-a', account], {
-        stdio: ['ignore', 'ignore', 'ignore'],
-      });
+      this.run(['delete-generic-password', '-s', `${KEYCHAIN_SERVICE}.${service}`, '-a', account]);
     } catch {
       // Already absent: delete is idempotent.
     }

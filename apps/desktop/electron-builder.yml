@@ -8,6 +8,8 @@ files:
   - dist/**
   - renderer/**
   - tray-icon.png
+  # macOS menu-bar template icons, when the brand artwork provides them (mac.ts falls back to tray-icon.png).
+  - resources/mac/*.png
   - package.json
 asar: true
 win:
@@ -25,5 +27,15 @@ linux:
 mac:
   target: dmg
   icon: build/icon.png
-  category: public.app-category.utilities
+  category: public.app-category.productivity
+  darkModeSupport: true
+  minimumSystemVersion: '12.0'
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Life OS uses the microphone only while you are asking a spoken question, to turn it into text.
+dmg:
+  title: Life OS
 # Signing is a HUMAN step in M37; CI builds unsigned installers.
