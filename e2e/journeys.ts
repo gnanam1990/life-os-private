@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 
 type Check = (name: string, cond: boolean, detail?: string) => void;
 
-const NAV = ['Today', 'Cases', 'Plans', 'Watchlist', 'Decisions', 'Workspaces', 'Vaults', 'Approvals'];
+const NAV = ['Today', 'Cases', 'Plans', 'Watchlist', 'Decisions', 'Workspaces', 'Vaults'];
 
 function inDays(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -27,6 +27,10 @@ export async function navJourney(page: Page, check: Check): Promise<void> {
     const text = await bodyText(page);
     check(`T13 nav ${name} loads without a load failure`, !/Could not load/i.test(text) && text.length > 40, text.slice(0, 160));
   }
+  await page.getByRole('button', { name: /^Approvals/ }).first().click();
+  await settle(page);
+  const approvals = await bodyText(page);
+  check('T13 top bar Approvals loads without a load failure', !/Could not load/i.test(approvals) && approvals.length > 40, approvals.slice(0, 160));
   for (const [label, hash] of [['Memory', '#/decisions/memory'], ['Scorecard', '#/decisions/scorecard'], ['Recovery', '#/recovery'], ['New workspace', '#/workspaces/new'], ['Ask about a document', '#/voice']] as const) {
     await page.goto(new URL(hash, page.url()).toString());
     await settle(page);
