@@ -40,3 +40,18 @@
 - M28 built: masked draft previews, hosted/local drafting client, owner-app hand-off helpers and the S12 comparison spike; W23-W25 pass in unit/jsdom tests. Service wiring of POST /v1/drafts and the HUMAN-12 route decision remain pending.
 - M32 built: fixed Approval inbox, Agent progress and Voice question components plus the desktop speech endpoint/S9 harness; 23 Vitest tests and 10 pytest speech tests pass; shell/core wiring and HUMAN-13 owner speech measurement remain pending.
 - M20 built: Capacitor Android/iOS shell and native mobile ports. The iOS debug build compiles for device and runs in the iPhone 17 simulator with an encrypted SQLCipher vault; Android: `pnpm --filter @lifeos/app-mobile build:android` builds a debug APK on Windows 11 (JDK 21, SDK 37, Capacitor CLI on Node 24 via CAP_NODE; 2026-12-19); not yet run on a device or emulator. Open gaps: a case cannot be opened past creation in the shared web UI, and the case screen has no camera/OCR capture (the native adapters exist but nothing calls them). HUMAN-11 remains owner-run on a physical phone.
+
+## Takeover state (Claude, 2026-12-19)
+
+Merged since Devin handed over: #40 local CI and Windows fixes, #37 M26, #33 M28, #39 M32, #38 M20. No PRs are open. On `main` (bbfa2d5), `pnpm verify` passes on Windows 11 with Node 22.23.1: lint, typecheck, 736 tests (2 skipped), scan:no-sample, check:isomorphic, build, the web build and all 12 e2e journeys. A debug Android APK builds on this PC (see docs/LOCAL-CI.md).
+
+Known gaps (not fixed, recorded honestly):
+- Web app wiring: Plans, Watchlist, Decisions, Vaults and Approvals show "Could not load", because their screens exist but have no service route or shell wiring behind them. The M24/M26 workspace screens and the M32 approval/progress/voice components are presentational and not yet mounted in the shell.
+- A case cannot be opened past creation. OpenCase only confirms, and the Cases list cannot open a saved case, so compare, plan impact and decide are not reachable from the UI. This applies to the web, desktop and mobile shells alike.
+- Mobile has no camera/OCR capture in the case screen. Core `/v1/imports` does not run OCR on an attached image yet.
+- There is no service handler for `POST /v1/drafts`. The M28 client sends `route` (D-draft-route-in-request), but nothing serves it yet.
+- `.tsx` files are outside the root `tsc` project, so typecheck does not cover them. Running them through a tsx-inclusive config shows existing errors in `shell.test.tsx`, `first-case.test.tsx`, `compare.tsx` (an `onAction` comparison that can never match) and `main.tsx` (`import.meta.env` types).
+- `apps/web/src/features/drafts` imports `packages/model/src/drafts` by relative path instead of through the package.
+- The service's `main.ts` builds two cores over the same data directory.
+- The Python speech-worker tests were not re-run in this takeover, because pytest is not installed on this PC.
+- Owner steps unchanged: HUMAN-11 (phone), HUMAN-12 (draft route), HUMAN-13 (speech measurement), plus the M18 submission steps.
