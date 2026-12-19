@@ -3,9 +3,10 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLifeOs } from '../../packages/app-core/src/index.ts';
+import { OutboundCallSchema } from '../../packages/contracts/src/index.ts';
 import { brokerContext, importBackup } from '../../packages/core/src/index.ts';
 import { LookupBrokerImpl, MonidClient } from '../../packages/monid/src/index.ts';
-import { openVault, storeAttachment } from '../../packages/store/src/index.ts';
+import { openVault, Repository, storeAttachment } from '../../packages/store/src/index.ts';
 import { NodeDbFactory } from '../../packages/store/src/drivers/node.ts';
 import { makeServiceKeyProvider } from './key-provider.mjs';
 import { scanInspectedRequests, startOutboundInspector } from './outbound-inspection.mjs';
@@ -100,7 +101,22 @@ function requireSuccess(envelope, label) {
   return envelope.data;
 }
 
-function makeLookupBroker({ inspectorPort, nowIso, secretStore, httpClient, receipts }) {
+async function writeReceiptToVault({ dataDir, keyProvider, call }) {
+  const keyResult = await keyProvider.getVaultKey(call.vaultId);
+  if (!keyResult.ok) throw new Error('vault key unavailable for receipt write');
+  const opened = await openVault(new NodeDbFactory(dataDir), call.vaultId, keyResult.value, []);
+  if (!opened.ok) throw new Error('vault unavailable for receipt write');
+  try {
+    const receipts = new Repository(opened.value.db, OutboundCallSchema, 'outbound_call', opened.value.key);
+    await receipts.ensureTable();
+    const written = await receipts.create(call, { requestId: `receipt:${call.id}` });
+    if (!written.ok) throw new Error('receipt write rejected');
+  } finally {
+    await opened.value.db.close();
+  }
+}
+
+function makeLookupBroker({ dataDir, keyProvider, inspectorPort, nowIso, secretStore, httpClient, receipts }) {
   const client = new MonidClient(
     httpClient,
     `http://127.0.0.1:${inspectorPort}`,
@@ -110,6 +126,7 @@ function makeLookupBroker({ inspectorPort, nowIso, secretStore, httpClient, rece
   return new LookupBrokerImpl(client, {
     clock: () => new Date(nowIso),
     writeReceipt: async (call) => {
+      await writeReceiptToVault({ dataDir, keyProvider, call });
       receipts.push(call);
     },
   });
@@ -297,7 +314,7 @@ async function exerciseVaultForReview({ dataDir, vaultId, workspace, nowIso }) {
   const secretStore = makeSecretStore();
   const httpClient = makeHttpClient();
   const receipts = [];
-  const lookupBroker = makeLookupBroker({ inspectorPort: inspector.port, nowIso, secretStore, httpClient, receipts });
+  const lookupBroker = makeLookupBroker({ dataDir, keyProvider, inspectorPort: inspector.port, nowIso, secretStore, httpClient, receipts });
   const core = createLifeOs(makePorts({ dataDir, nowIso, keyProvider, secretStore, httpClient, lookupBroker }));
   const call = makeCaller(core, vaultId);
   const runId = randomBytes(4).toString('hex');
@@ -305,8 +322,9 @@ async function exerciseVaultForReview({ dataDir, vaultId, workspace, nowIso }) {
     const planted = await plantReviewData(call, workspace, nowIso, runId);
     await plantAttachment({ dataDir, vaultId, keyProvider, runId });
     await call('POST', `/v1/cases/${planted.caseId}/lookups/price`, {});
+    const receiptRows = requireSuccess(await call('GET', '/v1/receipts'), 'receipt rows');
     const backup = requireSuccess(await call('POST', '/v1/backup', {}), 'backup');
-    return { planted, backup, requests: inspector.requests, receiptRowsWrittenAtCallTime: receipts.length };
+    return { planted, backup, requests: inspector.requests, receiptRowsInVault: receiptRows.length };
   } finally {
     await core.dispose();
     await inspector.close();
@@ -337,9 +355,10 @@ export async function runVaultReview({ dataDir, vaultId, workspace, nowIso = new
   const outboundScan = scanInspectedRequests(exercise.requests, MARKER_VARIANTS, ['127.0.0.1'], workspace);
   const outbound = {
     ...outboundScan,
+    passed: outboundScan.passed && exercise.receiptRowsInVault > 0,
     requests: exercise.requests.map((request) => ({ method: request.method, host: request.host, path: request.path.split('?')[0] })),
     detail: 'the lookup journey crossed the local outbound inspector; marker scan covers request line, headers and body',
-    receiptRowsWrittenAtCallTime: exercise.receiptRowsWrittenAtCallTime,
+    receiptRowsInVault: exercise.receiptRowsInVault,
   };
   const checks = [
     { name: 'encryptionAtRest', passed: encryption.passed, detail: encryption.detail },

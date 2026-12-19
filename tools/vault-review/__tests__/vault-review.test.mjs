@@ -40,6 +40,7 @@ describe('vault review on the real storage and service path', () => {
     expect(result.outbound.hostsContacted).toEqual(['127.0.0.1']);
     expect(result.outbound.requests.length).toBeGreaterThan(0);
     expect(result.outbound.markerLeaks).toEqual([]);
+    expect(result.outbound.receiptRowsInVault).toBeGreaterThan(0);
     expect(result.restore.restoredRecords).toBeGreaterThan(0);
     expect(result.restore.wrongKeyReadNothing).toBe(true);
     expect(result.restore.ownersIsolated).toBe(true);
