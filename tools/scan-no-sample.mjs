@@ -6,9 +6,14 @@ import { join, relative } from 'node:path';
 
 const root = process.argv[2] ?? '.';
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.next', 'coverage', '.venv', '.gradle']);
-// Git-ignored copies made by the mobile build: the web bundle copied into the
-// native projects and Capacitor's own runtime files. Their sources are scanned.
+// Git-ignored copies made by the mobile and desktop builds: the web bundle
+// copied into the native projects and the desktop renderer, Capacitor's own
+// runtime files, the desktop native-module staging and the packed installers.
+// Their sources are scanned.
 const GENERATED_DIRS = new Set([
+  'apps/desktop/renderer',
+  'apps/desktop/native-staging',
+  'apps/desktop/dist-installers',
   'apps/mobile/www',
   'apps/mobile/android/build',
   'apps/mobile/android/app/build',

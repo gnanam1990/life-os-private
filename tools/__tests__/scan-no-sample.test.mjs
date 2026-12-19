@@ -41,3 +41,18 @@ it('passes when filler words live only under fixtures/ and __tests__/', () => {
   });
   expect(runScan(dir).code).toBe(0);
 });
+
+it('skips the desktop build output, whose sources are scanned where they live', () => {
+  const dir = setup({
+    'apps/desktop/renderer/assets/index-abc.js': 'const placeholder = "Saving...";',
+    'apps/desktop/native-staging/node_modules/x/index.js': 'const mock = 1;',
+    'apps/desktop/dist-installers/mac-arm64/app.js': 'const demo = 1;',
+    'apps/desktop/src/main.ts': 'export const ok = 1;',
+  });
+  expect(runScan(dir).code).toBe(0);
+});
+
+it('still scans the desktop sources next to that output', () => {
+  const dir = setup({ 'apps/desktop/src/bad.ts': 'const x = mock();' });
+  expect(runScan(dir).code).toBe(1);
+});
