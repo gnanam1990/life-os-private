@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const root = process.argv[2] ?? '.';
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.next', 'coverage']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.next', 'coverage', '.venv']);
 const ALLOWED_SEGMENTS = ['__tests__', 'fixtures', 'e2e', 'docs'];
 const SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.py']);
 const SELF = 'tools/scan-no-sample.mjs';
