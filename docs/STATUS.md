@@ -12,3 +12,4 @@
 | M13 | Devin | upcoming | pending | pure tick scheduler with catch-up gap records, watch routes (create/edit/check), alert dedupe fingerprints, cap pause, restart persistence |
 | M15 | Devin | upcoming | pending | seven case templates as data, workspace map, and the plan §22 calculations under the shared money rules |
 | M17 | Devin | upcoming | pending | statement CSV/PDF (registry + OCR hand-off), .eml, .ics busy-intervals, registers, digest/reference dedupe, identity masking |
+| M19 | Devin | upcoming | pending | ledger entries (pending/posted/reversed/refunded), single-use allocations, reference-first matching, closure states, follow-up pause, migration 001 |
