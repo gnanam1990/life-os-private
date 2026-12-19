@@ -361,3 +361,16 @@ describe('failure behavior', () => {
     expect(result).toEqual({ ok: false, error: 'UNAVAILABLE' });
   });
 });
+
+describe('reasoning effort for local reasoning models', () => {
+  it('is sent only when configured', async () => {
+    const { server, baseUrl } = await startServer();
+    const preview = await previewFor('Please confirm the appointment.', baseUrl, 'local');
+    const withEffort = new DraftingClient({ httpClient, secretStore: secretStore({}), local: { baseUrl, model: 'local-draft-model', reasoningEffort: 'none' } });
+    expect((await withEffort.draft({ purpose: 'reply', previewedText: preview.exactText, previewHash: preview.previewHash, route: 'local' })).ok).toBe(true);
+    const without = new DraftingClient({ httpClient, secretStore: secretStore({}), local: { baseUrl, model: 'local-draft-model' } });
+    expect((await without.draft({ purpose: 'reply', previewedText: preview.exactText, previewHash: preview.previewHash, route: 'local' })).ok).toBe(true);
+    expect(JSON.parse(server.requests[0]?.body ?? '{}').reasoning_effort).toBe('none');
+    expect(JSON.parse(server.requests[1]?.body ?? '{}').reasoning_effort).toBeUndefined();
+  });
+});

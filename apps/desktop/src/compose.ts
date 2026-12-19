@@ -12,6 +12,7 @@ import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
 import { ModelClient } from '@lifeos/model';
+import { DraftingClient } from '@lifeos/model/drafts';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
 import { MacOsKeychainStore, secretStoreFor, detectSecretService } from '@lifeos/platform-desktop/node';
@@ -20,6 +21,12 @@ const MONID_BASE_URL = 'https://api.monid.ai';
 const MODEL_BASE_URL = process.env['LIFEOS_MODEL_BASE_URL'] ?? 'https://api.openai.com';
 const MODEL_NAME = process.env['LIFEOS_MODEL'] ?? 'gpt-4o-mini';
 const OCR_WORKER_URL = 'http://127.0.0.1:8791';
+const LOCAL_MODEL_BASE_URL = process.env['LOCAL_MODEL_BASE_URL'];
+// Local reasoning models (Ollama) answer promptly only with reasoning off;
+// the same setting the service host reads.
+const REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const;
+const MODEL_REASONING_EFFORT = REASONING_EFFORTS.find((effort) => effort === process.env['OPENAI_REASONING_EFFORT']);
+const EFFORT = MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {};
 
 function httpClient(): Ports['httpClient'] {
   return {
@@ -156,6 +163,7 @@ export function composeDesktop(dataDir: string): DesktopComposition {
           baseUrl: MODEL_BASE_URL,
           model: MODEL_NAME,
           secretStore: secrets,
+          ...EFFORT,
           onLog: (line) => {
             meta = { model: line.model, promptRevision: line.promptRevision, retries: line.retries, ms: line.ms };
           },
@@ -185,6 +193,12 @@ export function composeDesktop(dataDir: string): DesktopComposition {
     },
     lookupBroker: broker,
     ocrClient: ocr,
+    draftWriter: new DraftingClient({
+      httpClient: httpClient(),
+      secretStore: secrets,
+      hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME, ...EFFORT },
+      ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...EFFORT } } : {}),
+    }),
   };
 
   const lifeOs = createLifeOs(ports);

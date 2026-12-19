@@ -1,5 +1,5 @@
 import type { Case, Workspace } from '@lifeos/contracts';
-import { apiGet, type ApiResult } from '../api.js';
+import { apiGet, hasList, type ApiResult } from '../api.js';
 import { routeHref } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
@@ -12,7 +12,7 @@ interface WorkspacesData {
 }
 
 async function loadWorkspaces(transport: Transport): Promise<ApiResult<WorkspacesData>> {
-  const [ws, cases] = await Promise.all([apiGet<Workspace[]>(transport, '/v1/workspaces'), apiGet<{ cases: Case[] }>(transport, '/v1/cases')]);
+  const [ws, cases] = await Promise.all([apiGet<Workspace[]>(transport, '/v1/workspaces', Array.isArray), apiGet<{ cases: Case[] }>(transport, '/v1/cases', hasList('cases'))]);
   if (!ws.ok) return ws;
   if (!cases.ok) return cases;
   return { ok: true, data: { workspaces: ws.data, cases: cases.data.cases }, meta: {} };

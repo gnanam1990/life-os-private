@@ -2,14 +2,14 @@ import { useState } from 'react';
 import type { Workspace } from '@lifeos/contracts';
 import { VaultsScreen, type RevokeResult, type VaultView } from '../features/vaults/vaults-screen.js';
 import { WorkspaceSetupScreen, type WorkspaceCreatePayload } from '../features/workspace-setup/workspace-setup-screen.js';
-import { apiDelete, apiGet, apiPost, describeFailure } from '../api.js';
+import { apiDelete, apiGet, apiPost, describeFailure, hasList } from '../api.js';
 import { go, routeHref } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
 import { LoadFailure } from './nav-views.js';
 
 export function VaultsView({ transport }: { transport: Transport }) {
-  const loaded = useLoad(() => apiGet<{ vaults: VaultView[] }>(transport, '/v1/vaults'), 'vaults');
+  const loaded = useLoad(() => apiGet<{ vaults: VaultView[] }>(transport, '/v1/vaults', hasList('vaults')), 'vaults');
   if (loaded.state === 'error') return <LoadFailure what="the vault" loaded={loaded} />;
   const revoke = async (_vaultId: string, grantId: string): Promise<RevokeResult> => {
     const res = await apiDelete<{ invalidatedPlans: string[]; invalidatedAlerts: string[] }>(transport, `/v1/grants/${grantId}`);

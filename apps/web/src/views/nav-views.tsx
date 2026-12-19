@@ -3,7 +3,7 @@ import { CasesScreen, type CaseListItem } from '../features/cases/cases-screen.j
 import { PlannerScreen, type PlannerDay } from '../features/planner/planner-screen.js';
 import { Watchlist, type WatchRow } from '../features/first-case/watchlist.js';
 import { ApprovalInbox } from '../features/approvals/approval-inbox.js';
-import { apiGet, apiPatch, describeFailure, withRevision } from '../api.js';
+import { apiGet, apiPatch, hasList, describeFailure, withRevision } from '../api.js';
 import { go } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad, type Loaded } from '../use-load.js';
@@ -25,7 +25,7 @@ function toListItem(c: Case): CaseListItem {
 }
 
 export function CasesView({ transport }: { transport: Transport }) {
-  const loaded = useLoad(() => apiGet<{ cases: Case[] }>(transport, '/v1/cases'), 'cases');
+  const loaded = useLoad(() => apiGet<{ cases: Case[] }>(transport, '/v1/cases', hasList('cases')), 'cases');
   if (loaded.state !== 'ready') return loaded.state === 'loading' ? <p role="status">Loading cases</p> : <LoadFailure what="cases" loaded={loaded} />;
   const cases = loaded.data.cases;
   const archive = (id: string): void => {
@@ -45,7 +45,7 @@ export function CasesView({ transport }: { transport: Transport }) {
 }
 
 export function PlansView({ transport }: { transport: Transport }) {
-  const loaded = useLoad(() => apiGet<{ days: PlannerDay[] }>(transport, '/v1/plans'), 'plans');
+  const loaded = useLoad(() => apiGet<{ days: PlannerDay[] }>(transport, '/v1/plans', hasList('days')), 'plans');
   if (loaded.state === 'error') return <LoadFailure what="plans" loaded={loaded} />;
   if (loaded.state === 'loading') return <PlannerScreen status="loading" />;
   return <PlannerScreen status={loaded.data.days.length === 0 ? 'empty' : 'success'} days={loaded.data.days} />;
@@ -68,7 +68,7 @@ export function toWatchRow(w: ListedWatch): WatchRow {
 }
 
 export function WatchlistView({ transport }: { transport: Transport }) {
-  const loaded = useLoad(() => apiGet<{ watches: ListedWatch[] }>(transport, '/v1/watches'), 'watches');
+  const loaded = useLoad(() => apiGet<{ watches: ListedWatch[] }>(transport, '/v1/watches', hasList('watches')), 'watches');
   if (loaded.state !== 'ready') return loaded.state === 'loading' ? <p role="status">Loading the watchlist</p> : <LoadFailure what="the watchlist" loaded={loaded} />;
   return <Watchlist watches={loaded.data.watches.map(toWatchRow)} replaceRemaining={null} today={new Date().toISOString().slice(0, 10)} />;
 }

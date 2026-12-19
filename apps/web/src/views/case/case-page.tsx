@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { apiGet, describeFailure } from '../../api.js';
+import { apiGet, describeFailure, hasList } from '../../api.js';
 import { CASE_TABS, routeHref, type CaseTab } from '../../router.js';
 import type { Transport } from '../../transport.js';
 import { useLoad } from '../../use-load.js';
@@ -32,7 +32,7 @@ const TAB_VIEWS: Record<CaseTab, (props: CaseTabProps) => ReactNode> = {
 };
 
 export function CasePage({ transport, id, tab }: { transport: Transport; id: string; tab: CaseTab }) {
-  const loaded = useLoad(() => apiGet<CasePayload>(transport, `/v1/cases/${id}`), id);
+  const loaded = useLoad(() => apiGet<CasePayload>(transport, `/v1/cases/${id}`, (d) => hasList('offers')(d) && hasList('tripComponents')(d) && hasList('documents')(d)), id);
   if (loaded.state === 'loading') return <p role="status">Loading the case</p>;
   if (loaded.state === 'error') {
     return (

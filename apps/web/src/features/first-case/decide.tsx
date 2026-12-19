@@ -8,7 +8,7 @@ export interface DecideOption {
 }
 
 // Fixed screen: never generated, contains no Renderer.
-export function Decide({ options, onSave }: { options: readonly DecideOption[]; onSave: (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }) => void }) {
+export function Decide({ options, onSave, onDraft }: { options: readonly DecideOption[]; onDraft?: () => void; onSave: (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }) => void }) {
   const [choice, setChoice] = useState<string | null>(null);
   const [checkIn, setCheckIn] = useState('');
   const [reason, setReason] = useState('');
@@ -76,7 +76,11 @@ export function Decide({ options, onSave }: { options: readonly DecideOption[]; 
       <button type="button" onClick={save}>
         Save decision
       </button>
-      <button type="button">Create a draft quote request</button>
+      {onDraft !== undefined ? (
+        <button type="button" onClick={onDraft}>
+          Create a draft quote request
+        </button>
+      ) : null}
     </main>
   );
 }

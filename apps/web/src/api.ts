@@ -29,8 +29,16 @@ export function withRevision(path: string, revision: number): string {
   return `${path}${path.includes('?') ? '&' : '?'}expectedRevision=${revision}`;
 }
 
-export async function apiGet<T>(transport: Transport, path: string): Promise<ApiResult<T>> {
-  return fromRaw<T>(await transport.get(path));
+/** A reply whose data fails `check` is a failure, never a half-drawn screen. */
+export async function apiGet<T>(transport: Transport, path: string, check?: (data: unknown) => boolean): Promise<ApiResult<T>> {
+  const res = fromRaw<T>(await transport.get(path));
+  if (res.ok && check !== undefined && !check(res.data)) return { ok: false, code: 'INTERNAL', message: `unexpected reply from ${path.split('?')[0]}` };
+  return res;
+}
+
+/** True when `data` is an object whose `key` holds an array. */
+export function hasList(key: string): (data: unknown) => boolean {
+  return (data) => typeof data === 'object' && data !== null && Array.isArray((data as Record<string, unknown>)[key]);
 }
 
 export async function apiPost<T>(transport: Transport, path: string, body: unknown): Promise<ApiResult<T>> {

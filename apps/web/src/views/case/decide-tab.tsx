@@ -49,6 +49,7 @@ export function DecideTab(props: CaseTabProps) {
   const { transport, data, reload } = props;
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [drafting, setDrafting] = useState(false);
   if (data.decision !== null) return <Decided {...props} />;
 
   const save = async (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }): Promise<void> => {
@@ -71,7 +72,8 @@ export function DecideTab(props: CaseTabProps) {
   return (
     <div className="lo-case-tab">
       {error !== null ? <p role="alert">{error}</p> : null}
-      <Decide key={attempt} options={decideOptions(data)} onSave={(c) => void save(c)} />
+      <Decide key={attempt} options={decideOptions(data)} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
+      {drafting ? <DraftStudio transport={transport} caseId={data.case.id} endpoints={{}} approverId="owner" initialSourceText={data.case.objective} /> : null}
     </div>
   );
 }

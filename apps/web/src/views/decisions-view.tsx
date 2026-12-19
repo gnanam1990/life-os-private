@@ -3,7 +3,7 @@ import type { Decision } from '@lifeos/contracts';
 import { DecisionsScreen, type DecisionRecordView } from '../features/decisions/decisions-screen.js';
 import { MemoryScreen } from '../features/memory/memory-screen.js';
 import { ScorecardScreen } from '../features/evaluation/scorecard-screen.js';
-import { apiGet, apiPatch, apiPost, describeFailure, withRevision } from '../api.js';
+import { apiGet, apiPatch, hasList, apiPost, describeFailure, withRevision } from '../api.js';
 import { DECISION_TABS, routeHref, type DecisionTab } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
@@ -30,7 +30,7 @@ export function toRecordView(d: ListedDecision): DecisionRecordView {
 }
 
 function Records({ transport }: { transport: Transport }) {
-  const loaded = useLoad(() => apiGet<{ decisions: ListedDecision[] }>(transport, '/v1/decisions'), 'decisions');
+  const loaded = useLoad(() => apiGet<{ decisions: ListedDecision[] }>(transport, '/v1/decisions', hasList('decisions')), 'decisions');
   const [error, setError] = useState<string | null>(null);
   if (loaded.state === 'error') return <LoadFailure what="decisions" loaded={loaded} />;
   if (loaded.state === 'loading') return <DecisionsScreen status="loading" />;

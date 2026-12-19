@@ -24,7 +24,7 @@ export function stepsFromCalls(calls: readonly ReceiptCall[]): AgentProgressStep
 
 export function ReceiptTab({ transport, data }: CaseTabProps) {
   const path = `/v1/receipts?case=${encodeURIComponent(data.case.id)}`;
-  const calls = useLoad(() => apiGet<ReceiptCall[]>(transport, path), path);
+  const calls = useLoad(() => apiGet<ReceiptCall[]>(transport, path, Array.isArray), path);
   return (
     <div className="lo-case-tab">
       <AgentProgress
