@@ -279,7 +279,17 @@ importers:
         specifier: ^2.0.4
         version: 2.0.4
 
-  packages/model: {}
+  packages/model:
+    dependencies:
+      '@lifeos/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@lifeos/openui-lib':
+        specifier: workspace:*
+        version: link:../openui-lib
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
 
   packages/monid:
     dependencies:

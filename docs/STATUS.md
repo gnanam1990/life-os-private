@@ -23,3 +23,4 @@
 | M35 | Devin | upcoming | pending | connector manifest contract, conformance kit rejecting undeclared outgoing fields, HMAC webhook checks with replay rejection, local MCP server allow-listed by version; no provider connector ships |
 | M37 | Devin | upcoming | pending | tag-triggered release matrix, checksum file verified in-job, unsigned labelling without owner secrets, Linux install-and-start check, dry-run tool |
 - M04 merged: OpenUI component library (13 components, 5 actions), spec.json generated, server validator (filterStatements + validateProgram) — 14 tests.
+- M06 built: model client (OpenAI-compatible, no SDK), routes enforced, screen generation with validate+retry+fallback, receipt rows; S4 spike script ready — live run waits on HUMAN-5.
