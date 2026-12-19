@@ -5,7 +5,6 @@ import {
   crossingEventVersion,
   fingerprintFor,
   isTargetMet,
-  pauseAtCap,
   spendCapReached,
   type Observation,
 } from './watch.js';
@@ -45,8 +44,11 @@ function priceFrom(result: LookupResult): Money | null {
 export async function runCheck(watch: Watch, now: Date, deps: CheckDeps): Promise<CheckOutcome> {
   const at = now.toISOString();
   if (callsTodayReached(deps.callsToday, watch.limits.callsPerDay)) {
+    // The daily allowance resets at midnight: the watch pauses until then, it
+    // is not capped forever.
+    const midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
     return {
-      watch: pauseAtCap(watch, at),
+      watch: { ...watch, nextAttemptAt: midnight.toISOString(), revision: watch.revision + 1, updatedAt: at },
       observation: null,
       alertFingerprint: watch.alertFingerprint,
       stale: false,
@@ -59,10 +61,13 @@ export async function runCheck(watch: Watch, now: Date, deps: CheckDeps): Promis
       modelNumber: watch.subject.modelNumber,
       currency: watch.target.currency,
     },
-    maxCostUsd: watch.limits.totalSpendUsd - deps.spentUsd,
+    // Caps and spend are billed to six decimal places; compute in micro-dollars
+    // so the cap sent to Monid is never a long binary float.
+    maxCostUsd: Math.round((watch.limits.totalSpendUsd - deps.spentUsd) * 1e6) / 1e6,
     vaultId: watch.vaultId,
     caseId: watch.caseId,
     idempotencyKey: deps.idempotencyKey,
+    receiptPurpose: `watch:${watch.id}`,
   });
   if (result.status !== 'ok') {
     // A failed source means unknown: the last dated value stays, marked stale.

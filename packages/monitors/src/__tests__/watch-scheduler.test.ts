@@ -133,8 +133,11 @@ describe('run check', () => {
     expect(capped.watch.state).toBe('capped');
     expect(capped.watch.nextAttemptAt).toBeNull();
 
+    // The calls-per-day limit pauses the watch only until the allowance resets
+    // at midnight; it is not capped forever.
     const dayLimit = await runCheck(watch(), new Date('2026-12-19T00:00:00.000Z'), { ...depsFor(59000), callsToday: 4 });
-    expect(dayLimit.watch.state).toBe('capped');
+    expect(dayLimit.watch.state).not.toBe('capped');
+    expect(dayLimit.watch.nextAttemptAt).toBe('2026-12-20T00:00:00.000Z');
   });
 });
 

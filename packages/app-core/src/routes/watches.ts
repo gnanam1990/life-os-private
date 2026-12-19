@@ -111,7 +111,9 @@ export async function checkWatch(req: CoreRequest, id: string, deps: WatchRouteD
   let callsToday = 0;
   const today = deps.nowIso().slice(0, 10);
   for (const receipt of receipts) {
-    if (receipt.caseId !== existing.caseId) continue;
+    // Only this watch's own calls count against its caps; other watches and
+    // manual lookups on the same case are not watch spend.
+    if (receipt.purpose !== `watch:${existing.id}`) continue;
     const billed = receipt.billedCostUsd ?? 0;
     costByReceiptId.set(receipt.id, billed);
     spentUsd += billed;
