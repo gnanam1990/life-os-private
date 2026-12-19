@@ -37,6 +37,18 @@ export async function perfJourney(page: Page, check: Check, webBase: string): Pr
   await page.goto(`${webBase}/#/`);
   try {
     await composer(page).waitFor({ timeout: 15_000 });
+    // A fresh profile asks for market and currency once before the first message.
+    const market = page.getByLabel('Market (two letters)');
+    const asked = await market.waitFor({ timeout: 5_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (asked) {
+      await market.fill('IN');
+      await page.getByLabel('Currency (three letters)').fill('INR');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await market.waitFor({ state: 'hidden', timeout: 10_000 });
+    }
     await page.waitForFunction(
       () => document.querySelector('button[aria-label="Send"]') !== null,
       undefined,
@@ -45,12 +57,9 @@ export async function perfJourney(page: Page, check: Check, webBase: string): Pr
     await composer(page).fill('Washing machine is noisy, repair quote 240');
     await page.getByRole('button', { name: 'Send' }).click();
     await page.waitForURL(/#\/t\//, { timeout: 15_000 });
-  } catch {
-    check(
-      'T32 a conversation starts from the new-chat screen',
-      false,
-      (await page.evaluate(() => document.body.innerText)).slice(0, 300),
-    );
+  } catch (error) {
+    const text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
+    check('T32 a conversation starts from the new-chat screen', false, `${String(error).split('\n')[0]} | ${page.url()} | ${text.slice(-300)}`);
     return;
   }
   await page.waitForTimeout(3000);
