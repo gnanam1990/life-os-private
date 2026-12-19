@@ -5,15 +5,17 @@ process.env['DO_NOT_TRACK'] = '1';
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.
 
-import { app, BrowserWindow, ipcMain, Notification, Tray, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, Notification, Tray, Menu } from 'electron';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { composeDesktop } from './compose.js';
 import { coreRequestFromIpc } from './ipc-request.js';
 import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
 import { PosixAutostart, secretStoreFor } from '@lifeos/platform-desktop/node';
+import { dressMacWindow, macTrayIcon, nameMacApp, setupMacApp } from './mac.js';
 
 const AUTOSTART_LABEL = 'ai.lifeos.app';
+const IS_MAC = process.platform === 'darwin';
 
 function showNotification(payload: { title: string; body: string }, onClick: () => void): void {
   const notification = new Notification({ title: payload.title, body: payload.body });
@@ -22,7 +24,8 @@ function showNotification(payload: { title: string; body: string }, onClick: () 
 }
 
 function createTray(openToday: () => void): Tray {
-  const tray = new Tray(join(__dirname, '..', 'tray-icon.png'));
+  const tray = new Tray(IS_MAC ? macTrayIcon() : join(__dirname, '..', 'tray-icon.png'));
+  tray.setToolTip('Life OS');
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open Today', click: openToday },
@@ -63,17 +66,39 @@ function main(): void {
     process.stderr.write('lifeos: no operating-system secret service found; passphrase mode required\n');
   }
 
+  if (IS_MAC) nameMacApp();
+
   let window: BrowserWindow | null = null;
-  const openToday = (): void => {
-    if (window === null) {
-      window = new BrowserWindow(windowOptions(join(__dirname, 'preload.cjs')));
-      window.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
-      window.on('closed', () => {
-        window = null; // closing the window keeps the app in the tray
+  const openWindow = (): BrowserWindow => {
+    if (window !== null) {
+      window.show();
+      window.focus();
+      return window;
+    }
+    const created = new BrowserWindow(
+      windowOptions(join(__dirname, 'preload.cjs'), { platform: process.platform, dark: nativeTheme.shouldUseDarkColors }),
+    );
+    window = created;
+    if (IS_MAC) {
+      dressMacWindow(created);
+      // macOS opens hidden and appears once the first frame is painted, so it never flashes.
+      created.once('ready-to-show', () => {
+        created.show();
+        created.focus();
       });
     }
-    window.show();
-    window.focus();
+    created.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
+    created.on('closed', () => {
+      window = null; // closing the window keeps the app in the tray
+    });
+    if (!IS_MAC) {
+      created.show();
+      created.focus();
+    }
+    return created;
+  };
+  const openToday = (): void => {
+    openWindow();
   };
 
   let composed: ReturnType<typeof composeDesktop> | null = null;
@@ -135,6 +160,7 @@ function main(): void {
       showNotification(buildNotificationPayload({ kind: 'watch-updated' }), openToday);
     });
     trigger.start();
+    if (IS_MAC) setupMacApp(openWindow);
     createTray(openToday);
     syncAutostart();
     openToday();

@@ -6,6 +6,7 @@ files:
   - dist/**
   - renderer/**
   - tray-icon.png
+  - resources/mac/*.png
   - package.json
 asar: true
 win:
@@ -20,5 +21,9 @@ linux:
   category: Utility
 mac:
   target: dmg
-  category: public.app-category.utilities
+  category: public.app-category.productivity
+  icon: resources/mac/icon.icns
+  darkModeSupport: true
+dmg:
+  title: Life OS
 # Signing is a HUMAN step in M37; CI builds unsigned installers.

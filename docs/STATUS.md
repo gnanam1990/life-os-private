@@ -92,3 +92,7 @@ Still open, recorded honestly:
 - OCR worker setup on this PC (owner step, above). The mirror opinion still has no band history. Workspace template screens still mount empty.
 - Voice needs the speech worker (HUMAN-13). Phone run on a device (HUMAN-11). The M18 submission steps.
 - The draft studio inside a thread card keeps its older light styling, with low-contrast text on the dark theme. That is left for the UI polish lane.
+
+## macOS desktop (Claude, 2026-12-19)
+
+- macos-desktop-polish: the Mac build packs to an unsigned arm64 DMG and runs the main flows. Native inset title bar, menu bar, Dock reopen, template tray icon, app icon, Life OS user data folder, text context menu; desktop writes no longer fail on the stray `vaultId` body key (all desktop OSes); Keychain writes keep the secret off the command line; the generated `apps/desktop/renderer/index.html` is no longer tracked.
