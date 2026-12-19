@@ -12,8 +12,10 @@ import type {
 } from '@lifeos/contracts';
 import {
   CaseSchema,
+  GrantSchema,
   ObservationSchema,
   WatchSchema,
+  WorkspaceSchema,
   DecisionSchema,
   OfferSchema,
   OutboundCallSchema,
@@ -29,6 +31,8 @@ import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
 import { buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
 import { checkWatch, createWatch, patchWatch, type WatchRouteDeps } from './routes/watches.js';
+import { createWorkspace, listWorkspaces, type WorkspaceRouteDeps } from './routes/workspaces.js';
+import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.js';
 
 export type ErrorCode =
   | 'VALIDATION_FAILED'
@@ -88,6 +92,8 @@ interface VaultRepos {
   receipts: Repository<import('@lifeos/contracts').OutboundCall>;
   watches: Repository<import('@lifeos/contracts').Watch>;
   observations: Repository<import('@lifeos/contracts').Observation>;
+  workspaces: Repository<import('@lifeos/contracts').Workspace>;
+  grants: Repository<import('@lifeos/contracts').Grant>;
 }
 
 const MIGRATIONS: never[] = [];
@@ -121,6 +127,8 @@ export function createLifeOs(ports: Ports): LifeOs {
         receipts: new Repository(db, OutboundCallSchema, 'outbound_call', key),
         watches: new Repository(db, WatchSchema, 'watch', key),
         observations: new Repository(db, ObservationSchema, 'observation', key),
+        workspaces: new Repository(db, WorkspaceSchema, 'workspace', key),
+        grants: new Repository(db, GrantSchema, 'grant', key),
       };
     })();
     vaults.set(vaultId, pending);
@@ -157,6 +165,24 @@ export function createLifeOs(ports: Ports): LifeOs {
       newId,
       ...(ports.lookupBroker !== undefined ? { lookupBroker: ports.lookupBroker } : {}),
       receipts: repos.receipts,
+    };
+  }
+
+  function workspaceDeps(repos: VaultRepos): WorkspaceRouteDeps {
+    return { workspaces: repos.workspaces, nowIso, newId };
+  }
+
+  function grantDeps(repos: VaultRepos): GrantRouteDeps {
+    return {
+      grants: repos.grants,
+      workspacesExist: async (vaultId, ids) => {
+        const all = await repos.workspaces.findAll(vaultId);
+        const have = new Set(all.map((w) => w.id));
+        return ids.every((id) => have.has(id));
+      },
+      derivedFor: async () => [],
+      nowIso,
+      newId,
     };
   }
 
@@ -575,6 +601,26 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (method === 'POST' && (params = matchPath('/v1/cases/{id}/screen', path))) return screen(req, params['id'] as string);
     if (method === 'POST' && (params = matchPath('/v1/cases/{id}/decision', path))) return decision(req, params['id'] as string);
     if (method === 'POST' && (params = matchPath('/v1/cases/{id}/outcome', path))) return outcome(req, params['id'] as string);
+    if (method === 'POST' && path === '/v1/workspaces') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return createWorkspace(req, workspaceDeps(repos));
+    }
+    if (method === 'GET' && path === '/v1/workspaces') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return listWorkspaces(req, workspaceDeps(repos));
+    }
+    if (method === 'POST' && path === '/v1/grants') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return createGrant(req, grantDeps(repos));
+    }
+    if (method === 'DELETE' && (params = matchPath('/v1/grants/{id}', path))) {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return deleteGrant(req, params['id'] as string, grantDeps(repos));
+    }
     if (method === 'POST' && path === '/v1/watches') {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
