@@ -235,4 +235,32 @@ describe('Settings, Connections', () => {
     expect(puts[0]?.body).toContain('"requestId"');
     expect(document.body.innerHTML).not.toContain('typed-by-owner');
   });
+
+  it('shows whether each key is saved, from GET /v1/connections, and never the key itself', async () => {
+    const transport: Transport = {
+      async get(path: string) {
+        if (path === '/v1/connections') return { ok: true, value: { success: true, data: { OPENAI_API_KEY: true, MONID_API_KEY: false }, error: null, meta: {} } };
+        return { ok: true, value: null };
+      },
+      async post() {
+        return { ok: true, value: null };
+      },
+      async patch() {
+        return { ok: true, value: null };
+      },
+      async put() {
+        return { ok: true, value: {} };
+      },
+    };
+    render(<App transport={transport} initialView="settings" />);
+    await screen.findByLabelText('OpenAI-compatible model key');
+    const states = await screen.findAllByTestId('key-state');
+    expect(states.map((s) => s.textContent)).toEqual(['Saved', 'Not saved']);
+    const monid = screen.getByLabelText('Monid key') as HTMLInputElement;
+    monid.value = 'typed-by-owner';
+    screen.getByRole('button', { name: 'Save Monid key' }).click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(screen.getAllByTestId('key-state').map((s) => s.textContent)).toEqual(['Saved', 'Saved']);
+    expect(document.body.innerHTML).not.toContain('typed-by-owner');
+  });
 });

@@ -218,3 +218,17 @@ it('buy_or_wait with a missing budget: costs known, remaining unknown', async ()
   expect(scenarios[0]?.cost).toEqual(usd(50000));
   expect(scenarios.every((s) => s.remaining === null)).toBe(true);
 });
+
+it('a missing budget leaves removal scenarios unknown too, and a budget without a tight margin is unknown', () => {
+  const replacement = { price: observed(64000), delivery: observed(6000), installation: observed(0), discount: missing() };
+  const trip = [{ id: 'comp_upgrade', amount: usd(22000), locked: false, enabled: true, refundableUntil: '2030-04-01' }];
+  const noBudget = buildScenarios({ ...baseInput(), envelope: null, tightMargin: null, replacement, trip });
+  const removal = noBudget.find((s) => s.removedComponentIds.length > 0);
+  expect(removal).toMatchObject({ free: null, remaining: null, state: 'incomplete', cost: usd(70000) });
+  const noMargin = buildScenarios({ ...baseInput(), tightMargin: null, replacement, trip });
+  expect(noMargin.every((s) => s.remaining === null)).toBe(true);
+});
+
+it('a budget in another currency than the case gives no scenarios', () => {
+  expect(buildScenarios({ ...baseInput(), envelope: { amountMinor: 300000, currency: 'EUR' } })).toEqual([]);
+});
