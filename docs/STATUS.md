@@ -99,3 +99,7 @@ Still open, recorded honestly:
 - Windows desktop now composes: keys go to a `safeStorage`-encrypted file (D-win-keystore). The dev build and the installed NSIS build both pass the smoke in PROVEN.
 - Conversation: a case opened from a message binds the header, board and composer without a reload on every transport; "Open a case: ..." always opens one; cards opened from the chip fill in from the owner's words (D-explicit-open-case). New e2e journeys T35 to T37.
 - Thread stream: the page now opens the event stream from the cursor its snapshot was read at (the service reads that cursor before the messages). Before, the stream started "from now", so a reply that finished between the read and the stream stayed on "Working…" until a reload; e2e T35 caught it.
+
+## Local task models (Claude, 2026-12-20)
+
+- The three model calls (read a message, compose a screen, draft a message) each get a trained local model: Qwen3.5-4B with one LoRA adapter per agent, merged and quantized to Q4_K_M, served by Ollama as `lifeos-read`, `lifeos-screen` and `lifeos-draft` (`packages/model/src/model-names.ts`, `tools/local-model/setup-models.ps1`). Reader 99.2% intent accuracy (untrained `gemma4:e4b` 45.9%), screens 100% valid on the first try and 36/36 live boards (`gemma4:12b` 87.7%), drafts 100% pass the draft rules (`gemma4:12b` 29.5%). Trained on synthetic data from the app's own code, on Daytona; numbers in `tools/local-model/task/RESULTS.md`.
