@@ -1,17 +1,37 @@
 import { useState } from 'react';
 import type { EngineInput, ScenarioOutput } from '@lifeos/core';
-import { preview } from '@lifeos/core';
+import { buildPurchaseScenarios, buildScenarios } from '@lifeos/core';
 import { Amount, majorUnitsText } from '../../components/ui/amount.js';
-import { shownScenario, toMinor } from '../../views/case/case-data.js';
+import { optionWord, toMinor } from '../../views/case/case-data.js';
 import { ValueLabel } from '../../components/ui/value-label.js';
 import { StateChip } from '../../components/ui/chip.js';
 
+export type PlanTemplate = 'repair_or_replace' | 'buy_or_wait';
+
 export interface PlanImpactProps {
   input: EngineInput;
+  /** Which calculation the case runs; its options name every row and control. */
+  template?: PlanTemplate;
+  /** The owner's name for each trip component, by ID ("hotel upgrade"). */
+  componentNames?: Readonly<Record<string, string>>;
   /** Called only if a model call happens; slider/toggle must never call it. */
   onModelCall?: () => void;
-  /** No budget is stored: remaining amounts are unknown, not a shortfall. */
-  budgetMissing?: boolean;
+}
+
+/** The trip parts a scenario may drop: optional (not locked) and switched on. */
+function removableParts(input: EngineInput) {
+  return input.trip.filter((c) => !c.locked && c.enabled);
+}
+
+function nameOf(id: string, names: Readonly<Record<string, string>>): string {
+  return names[id] ?? id.replace(/_/g, ' ');
+}
+
+/** "Keep hotel upgrade", from the case's own optional part; one line for several. */
+function keepLabel(input: EngineInput, names: Readonly<Record<string, string>>): string {
+  const parts = removableParts(input);
+  const only = parts[0];
+  return parts.length === 1 && only !== undefined ? `Keep ${nameOf(only.id, names)}` : 'Keep the optional trip parts';
 }
 
 /** Said wherever remaining amounts are shown for a case with no budget. */
@@ -24,15 +44,13 @@ export function BudgetMissingNote() {
   );
 }
 
-function scenarioRows(input: EngineInput, whatIfPriceMinor: number | null, keepUpgrade: boolean): readonly ScenarioOutput[] {
-  const overrides: Partial<EngineInput> = {};
+function scenarioRows(input: EngineInput, template: PlanTemplate, whatIfPriceMinor: number | null, keepUpgrade: boolean): readonly ScenarioOutput[] {
+  let merged = input;
   if (whatIfPriceMinor !== null && input.replacement !== null) {
-    overrides.replacement = { ...input.replacement, price: { ...input.replacement.price, value: { amountMinor: whatIfPriceMinor, currency: input.currency } } };
+    merged = { ...input, replacement: { ...input.replacement, price: { ...input.replacement.price, value: { amountMinor: whatIfPriceMinor, currency: input.currency } } } };
   }
-  if (!keepUpgrade) {
-    overrides.trip = input.trip.map((c) => (c.locked ? c : { ...c, enabled: c.enabled }));
-  }
-  const rows = preview(input, overrides);
+  if (template === 'buy_or_wait') return buildPurchaseScenarios(merged);
+  const rows = buildScenarios(merged);
   if (!keepUpgrade) {
     const variants = rows.filter((r) => r.optionId === 'replace' && r.removedComponentIds.length > 0);
     if (variants.length > 0) {
@@ -52,15 +70,19 @@ function scenarioRows(input: EngineInput, whatIfPriceMinor: number | null, keepU
   return rows;
 }
 
-export function PlanImpact({ input, onModelCall, budgetMissing = false }: PlanImpactProps) {
+export function PlanImpact({ input, template = 'repair_or_replace', componentNames = {}, onModelCall }: PlanImpactProps) {
   void onModelCall;
   const [whatIfPriceMinor, setWhatIfPriceMinor] = useState<number | null>(null);
   const [keepUpgrade, setKeepUpgrade] = useState(true);
   // What the owner is typing in the price field, in whole units ("32,000"); null shows the
   // current figure. The engine still gets minor units.
   const [priceText, setPriceText] = useState<string | null>(null);
-  const saved = scenarioRows(input, null, true);
-  const rows = scenarioRows(input, whatIfPriceMinor, keepUpgrade).map((r) => shownScenario(r, budgetMissing));
+  const saved = scenarioRows(input, template, null, true);
+  const rows = scenarioRows(input, template, whatIfPriceMinor, keepUpgrade);
+  // The core leaves every remaining amount unknown when no budget is stored.
+  const budgetMissing = input.envelope === null;
+  const canDropParts = template === 'repair_or_replace' && removableParts(input).length > 0;
+  const priceWords = template === 'buy_or_wait' ? 'Price' : 'Replacement price';
 
   const observedPrice = input.replacement?.price.value?.amountMinor ?? null;
   const sliderMax = observedPrice !== null ? Math.round(observedPrice * 1.5) : 0;
@@ -78,17 +100,21 @@ export function PlanImpact({ input, onModelCall, budgetMissing = false }: PlanIm
         <ul aria-label="Scenarios" className="lo-scenarios">
           {rows.map((row, i) => {
             const suffix = row.removedComponentIds.length > 0 ? `-${row.removedComponentIds.join('+')}` : '';
-            const name = row.optionId.charAt(0).toUpperCase() + row.optionId.slice(1);
+            const removed = row.removedComponentIds.map((id) => nameOf(id, componentNames)).join(' and ');
             return (
               <li key={`${row.optionId}-${i}`} className="scenario-bar">
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="font-medium text-ink">
-                    {name}
-                    {row.removedComponentIds.length > 0 ? <span className="font-normal text-ink-2"> without {row.removedComponentIds.join(' and ')}</span> : null}
+                    {optionWord(row.optionId)}
+                    {removed !== '' ? <span className="font-normal text-ink-2"> without {removed}</span> : null}
                   </span>
                   <span data-testid={`scenario-${row.optionId}${suffix}-state`} className="flex flex-wrap items-center gap-2">
                     <StateChip state={row.state} />
-                    {row.withdrawnReason !== null && <span className="text-small text-ink-2">Withdrawn: the upgrade refund ended.</span>}
+                    {row.withdrawnReason !== null && (
+                      <span className="text-small text-ink-2">
+                        {row.withdrawnReason === 'refund_expired' ? `Withdrawn: the refund for ${removed} ended.` : `Withdrawn: no refund is confirmed for ${removed}.`}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span data-testid={`scenario-${row.optionId}${suffix}-remaining`} className="text-right">
@@ -105,7 +131,7 @@ export function PlanImpact({ input, onModelCall, budgetMissing = false }: PlanIm
         </p>
       )}
       <label>
-        Replacement price
+        {priceWords}
         <input
           type="range"
           role="slider"
@@ -120,7 +146,7 @@ export function PlanImpact({ input, onModelCall, budgetMissing = false }: PlanIm
         />
       </label>
       <label>
-        Replacement price ({input.currency})
+        {priceWords} ({input.currency})
         <input
           type="text"
           inputMode="decimal"
@@ -136,10 +162,12 @@ export function PlanImpact({ input, onModelCall, budgetMissing = false }: PlanIm
         />
       </label>
       {whatIfPriceMinor !== null && whatIfPriceMinor !== observedPrice && <p>What-if price</p>}
-      <label>
-        Keep the upgrade
-        <input type="checkbox" role="switch" checked={keepUpgrade} onChange={(e) => setKeepUpgrade(e.target.checked)} />
-      </label>
+      {canDropParts ? (
+        <label>
+          {keepLabel(input, componentNames)}
+          <input type="checkbox" role="switch" checked={keepUpgrade} onChange={(e) => setKeepUpgrade(e.target.checked)} />
+        </label>
+      ) : null}
       {input.trip.some((c) => c.locked) && <p>Lock trip dates — locked parts of the trip are never removed by a suggestion.</p>}
       <button
         type="button"

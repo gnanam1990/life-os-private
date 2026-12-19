@@ -66,28 +66,40 @@ export function todayIso(): string {
 
 export const CALCULATED_TEMPLATES = new Set(['repair_or_replace', 'buy_or_wait']);
 
-const snakeId = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'item';
+// The words of each calculated option, as every surface shows them. A template's own
+// alternatives that are not listed read as their plain words ("sell", "keep").
+const OPTION_WORDS: Readonly<Record<string, string>> = {
+  repair: 'Repair',
+  replace: 'Replace',
+  buy: 'Buy now',
+  wait: 'Wait',
+  watch: 'Watch the price',
+  drop: 'Do not buy',
+};
 
-/** No budget is stored for the case, so no option's remaining amount is known. */
-export function budgetMissing(data: CasePayload): boolean {
-  return data.envelope === null;
+/** "Repair", "Buy now", "Watch the price": the option's words, never its raw ID. */
+export function optionWord(optionId: string): string {
+  const known = OPTION_WORDS[optionId];
+  if (known !== undefined) return known;
+  const words = optionId.replace(/_/g, ' ').trim();
+  return words.length === 0 ? optionId : `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`;
 }
 
+const snakeId =(value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'item';
+
 /**
- * The engine reads a missing budget as zero, which would show every cost as a shortfall.
- * For display, a case with no budget shows each remaining amount as unknown instead.
+ * No budget is stored for the case. The core then leaves every remaining amount unknown
+ * (`EngineInput.envelope` is null); the page only uses this to say why.
  */
-export function shownScenario<T extends Pick<ScenarioOutput, 'remaining' | 'state'>>(scenario: T, missingBudget: boolean): T {
-  if (!missingBudget || scenario.state === 'incomplete' || scenario.state === 'stale') return scenario;
-  return { ...scenario, remaining: null, state: 'incomplete' };
+export function budgetMissing(data: CasePayload): boolean {
+  return data.envelope === null;
 }
 
 /** The calculated scenarios of a case, computed in the page; empty for a template without a calculation. */
 export function caseScenarios(data: CasePayload): readonly ScenarioOutput[] {
   if (!CALCULATED_TEMPLATES.has(data.case.template)) return [];
   const input = engineInputFor(data);
-  const scenarios = data.case.template === 'buy_or_wait' ? buildPurchaseScenarios(input) : buildScenarios(input);
-  return scenarios.map((s) => shownScenario(s, budgetMissing(data)));
+  return data.case.template === 'buy_or_wait' ? buildPurchaseScenarios(input) : buildScenarios(input);
 }
 
 /** The option IDs of a case: its calculated scenarios and the alternatives its template names. */

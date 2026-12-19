@@ -24,8 +24,10 @@ export interface ReplacementInput {
 
 export interface EngineInput {
   currency: string;
-  envelope: Money;
-  tightMargin: Money;
+  /** The budget; null when none is stored. A missing budget is unknown, never zero. */
+  envelope: Money | null;
+  /** Below this a fit is tight; null when no budget is stored. */
+  tightMargin: Money | null;
   trip: readonly TripComponentInput[];
   repairQuote: RepairQuoteInput | null;
   replacement: ReplacementInput | null;
@@ -144,8 +146,8 @@ function costState(cost: Exclude<CostResult, { kind: 'ok' }>): ScenarioState {
 function scenarioFor(
   optionId: string,
   cost: CostResult,
-  free: Money,
-  tightMargin: Money,
+  free: Money | null,
+  tightMargin: Money | null,
   removedComponentIds: readonly string[],
 ): ScenarioOutput {
   if (cost.kind !== 'ok') {
@@ -156,6 +158,18 @@ function scenarioFor(
       cost: null,
       remaining: null,
       state: costState(cost),
+      withdrawnReason: null,
+    };
+  }
+  // No budget: the cost is known, what is left over is not. Unknown, never a shortfall.
+  if (free === null || tightMargin === null) {
+    return {
+      optionId,
+      removedComponentIds,
+      free: null,
+      cost: cost.amount,
+      remaining: null,
+      state: 'incomplete',
       withdrawnReason: null,
     };
   }
@@ -191,9 +205,15 @@ export function buildScenarios(input: EngineInput): readonly ScenarioOutput[] {
   const selectedCount = input.trip.filter((c) => c.locked || c.enabled).length;
   // Mixed currencies cannot be totalled: no scenario may make a trip look free.
   if (selectedCount > 0 && total === null) return [];
-  const baseFreeResult = subtract(input.envelope, total ?? { amountMinor: 0, currency: input.currency });
-  const baseFree = baseFreeResult.ok ? baseFreeResult.value : null;
-  if (baseFree === null) return [];
+  const tripCost = total ?? { amountMinor: 0, currency: input.currency };
+  // A trip in another currency than the case cannot be set against any budget.
+  if (tripCost.currency !== input.currency) return [];
+  let baseFree: Money | null = null;
+  if (input.envelope !== null) {
+    const baseFreeResult = subtract(input.envelope, tripCost);
+    if (!baseFreeResult.ok) return [];
+    baseFree = baseFreeResult.value;
+  }
 
   const scenarios: ScenarioOutput[] = [];
 
@@ -220,10 +240,10 @@ export function buildScenarios(input: EngineInput): readonly ScenarioOutput[] {
     for (const component of input.trip) {
       if (component.locked || !component.enabled) continue;
       // Every component here shares the envelope currency: mixed trips returned [] above.
-      const removalFree: Money = {
-        amountMinor: baseFree.amountMinor + component.amount.amountMinor,
-        currency: baseFree.currency,
-      };
+      const removalFree: Money | null =
+        baseFree === null
+          ? null
+          : { amountMinor: baseFree.amountMinor + component.amount.amountMinor, currency: baseFree.currency };
       // A removal credits a refund only when its terms exist and have not expired.
       if (component.refundableUntil === null || expired(component.refundableUntil, input.now)) {
         scenarios.push({

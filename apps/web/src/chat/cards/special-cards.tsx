@@ -9,7 +9,7 @@ import { ValueLabel } from '../../components/ui/value-label.js';
 import { FormCard, SealedCard, StatusCard, SummaryCard } from '../../components/ui/card-templates.js';
 import { apiPost, describeFailure } from '../../api.js';
 import { go } from '../../router.js';
-import { todayIso, type CasePayload } from '../../views/case/case-data.js';
+import { optionWord, todayIso, type CasePayload } from '../../views/case/case-data.js';
 import { decideOptions } from '../../views/case/decide-tab.js';
 import { EnvelopeForm, QuoteForm, TripForm } from '../../views/case/case-inputs.js';
 import { WatchForm } from '../../views/case/watch-form.js';
@@ -24,7 +24,6 @@ import type { CardPart } from '../types.js';
 import { StaleCaption } from './case-cards.js';
 import { formPrefill } from '@lifeos/core';
 
-const OPTION_WORDS: Record<string, string> = { repair: 'Repair', replace: 'Replace', buy: 'Buy now', wait: 'Wait' };
 
 // ---------- T4 sealed: only decide, approval, recovery key and lock ----------
 
@@ -43,7 +42,7 @@ export function SealedDecide({ payload }: { payload: CasePayload }) {
   if (decision !== null) {
     return (
       <SealedCard sealLabel="Decision saved. Nothing was sent or bought.">
-        <h3 className="text-card-title text-ink">You chose {OPTION_WORDS[decision.choice] ?? decision.choice.replace(/_/g, ' ')}</h3>
+        <h3 className="text-card-title text-ink">You chose {optionWord(decision.choice)}</h3>
         <dl className="mt-3 flex flex-col gap-2 text-small">
           <div className="flex justify-between gap-4">
             <dt className="text-ink-2">Check in</dt>

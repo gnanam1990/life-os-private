@@ -263,9 +263,25 @@ describe('engine input mapping', () => {
       offers: [],
       nowIso: '2026-12-19T00:00:00Z',
     });
-    expect(input.envelope).toEqual(INR(0));
+    // A missing budget is unknown, not zero: every host computes the same unknown remaining.
+    expect(input.envelope).toBeNull();
+    expect(input.tightMargin).toBeNull();
     expect(input.repairQuote).toBeNull();
     expect(input.replacement?.price.label).toBe('missing');
+  });
+
+  it('a stored budget passes through as the envelope and tight margin', async () => {
+    const { engineInputFromRecords } = await import('../engine-input.js');
+    const input = engineInputFromRecords({
+      theCase: { id: 'case_A', currency: 'INR' },
+      envelope: { amount: INR(5_000_000), tightMargin: INR(500_000) },
+      tripComponents: [],
+      quotes: [],
+      offers: [],
+      nowIso: '2026-12-19T00:00:00Z',
+    });
+    expect(input.envelope).toEqual(INR(5_000_000));
+    expect(input.tightMargin).toEqual(INR(500_000));
   });
 });
 

@@ -80,11 +80,36 @@ describe('T03: slider and toggle recalculate with no model call; undo restores',
     expect(screen.queryByText(/What-if price/)).toBeNull();
   });
 
-  it('the upgrade toggle recalculates without a model call', () => {
-    render(<PlanImpact input={engineInput()} />);
+  it('the toggle is named after the case\'s own optional part and recalculates without a model call', () => {
+    render(<PlanImpact input={engineInput()} componentNames={{ flight: 'flights', hotel: 'hotel upgrade' }} />);
+    expect(screen.getByText(/without hotel upgrade/)).toBeTruthy();
     const before = screen.getByTestId('scenario-replace-remaining').textContent;
-    fireEvent.click(screen.getByRole('switch', { name: 'Keep the upgrade' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Keep hotel upgrade' }));
     expect(screen.getByTestId('scenario-replace-remaining').textContent).not.toBe(before);
+  });
+
+  it('a repair case with no optional trip part shows no keep toggle and no upgrade wording', () => {
+    render(<PlanImpact input={engineInput({ trip: [] })} />);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByText(/upgrade/i)).toBeNull();
+    expect(screen.getByText('Repair')).toBeTruthy();
+    expect(screen.getByText('Replace')).toBeTruthy();
+  });
+
+  it('a buy-or-wait case shows its own options and a plain price control', () => {
+    render(<PlanImpact input={engineInput({ trip: [] })} template="buy_or_wait" />);
+    expect(screen.getByText('Buy now')).toBeTruthy();
+    expect(screen.getByText('Watch the price')).toBeTruthy();
+    expect(screen.queryByText('Repair')).toBeNull();
+    expect(screen.getByRole('slider', { name: 'Price' })).toBeTruthy();
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
+  it('no budget: every remaining amount reads Unknown with the missing label, never a shortfall', () => {
+    render(<PlanImpact input={engineInput({ envelope: null, tightMargin: null })} />);
+    expect(screen.getByTestId('scenario-replace-remaining').textContent).toBe('Unknown');
+    expect(screen.queryByText(/Shortfall/i)).toBeNull();
+    expect(screen.getByText(/No budget is set/)).toBeTruthy();
   });
 });
 

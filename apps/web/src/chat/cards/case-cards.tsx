@@ -11,7 +11,7 @@ import { BudgetEnvelope, type EnvelopeRow } from '../../components/ui/budget-env
 import { BoardCard, CardCaption, ItemCard, SummaryCard, type MetaRow } from '../../components/ui/card-templates.js';
 import { apiPatch, describeFailure, withRevision } from '../../api.js';
 import { BudgetMissingNote } from '../../features/first-case/plan-impact.js';
-import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, shownScenario, type CasePayload } from '../../views/case/case-data.js';
+import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, optionWord, type CasePayload } from '../../views/case/case-data.js';
 import { opinionsFor, scenariosFor } from '../../views/case/judgement-tabs.js';
 import { lookup, CARD_TYPES } from '../copy.js';
 import { exactTime, relativeTime, shortDate } from '../format.js';
@@ -26,7 +26,6 @@ import { isStale } from './use-record.js';
 export { CASE_STATE } from './case-state.js';
 export { CaseStateChip };
 
-const OPTION_WORDS: Record<string, string> = { repair: 'Repair', replace: 'Replace', buy: 'Buy now', wait: 'Wait' };
 const plain = (s: string) => s.replace(/_/g, ' ');
 
 export function StaleCaption({ part, record }: { part: CardPart; record: unknown }) {
@@ -47,7 +46,7 @@ export function CaseSummary({ part, payload }: { part: CardPart; payload: CasePa
   const c = payload.case;
   const meta: MetaRow[] = [
     { label: 'State', value: <CaseStateChip state={c.state} /> },
-    { label: 'Kind', value: plain(c.template) },
+    { label: 'Kind', value: optionWord(c.template) },
     { label: 'Offers', value: <span className="figures">{payload.offers.length}</span> },
   ];
   return (
@@ -124,7 +123,7 @@ export function DecisionRecord({ part, payload }: { part: CardPart; payload: Cas
       eyebrow={lookup(CARD_TYPES, part.cardType)}
       title={
         <>
-          You chose {OPTION_WORDS[d.choice] ?? plain(d.choice)}
+          You chose {optionWord(d.choice)}
         </>
       }
       meta={[
@@ -277,7 +276,7 @@ export function PlanImpactBoard({ part, payload }: { part: CardPart; payload: Ca
   // Computed here, in the page, from stored inputs (@lifeos/core). No model call.
   const scenarios = scenariosFor(payload, engineInputFor(payload)).filter((s) => s.removedComponentIds.length === 0);
   const missingBudget = budgetMissing(payload);
-  const rows: EnvelopeRow[] = scenarios.map((s) => shownScenario(s, missingBudget)).map((s) => ({ id: s.optionId, name: OPTION_WORDS[s.optionId] ?? plain(s.optionId), remaining: s.remaining, state: s.state }));
+  const rows: EnvelopeRow[] = scenarios.map((s) => ({ id: s.optionId, name: optionWord(s.optionId), remaining: s.remaining, state: s.state }));
   return (
     <BoardCard
       title={lookup(CARD_TYPES, part.cardType)}

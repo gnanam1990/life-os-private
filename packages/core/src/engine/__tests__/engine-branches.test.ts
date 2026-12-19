@@ -192,3 +192,29 @@ it('engine internals: envelope currency mismatch empties the scenario list', () 
   expect(buildScenarios(input)).toEqual([]);
   expect(asDay('2030-03-01T10:00:00Z')).toBe('2030-03-01');
 });
+
+it('a missing budget leaves every remaining amount unknown, never a shortfall, and keeps the costs', () => {
+  const input = { ...baseInput(), envelope: null, tightMargin: null };
+  const scenarios = buildScenarios(input);
+  expect(scenarios.length).toBeGreaterThan(0);
+  for (const s of scenarios) {
+    expect(s.remaining).toBeNull();
+    expect(s.free).toBeNull();
+    expect(s.state).toBe('incomplete');
+  }
+  expect(scenarios.find((s) => s.optionId === 'repair')?.cost).toEqual(usd(42000));
+});
+
+it('a missing budget keeps a stale cost stale', () => {
+  const input = { ...baseInput(), envelope: null, tightMargin: null, repairQuote: { amount: usd(42000), validUntil: '2029-01-01' } };
+  expect(buildScenarios(input).find((s) => s.optionId === 'repair')?.state).toBe('stale');
+});
+
+it('buy_or_wait with a missing budget: costs known, remaining unknown', async () => {
+  const { buildPurchaseScenarios } = await import('../engine.js');
+  const input = { ...baseInput(), envelope: null, tightMargin: null, replacement: { price: observed(50000), delivery: observed(0), installation: missing(), discount: missing() } };
+  const scenarios = buildPurchaseScenarios(input);
+  expect(scenarios.map((s) => s.state)).toEqual(['incomplete', 'incomplete', 'incomplete', 'incomplete']);
+  expect(scenarios[0]?.cost).toEqual(usd(50000));
+  expect(scenarios.every((s) => s.remaining === null)).toBe(true);
+});
