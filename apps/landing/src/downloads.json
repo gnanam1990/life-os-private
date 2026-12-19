@@ -1,0 +1,28 @@
+{
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "repository": "https://github.com/gnanam1990/life-os",
+  "platforms": {
+    "windows": {
+      "asset": "life-os-0.1.0-windows-x64-setup.exe",
+      "requires": "Windows 10 or 11 · x64",
+      "signing": "Not code-signed yet.",
+      "bytes": null,
+      "sha256": null
+    },
+    "macos": {
+      "asset": "life-os-0.1.0-macos-arm64.dmg",
+      "requires": "macOS 12+ · Apple silicon",
+      "signing": "Not code-signed or notarized yet.",
+      "bytes": null,
+      "sha256": null
+    },
+    "android": {
+      "asset": "life-os-0.1.0-android.apk",
+      "requires": "Android 8+",
+      "signing": "This build is signed with a development key, not a Play Store key.",
+      "bytes": null,
+      "sha256": null
+    }
+  }
+}

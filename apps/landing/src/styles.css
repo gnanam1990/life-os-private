@@ -1,23 +1,66 @@
 /*
  * Landing page styles. Colours, type, radii and curves come from the app's own
  * token file, so the page and the product share one look (docs/design/DIRECTION.md).
- * Motion here moves only transform and opacity, and the token file's
+ * The page adds one accent hue on top, used sparingly: the live dot, the
+ * walkthrough rail, focus of attention on hover, and the light in the hero field.
+ * Motion moves only transform and opacity, and the token file's
  * prefers-reduced-motion block switches every animation and transition off.
  */
 @import '../../web/src/styles/tokens.css';
 @source '../index.html';
 
 :root {
+  /* Layout and one spacing scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96 */
   --lp-max: 1200px;
   --lp-gutter: 20px;
+  --lp-gap: 16px; /* between cards in every grid */
+  --lp-pad: 24px; /* inside every card */
+  --lp-pad-lg: 24px;
+  --lp-head-gap: 48px; /* section heading to its content */
+  --lp-section-y: 64px; /* top and bottom of every section */
+
+  /* Motion */
   --lp-rise: 640ms;
-  --lp-reveal: 560ms;
+  --lp-reveal: 720ms;
   --lp-swap: 420ms;
-  scroll-padding-top: 80px;
+  /* A damped spring (stiffness 220, damping 24): about 1% overshoot. */
+  --lp-spring: linear(0, 0.1073, 0.3245, 0.535, 0.7153, 0.8393, 0.9239, 0.9715, 0.9969, 1.0085, 1.0116, 1.0107, 1.0084, 1.0058, 1.0037, 1.0021, 1.001, 1);
+  --lp-spring-dur: 900ms;
+
+  /* The accent: one indigo, from the product's information hue. */
+  --lp-accent: #4653d4;
+  --lp-accent-ink: #3e4ac4;
+  --lp-accent-line: rgb(70 83 212 / 0.55);
+  --lp-accent-soft: rgb(70 83 212 / 0.1);
+  --lp-glow-1: rgb(91 104 235 / 0.16);
+  --lp-glow-2: rgb(70 160 230 / 0.1);
+  --lp-grid-line: rgb(10 10 10 / 0.055);
+  --lp-highlight: rgb(255 255 255 / 0.9);
+  scroll-padding-top: 88px;
+}
+[data-theme='dark'] {
+  --lp-accent: #8d97ff;
+  --lp-accent-ink: #a3abff;
+  --lp-accent-line: rgb(141 151 255 / 0.6);
+  --lp-accent-soft: rgb(141 151 255 / 0.12);
+  --lp-glow-1: rgb(104 116 255 / 0.2);
+  --lp-glow-2: rgb(60 150 230 / 0.12);
+  --lp-grid-line: rgb(245 245 245 / 0.06);
+  --lp-highlight: rgb(255 255 255 / 0.06);
 }
 @media (min-width: 768px) {
   :root {
     --lp-gutter: 32px;
+    --lp-gap: 20px;
+    --lp-pad: 32px;
+    --lp-pad-lg: 40px;
+    --lp-head-gap: 64px;
+    --lp-section-y: 96px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --lp-section-y: 112px;
   }
 }
 
@@ -27,6 +70,34 @@
     max-width: calc(var(--lp-max) + 2 * var(--lp-gutter));
     margin-inline: auto;
     padding-inline: var(--lp-gutter);
+  }
+
+  /* Sections: the same space above and below each one. */
+  .lp-section {
+    padding-block: var(--lp-section-y);
+  }
+  .lp-section-last {
+    padding-bottom: calc(var(--lp-section-y) * 1.25);
+  }
+  .lp-head {
+    max-width: 720px;
+    margin-bottom: var(--lp-head-gap);
+  }
+  .lp-head > * + * {
+    margin-top: 20px;
+  }
+  .lp-head > .lp-eyebrow + * {
+    margin-top: 16px;
+  }
+  .lp-head-center {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .lp-pad {
+    padding: var(--lp-pad);
+  }
+  .lp-pad-lg {
+    padding: var(--lp-pad-lg);
   }
 
   /* Type: Inter's optical-size axis gives the display cut at large sizes. */
@@ -42,6 +113,12 @@
     letter-spacing: -0.035em;
     font-weight: 600;
   }
+  .lp-h3 {
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
   .lp-lede {
     font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
     line-height: 1.55;
@@ -53,6 +130,79 @@
     line-height: 16px;
     letter-spacing: 0.02em;
     color: var(--lo-ink-3);
+  }
+  .lp-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--lo-ink-2);
+  }
+  .lp-eyebrow::before {
+    content: '';
+    width: 16px;
+    height: 1px;
+    background: var(--lp-accent);
+  }
+  .lp-head-center .lp-eyebrow::after {
+    content: '';
+    width: 16px;
+    height: 1px;
+    background: var(--lp-accent);
+  }
+  .lp-figure {
+    margin-top: 8px;
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .lp-link {
+    color: var(--lo-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--lp-accent-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .lp-link:hover {
+    text-decoration-color: var(--lp-accent);
+  }
+
+  /* The live pill in the hero, and the dot that also marks "Coming soon". */
+  .lp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding-inline: 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--lo-line-strong);
+    background: color-mix(in srgb, var(--lo-card) 70%, transparent);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--lo-ink-2);
+    backdrop-filter: blur(8px);
+  }
+  .lp-pill-dot {
+    position: relative;
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--lp-accent);
+  }
+  .lp-pill-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 1px solid var(--lp-accent);
+    animation: lp-ping 2.8s var(--lo-ease-out) infinite;
   }
 
   /* Buttons: the app's pill buttons with a press response. */
@@ -70,15 +220,24 @@
     transition:
       background-color var(--lo-dur-2) var(--lo-ease-out),
       border-color var(--lo-dur-2) var(--lo-ease-out),
-      transform var(--lo-dur-1) var(--lo-ease-out);
+      transform var(--lp-spring-dur) var(--lp-spring);
+  }
+  .lp-btn-lg {
+    height: 48px;
+    padding-inline: 24px;
+    font-size: 16px;
   }
   .lp-btn:active {
     transform: scale(0.97);
+    transition-duration: var(--lo-dur-1);
   }
   .lp-btn-primary {
     background: var(--lo-btn-primary-bg);
     color: var(--lo-btn-primary-ink);
     border-color: var(--lo-btn-primary-border);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 1px 2px rgb(0 0 0 / 0.12);
   }
   .lp-btn-primary:hover {
     background: var(--lo-btn-primary-bg-hover);
@@ -92,8 +251,13 @@
     background: var(--lo-btn-secondary-bg-hover);
     border-color: var(--lo-btn-secondary-border-hover);
   }
+  @media (hover: hover) {
+    .lp-btn:hover {
+      transform: translateY(-1px);
+    }
+  }
   .lp-btn .lp-arrow {
-    transition: transform var(--lo-dur-2) var(--lo-ease-out);
+    transition: transform var(--lp-spring-dur) var(--lp-spring);
   }
   .lp-btn:hover .lp-arrow {
     transform: translateX(3px);
@@ -109,12 +273,43 @@
     fill: currentColor;
   }
 
-  /* Header: a hairline appears once the page scrolls. */
+  /* The LO mark. */
+  .lp-logo {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: var(--lo-ink);
+  }
+  .lp-logo svg {
+    width: 100%;
+    height: 100%;
+  }
+  .lp-logo-sm {
+    width: 24px;
+    height: 24px;
+  }
+  .lp-logo-lg {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--lo-btn-primary-bg);
+    color: var(--lo-btn-primary-ink);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 0 0 1px var(--lo-line-strong),
+      0 18px 40px -12px var(--lp-accent-line);
+  }
+
+  /* Header: frosted, with a hairline once the page scrolls. */
   .lp-header {
     position: sticky;
     top: 0;
     z-index: 40;
-    background: var(--lo-page);
+    background: color-mix(in srgb, var(--lo-page) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
     border-bottom: 1px solid transparent;
     transition: border-color var(--lo-dur-2) var(--lo-ease-out);
   }
@@ -143,23 +338,78 @@
     width: 100%;
     height: auto;
   }
+  .lp-frame-flat {
+    box-shadow: none;
+  }
+  .lp-frame-hero {
+    border-radius: 20px;
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--lo-card) 55%, transparent),
+      0 0 0 7px var(--lo-line),
+      0 2px 4px rgb(0 0 0 / 0.04),
+      0 40px 80px -24px rgb(0 0 0 / 0.22);
+  }
+  [data-theme='dark'] .lp-frame-hero {
+    box-shadow:
+      0 0 0 6px rgb(255 255 255 / 0.03),
+      0 0 0 7px var(--lo-line-strong),
+      0 40px 90px -20px rgb(0 0 0 / 0.7);
+  }
 
-  /* Card: the app's card surface. Hover gives depth, never a colour. */
+  /*
+   * Card: layered surface, a 1px top light, and on hover a lift, a deeper
+   * shadow and a fine luminous border that follows the pointer. The shadow and
+   * the border sit in pseudo-elements so only their opacity changes.
+   */
   .lp-card {
     position: relative;
     border-radius: 16px;
     background: var(--lo-card);
     border: 1px solid var(--lo-line);
-    box-shadow: var(--lo-shadow-card);
-    overflow: hidden;
-    transition:
-      box-shadow var(--lo-dur-3) var(--lo-ease-out),
-      border-color var(--lo-dur-3) var(--lo-ease-out);
+    box-shadow:
+      inset 0 1px 0 var(--lp-highlight),
+      var(--lo-shadow-card);
+    isolation: isolate;
+    transition: translate var(--lp-spring-dur) var(--lp-spring);
+  }
+  [data-theme='dark'] .lp-card {
+    background: linear-gradient(180deg, #222 0%, var(--lo-card) 60%);
+  }
+  .lp-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--lo-shadow-float);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--lo-dur-3) var(--lo-ease-out);
+  }
+  [data-glow]::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), var(--lp-accent-line), transparent 70%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--lo-dur-3) var(--lo-ease-out);
   }
   .lp-card-shot {
     display: block;
     overflow: hidden;
     border-top: 1px solid var(--lo-line);
+    border-radius: 0 0 15px 15px;
     background: var(--lo-page);
   }
   .lp-card-shot img {
@@ -167,19 +417,42 @@
     width: 100%;
     height: auto;
     transform-origin: 50% 0;
-    transition: transform var(--lp-swap) var(--lo-ease-out);
+    transition: transform var(--lp-spring-dur) var(--lp-spring);
   }
   @media (hover: hover) {
-    .lp-card:hover {
-      box-shadow: var(--lo-shadow-float);
-      border-color: var(--lo-line-strong);
+    .lp-card[data-glow]:not([data-tilt]):hover {
+      translate: 0 -3px;
+    }
+    .lp-card:hover::after,
+    [data-glow]:hover::before {
+      opacity: 1;
     }
     .lp-card:hover .lp-card-shot img {
       transform: translateY(-6px) scale(1.015);
     }
   }
 
-  /* Value-label chips: same words and icons as in the app. */
+  /* Grids: one gap everywhere. */
+  .lp-grid-3 {
+    display: grid;
+    gap: var(--lp-gap);
+  }
+  @media (min-width: 640px) {
+    .lp-grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .lp-bento {
+    display: grid;
+    gap: var(--lp-gap);
+  }
+  @media (min-width: 768px) {
+    .lp-bento {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  /* Value-label chips: same words as in the app. */
   .lp-chip {
     display: inline-flex;
     align-items: center;
@@ -193,7 +466,209 @@
     color: var(--lo-ink);
   }
 
-  /* Command block with a copy button. */
+  /* Privacy features */
+  .lp-features {
+    display: grid;
+    gap: 48px 40px;
+    padding-top: 48px;
+    border-top: 1px solid var(--lo-line);
+  }
+  @media (min-width: 640px) {
+    .lp-features {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .lp-features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .lp-section .lp-features {
+    margin-top: var(--lp-head-gap);
+  }
+  .lp-feature-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--lo-line-strong);
+    background: var(--lo-card);
+    color: var(--lp-accent-ink);
+    box-shadow: inset 0 1px 0 var(--lp-highlight);
+  }
+
+  /* Get Life OS */
+  .lp-downloads {
+    display: grid;
+    gap: var(--lp-gap);
+  }
+  @media (min-width: 640px) {
+    .lp-downloads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lp-downloads > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .lp-downloads {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .lp-downloads > * {
+      grid-column: span 2;
+    }
+    .lp-downloads > .lp-dl-wide,
+    .lp-downloads > :last-child {
+      grid-column: span 3;
+    }
+  }
+  .lp-dl {
+    display: flex;
+    flex-direction: column;
+    padding: var(--lp-pad);
+  }
+  .lp-dl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .lp-dl-top .lp-label {
+    text-align: right;
+  }
+  .lp-dl-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--lo-line-strong);
+    background: var(--lo-page);
+    color: var(--lo-ink);
+    box-shadow: inset 0 1px 0 var(--lp-highlight);
+  }
+  .lp-dl-icon .lp-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .lp-dl-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .lp-for-you {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding-inline: 8px;
+    border-radius: 9999px;
+    background: var(--lp-accent-soft);
+    color: var(--lp-accent-ink);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .lp-for-you[hidden] {
+    display: none;
+  }
+  @media (max-width: 1023px) {
+    .lp-dl[data-recommended] {
+      order: -1;
+    }
+  }
+  .lp-dl[data-recommended] {
+    border-color: color-mix(in srgb, var(--lp-accent) 35%, transparent);
+  }
+  .lp-dl-name {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .lp-dl-text {
+    flex: 1;
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--lo-ink-2);
+  }
+  .lp-dl-btn {
+    margin-top: 32px;
+    width: 100%;
+    justify-content: center;
+  }
+  .lp-dl-meta {
+    margin-top: 12px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--lo-ink-3);
+  }
+  .lp-soon {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    border-radius: 9999px;
+    border: 1px dashed var(--lo-line-strong);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--lo-ink-2);
+  }
+  .lp-dl-foot {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--lo-ink-2);
+  }
+
+  /* Run from source: a disclosure, closed by default. */
+  .lp-source {
+    margin-top: 48px;
+  }
+  .lp-source-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px var(--lp-pad);
+    list-style: none;
+    cursor: pointer;
+  }
+  .lp-source-summary::-webkit-details-marker {
+    display: none;
+  }
+  .lp-source-body {
+    display: grid;
+    gap: 16px;
+    padding: 0 var(--lp-pad) var(--lp-pad);
+  }
+  .lp-source[open] .lp-plus {
+    transform: rotate(45deg);
+  }
+  .lp-term {
+    border-radius: 13px;
+    border: 1px solid var(--lo-line);
+    background: var(--lo-page);
+    overflow: hidden;
+  }
+  .lp-term-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 8px 16px;
+    border-bottom: 1px solid var(--lo-line);
+  }
+  .lp-term-note {
+    padding: 12px 16px;
+    border-top: 1px solid var(--lo-line);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--lo-ink-3);
+  }
   .lp-code {
     font-family: var(--font-mono);
     font-size: 13px;
@@ -203,23 +678,58 @@
 
   /* FAQ: native details/summary, with a rotating plus. */
   .lp-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
     list-style: none;
     cursor: pointer;
   }
   .lp-faq summary::-webkit-details-marker {
     display: none;
   }
-  .lp-faq .lp-plus {
-    transition: transform var(--lo-dur-3) var(--lo-ease-out);
+  .lp-faq > p {
+    max-width: 65ch;
+    padding-bottom: 24px;
+    color: var(--lo-ink-2);
+  }
+  .lp-plus {
+    transition: transform var(--lp-spring-dur) var(--lp-spring);
   }
   .lp-faq[open] .lp-plus {
     transform: rotate(45deg);
+  }
+
+  /* Closing card */
+  .lp-end {
+    padding: 64px var(--lp-pad);
+  }
+  @media (min-width: 768px) {
+    .lp-end {
+      padding-block: 96px;
+    }
   }
 }
 
 /* ------------------------------------------------------------------ */
 /* Motion                                                              */
 /* ------------------------------------------------------------------ */
+
+@keyframes lp-ping {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.6);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
 
 /* The one entrance on load: the hero rises in order. */
 @keyframes lp-rise {
@@ -230,23 +740,30 @@
 }
 @keyframes lp-frame-rise {
   from {
-    transform: translateY(40px) scale(0.98);
+    transform: translateY(48px) scale(0.97);
   }
 }
 .lp-rise {
-  animation: lp-rise var(--lp-rise) var(--lo-ease-out) both;
+  animation:
+    lp-rise var(--lp-rise) var(--lo-ease-out) both,
+    lp-lift var(--lp-spring-dur) var(--lp-spring) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+@keyframes lp-lift {
+  from {
+    transform: translateY(14px);
+  }
+}
 .lp-frame-rise {
-  animation: lp-frame-rise 900ms var(--lo-ease-out) both;
-  animation-delay: 200ms;
+  animation: lp-frame-rise 1100ms var(--lp-spring) both;
+  animation-delay: 220ms;
 }
 
 /* Hero frame settles as it scrolls into the reading area (where supported). */
 @supports (animation-timeline: view()) {
   @keyframes lp-settle {
     from {
-      transform: scale(0.94);
+      transform: scale(0.95);
     }
     to {
       transform: scale(1);
@@ -263,105 +780,173 @@
 @media (prefers-reduced-motion: no-preference) {
   .js [data-reveal] {
     opacity: 0;
-    transform: translateY(18px);
+    translate: 0 24px;
     transition:
       opacity var(--lp-reveal) var(--lo-ease-out),
-      transform var(--lp-reveal) var(--lo-ease-out);
+      translate var(--lp-spring-dur) var(--lp-spring),
+      transform var(--lp-spring-dur) var(--lp-spring);
     transition-delay: calc(var(--i, 0) * 80ms);
   }
   .js [data-reveal].is-in {
     opacity: 1;
-    transform: none;
+    translate: none;
+  }
+  /* Once revealed, the card's own hover lift takes over without a delay. */
+  .js .lp-card[data-reveal].is-in {
+    transition-delay: 0ms;
   }
 }
 
-/* Walkthrough: the sticky frame swaps screenshots as each step is read. */
-/* The box is sized for the tallest screenshot, so a swap never moves layout. */
-.lp-stack {
+/* ------------------------------------------------------------------ */
+/* Hero field: a hairline grid, two slow lights and a scan that crosses */
+/* the grid lines. Decoration only; it never sits on top of content.    */
+/* ------------------------------------------------------------------ */
+.lp-hero {
   position: relative;
-  aspect-ratio: 1380 / 1300;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: 64px;
+  padding-bottom: var(--lp-section-y);
 }
-.lp-stack > figure {
+@media (min-width: 768px) {
+  .lp-hero {
+    padding-top: 80px;
+  }
+}
+.lp-field {
   position: absolute;
   inset: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  transition:
-    opacity var(--lp-swap) var(--lo-ease-out),
-    transform var(--lp-swap) var(--lo-ease-out);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
 }
-.lp-stack > figure:not([data-active]) {
-  opacity: 0;
-  transform: translateY(10px) scale(0.985);
+.lp-field-grid,
+.lp-field-scan {
+  position: absolute;
+  inset: 0;
 }
-/* Inactive steps recede by colour, not opacity, so their text keeps AA contrast. */
-.lp-step :is(h3, p, strong) {
-  transition: color var(--lp-swap) var(--lo-ease-out);
+.lp-field-grid {
+  background-image:
+    linear-gradient(var(--lp-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lp-grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 10%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 10%, transparent 75%);
 }
-@media (min-width: 1024px) {
-  .js .lp-step:not([data-active]) :is(h3, p, strong) {
-    color: var(--lo-ink-3);
+.lp-field-scan {
+  -webkit-mask-image:
+    linear-gradient(90deg, #000 1px, transparent 1px),
+    linear-gradient(#000 1px, transparent 1px);
+  -webkit-mask-size: 64px 64px;
+  -webkit-mask-position: center top;
+  mask-image:
+    linear-gradient(90deg, #000 1px, transparent 1px),
+    linear-gradient(#000 1px, transparent 1px);
+  mask-size: 64px 64px;
+  mask-position: center top;
+}
+.lp-field-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--lp-accent) 50%, transparent);
+  opacity: 0.5;
+  /* Lit only in the band just above the product frame, never behind the headline. */
+  -webkit-mask-image: linear-gradient(transparent 26%, #000 40%, #000 44%, transparent 58%);
+  mask-image: linear-gradient(transparent 26%, #000 40%, #000 44%, transparent 58%);
+  transform: translateX(-110%);
+  animation: lp-scan 9s cubic-bezier(0.45, 0, 0.25, 1) 1.4s infinite;
+}
+@keyframes lp-scan {
+  0% {
+    transform: translateX(-110%);
+  }
+  55%,
+  100% {
+    transform: translateX(260%);
   }
 }
-.lp-progress > span {
-  display: block;
-  height: 2px;
-  border-radius: 9999px;
-  background: var(--lo-line-strong);
-  overflow: hidden;
-}
-.lp-progress > span::after {
-  content: '';
-  display: block;
-  height: 100%;
-  background: var(--lo-ink);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform var(--lp-swap) var(--lo-ease-out);
-}
-.lp-progress > span[data-done]::after {
-  transform: scaleX(1);
-}
-
-/* Theme button: the icon turns as it swaps. */
-.lp-theme-btn svg {
-  transition:
-    transform var(--lo-dur-3) var(--lo-ease-out),
-    opacity var(--lo-dur-2) var(--lo-ease-out);
-}
-[data-theme='dark'] .lp-theme-btn .lp-sun,
-[data-theme='light'] .lp-theme-btn .lp-moon {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.6);
-}
-
-/* The frame stays centred in the viewport while the steps scroll past. */
-.lp-sticky {
-  position: sticky;
-  top: max(88px, calc(50vh - 340px));
-}
-
-/* ------------------------------------------------------------------ */
-/* Hero depth                                                          */
-/* ------------------------------------------------------------------ */
-
-/* A hairline grid behind the product, fading out at its edges. */
-.lp-grid {
+.lp-field-glow {
   position: absolute;
-  inset: -140px -12vw -60px;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--lo-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--lo-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  background-position: center top;
-  mask-image: radial-gradient(ellipse 58% 60% at 50% 38%, black 20%, transparent 72%);
+  border-radius: 9999px;
+  will-change: transform;
+}
+.lp-field-glow-a {
+  left: 50%;
+  top: -260px;
+  width: 1100px;
+  height: 720px;
+  margin-left: -550px;
+  background: radial-gradient(closest-side, var(--lp-glow-1), transparent);
+  animation: lp-drift-glow-a 24s ease-in-out infinite alternate;
+}
+.lp-field-glow-b {
+  left: 62%;
+  top: 140px;
+  width: 640px;
+  height: 480px;
+  background: radial-gradient(closest-side, var(--lp-glow-2), transparent);
+  animation: lp-drift-glow-b 30s ease-in-out infinite alternate;
+}
+@keyframes lp-drift-glow-a {
+  from {
+    transform: translate3d(-6%, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6%, 4%, 0) scale(1.08);
+  }
+}
+@keyframes lp-drift-glow-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  to {
+    transform: translate3d(-40%, -10%, 0) scale(1.1);
+  }
+}
+.lp-field-end .lp-field-glow-a {
+  top: -420px;
 }
 
-/* Real cards from the same run, lifted above the app window. */
+/* Platform names under the hero buttons. */
+.lp-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--lo-ink-3);
+}
+.lp-platforms li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lp-platforms .lp-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* A soft light under the hero frame. */
+.lp-settle::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 30%;
+  bottom: -8%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, var(--lp-glow-1), transparent);
+  pointer-events: none;
+}
+
+/* Real cards from the same run, lifted above the app window in sequence. */
 .lp-float {
   display: none;
   position: absolute;
@@ -375,27 +960,52 @@
 }
 .lp-float .lp-frame {
   border-radius: 16px;
-  animation: lp-rise 900ms var(--lo-ease-out) both;
+}
+.lp-build {
+  animation:
+    lp-rise 700ms var(--lo-ease-out) both,
+    lp-build var(--lp-spring-dur) var(--lp-spring) both;
+  animation-delay: calc(900ms + var(--d, 0) * 280ms);
+}
+@keyframes lp-build {
+  from {
+    transform: translateY(20px) scale(0.94);
+  }
+}
+/* A single pass of light as each card lands. */
+.lp-build::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--lp-accent-soft) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: lp-sheen 1200ms var(--lo-ease-out) both;
+  animation-delay: calc(1100ms + var(--d, 0) * 280ms);
+  pointer-events: none;
+}
+@keyframes lp-sheen {
+  to {
+    transform: translateX(100%);
+  }
 }
 .lp-float-a {
-  left: -24px;
-  bottom: -44px;
-  width: min(29%, 350px);
-}
-.lp-float-a .lp-frame {
-  animation-delay: 520ms;
+  left: -32px;
+  top: 12%;
+  width: min(30%, 360px);
 }
 .lp-float-b {
-  right: -24px;
-  top: 34%;
-  width: min(27%, 330px);
+  right: -32px;
+  top: 40%;
+  width: min(30%, 360px);
 }
-.lp-float-b .lp-frame {
-  animation-delay: 640ms;
+.lp-float-c {
+  left: 8%;
+  bottom: -48px;
+  width: min(28%, 340px);
 }
 @media (min-width: 1360px) {
   .lp-float-a {
-    left: -72px;
+    left: -80px;
   }
   .lp-float-b {
     right: -96px;
@@ -420,7 +1030,8 @@
       transform: translateY(-40px);
     }
   }
-  .lp-float-a {
+  .lp-float-a,
+  .lp-float-c {
     animation: lp-drift-a linear both;
     animation-timeline: view();
   }
@@ -431,18 +1042,159 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Walkthrough: steps scroll along a rail past a sticky frame.          */
+/* ------------------------------------------------------------------ */
+.lp-steps {
+  position: relative;
+}
+.lp-rail-track {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .lp-steps {
+    padding-left: 40px;
+  }
+  .lp-rail-track {
+    display: block;
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 9999px;
+    background: var(--lo-line-strong);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+  .lp-rail-fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(var(--lp-accent), var(--lp-accent));
+    transform: scaleY(var(--p, 0));
+    transform-origin: 50% 0;
+  }
+  .lp-step {
+    display: flex;
+    min-height: 58vh;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 46ch;
+  }
+  .lp-step > .lp-label {
+    position: relative;
+  }
+  /* A node on the rail beside each step's label. */
+  .lp-step > .lp-label::before {
+    content: '';
+    position: absolute;
+    left: -39px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--lo-page);
+    border: 2px solid var(--lo-line-strong);
+  }
+  .lp-step > .lp-label::after {
+    content: '';
+    position: absolute;
+    left: -39px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--lp-accent);
+    box-shadow: 0 0 0 4px var(--lp-accent-soft);
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity var(--lp-swap) var(--lo-ease-out),
+      transform var(--lp-spring-dur) var(--lp-spring);
+  }
+  .lp-step[data-active] > .lp-label::after {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The box is sized for the tallest screenshot, so a swap never moves layout. */
+.lp-stack {
+  position: relative;
+  aspect-ratio: 1380 / 1300;
+}
+.lp-stack > figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition:
+    opacity var(--lp-swap) var(--lo-ease-out),
+    transform var(--lp-spring-dur) var(--lp-spring);
+}
+.lp-stack > figure:not([data-active]) {
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+}
+/* Inactive steps recede by colour, not opacity, so their text keeps AA contrast. */
+.lp-step :is(h3, p, strong) {
+  transition: color var(--lp-swap) var(--lo-ease-out);
+}
+@media (min-width: 1024px) {
+  .js .lp-step:not([data-active]) :is(h3, p, strong) {
+    color: var(--lo-ink-3);
+  }
+}
+.lp-progress > span {
+  display: block;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--lo-line-strong);
+  overflow: hidden;
+}
+.lp-progress > span::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--lp-accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--lp-swap) var(--lo-ease-out);
+}
+.lp-progress > span[data-done]::after {
+  transform: scaleX(1);
+}
+
+/* The frame stays centred in the viewport while the steps scroll past. */
+.lp-sticky {
+  position: sticky;
+  top: max(96px, calc(50vh - 330px));
+}
+
+/* Theme button: the icon turns as it swaps. */
+.lp-theme-btn svg {
+  transition:
+    transform var(--lp-spring-dur) var(--lp-spring),
+    opacity var(--lo-dur-2) var(--lo-ease-out);
+}
+[data-theme='dark'] .lp-theme-btn .lp-sun,
+[data-theme='light'] .lp-theme-btn .lp-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+/* ------------------------------------------------------------------ */
 /* Pointer depth on screenshot cards                                   */
 /* ------------------------------------------------------------------ */
 [data-tilt] {
   transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition:
-    transform var(--lp-swap) var(--lo-ease-out),
-    box-shadow var(--lo-dur-3) var(--lo-ease-out),
-    border-color var(--lo-dur-3) var(--lo-ease-out);
-  will-change: transform;
+  transition: transform var(--lp-spring-dur) var(--lp-spring);
 }
 [data-tilt][data-tilting] {
-  transition-duration: 80ms, var(--lo-dur-3), var(--lo-dur-3);
+  transition-duration: 80ms;
+  transition-timing-function: linear;
 }
 
 /* ------------------------------------------------------------------ */
@@ -454,6 +1206,7 @@
   border-radius: 19.5px;
   background: #0b0b0b;
   aspect-ratio: 16 / 9;
+  box-shadow: 0 0 0 1px var(--lo-line-strong);
 }
 .lp-film video,
 .lp-film img {

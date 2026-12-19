@@ -4,9 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { downloadVars, downloads, renderMarkers } from '../downloads';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const HTML = readFileSync(join(APP, 'index.html'), 'utf8');
+const RAW = readFileSync(join(APP, 'index.html'), 'utf8');
+// The page as it ships: download markers filled from src/downloads.json.
+const HTML = renderMarkers(RAW, downloadVars(downloads));
 const CSS = readFileSync(join(APP, 'src', 'styles.css'), 'utf8');
 const TEXT = HTML.replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/<[^>]+>/g, ' ')
@@ -62,9 +65,53 @@ describe('landing page copy', () => {
     expect(HTML).not.toContain('TESTS');
   });
 
-  it('links outside only to the repository', () => {
-    const hrefs = [...HTML.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs.every((h) => h === 'https://github.com/gnanam1990/life-os')).toBe(true);
+  it('links outside only to the repository and its releases', () => {
+    const hrefs = [...HTML.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1] ?? '');
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(hrefs.every((h) => h === 'https://github.com/gnanam1990/life-os' || h.startsWith('https://github.com/gnanam1990/life-os/releases'))).toBe(true);
+  });
+
+  it('has no developer caveats in the hero or the download cards', () => {
+    const hero = HTML.slice(HTML.indexOf('id="top"'), HTML.indexOf('id="how"'));
+    const cards = HTML.slice(HTML.indexOf('id="download"'), HTML.indexOf('id="source"'));
+    for (const part of [hero, cards]) {
+      expect(part).not.toMatch(/unsigned|not code-signed|simulator|not checked|debug build|builds only/i);
+    }
+  });
+});
+
+describe('Get Life OS', () => {
+  const section = HTML.slice(HTML.indexOf('id="download"'), HTML.indexOf('id="faq"'));
+
+  it('has a card for each platform, iPhone included', () => {
+    for (const name of ['Windows', 'macOS', 'Android', 'Web', 'iPhone']) {
+      expect(section).toContain(`<h3 class="lp-dl-name">${name}</h3>`);
+    }
+  });
+
+  it('gives each downloadable platform a button to its release asset and a version line', () => {
+    for (const id of ['windows', 'macos', 'android'] as const) {
+      const href = `href="https://github.com/gnanam1990/life-os/releases/download/${downloads.tag}/${downloads.platforms[id].asset}"`;
+      expect(section).toContain(href);
+    }
+    expect(section.match(/class="lp-dl-meta">v\d+\.\d+\.\d+/g)?.length).toBe(3);
+  });
+
+  it('sends the web card to the run-from-source section', () => {
+    expect(section).toMatch(/href="#source"[^>]*>[\s\S]*?Run in your browser/);
+    expect(HTML).toContain('<details id="source"');
+  });
+
+  it('marks iPhone as coming soon without a download button', () => {
+    const iphone = section.slice(section.indexOf('>iPhone<'));
+    expect(iphone.slice(0, 600)).toContain('Coming soon');
+    expect(iphone.slice(0, 600)).not.toContain('data-download');
+  });
+
+  it('keeps the honest details in the questions', () => {
+    const faq = HTML.slice(HTML.indexOf('id="faq"'));
+    expect(faq).toContain('Is the installer signed?');
+    expect(faq).toContain('Does it run on iPhone?');
   });
 });
 
