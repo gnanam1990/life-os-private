@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Episode } from '@lifeos/contracts';
 import type { Transport } from '../../transport.js';
 import { unwrapData } from '../../views/envelope.js';
@@ -198,7 +198,13 @@ function CorrectionForm({ episode, transport, onReplace, onError }: { episode: E
   const [expectedOutcome, setExpectedOutcome] = useState(episode.expectedOutcome ?? '');
   const [observedOutcome, setObservedOutcome] = useState(episode.observedOutcome ?? '');
 
+  // Reset the fields only when the stored values really change. Running the
+  // reset on mount raced with the owner's first keystroke when the passive
+  // effect flushed late, wiping an unsaved correction.
+  const synced = useRef({ expected: episode.expectedOutcome, observed: episode.observedOutcome });
   useEffect(() => {
+    if (synced.current.expected === episode.expectedOutcome && synced.current.observed === episode.observedOutcome) return;
+    synced.current = { expected: episode.expectedOutcome, observed: episode.observedOutcome };
     setExpectedOutcome(episode.expectedOutcome ?? '');
     setObservedOutcome(episode.observedOutcome ?? '');
   }, [episode.expectedOutcome, episode.observedOutcome]);
