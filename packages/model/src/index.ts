@@ -182,7 +182,7 @@ export class ModelClient {
     // Every outbound call writes a receipt row, ok or not (BUG fix: failures
     // were previously unrecorded).
     this.receipt({
-      endpoint: '/chat/completions',
+      endpoint: `${endpointBase(this.opts.baseUrl)}/chat/completions`,
       fieldsSent: ['model', 'messages.role', 'messages.content', 'temperature'],
       notSent: ['amounts', 'names', 'invoice images', 'calendar'],
       latencyMs,

@@ -315,6 +315,7 @@ describe('endpoint normalization and failure receipts', () => {
     await client.generateScreen({ caseDescription: caseDescription(), group: GROUP, route: 'states_only' });
     expect(receipts.length).toBeGreaterThan(0);
     expect(receipts.at(-1)?.status).toBe('failed');
+    expect(receipts.at(-1)?.endpoint).toBe('/v1/chat/completions');
   });
 });
 
