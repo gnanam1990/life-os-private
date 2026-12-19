@@ -60,6 +60,19 @@ describe('vault review on the real storage and service path', () => {
     expect(result.encryption.attachmentMarkersFoundInPlainBytes).toEqual([]);
   }, 30000);
 
+  it('does not reuse a Family workspace when Health is reviewed in the same vault', async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'lifeos-vault-review-'));
+    const base = {
+      dataDir,
+      vaultId: VAULT_ID,
+      nowIso: '2026-12-19T10:00:00.000Z',
+    };
+    const family = await runVaultReview({ ...base, workspace: 'family' });
+    const health = await runVaultReview({ ...base, workspace: 'health' });
+    expect(family.passed, JSON.stringify(family, null, 2)).toBe(true);
+    expect(health.passed, JSON.stringify(health, null, 2)).toBe(true);
+  }, 30000);
+
   it('can be run again against the same named vault after a storage, access, backup or broker change', async () => {
     const dataDir = await mkdtemp(join(tmpdir(), 'lifeos-vault-review-'));
     const input = {

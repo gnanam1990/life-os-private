@@ -74,7 +74,7 @@ function makePorts({ dataDir, nowIso, keyProvider, secretStore, httpClient, look
   };
 }
 
-function makeCaller(core, vaultId) {
+function makeCaller(core, vaultId, runId = randomBytes(4).toString('hex')) {
   let sequence = 0;
   return async function call(method, path, body, vaultOverride = vaultId) {
     sequence += 1;
@@ -86,7 +86,7 @@ function makeCaller(core, vaultId) {
         actorId: 'prof_vaultreview',
         vaultId: vaultOverride,
         workspaceId: `ws_${'C'.repeat(26)}`,
-        requestId: `vault-review-${sequence}`,
+        requestId: `vault-review-${runId}-${sequence}`,
       },
     });
   };
@@ -185,6 +185,7 @@ async function plantReviewData(call, workspace, nowIso, runId) {
     await call('POST', '/v1/workspaces', { template: workspace, name: `${workspace} ${MARKER_NAME}`, modelRoute }),
     'source workspace create',
   );
+  if (source.template !== workspace || source.modelRoute !== modelRoute) throw new Error('source workspace replayed from a different review');
   const target = requireSuccess(
     await call('POST', '/v1/workspaces', { template: 'personal', name: 'review target', modelRoute: 'none' }),
     'target workspace create',
@@ -316,8 +317,8 @@ async function exerciseVaultForReview({ dataDir, vaultId, workspace, nowIso }) {
   const receipts = [];
   const lookupBroker = makeLookupBroker({ dataDir, keyProvider, inspectorPort: inspector.port, nowIso, secretStore, httpClient, receipts });
   const core = createLifeOs(makePorts({ dataDir, nowIso, keyProvider, secretStore, httpClient, lookupBroker }));
-  const call = makeCaller(core, vaultId);
   const runId = randomBytes(4).toString('hex');
+  const call = makeCaller(core, vaultId, runId);
   try {
     const planted = await plantReviewData(call, workspace, nowIso, runId);
     await plantAttachment({ dataDir, vaultId, keyProvider, runId });
