@@ -94,8 +94,9 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (existing) return existing;
     const pending: Promise<VaultRepos | null> = (async () => {
       const keyResult = await ports.keyProvider.getVaultKey(vaultId);
-      if (!keyResult.ok) return null;
-      const opened = await openVault(ports.dbFactory, vaultId, keyResult.value, MIGRATIONS);
+      // Local-first: the first use of a vault id provisions its key on this device.
+      const vaultKey = keyResult.ok ? keyResult.value : await ports.keyProvider.createVaultKey(vaultId);
+      const opened = await openVault(ports.dbFactory, vaultId, vaultKey, MIGRATIONS);
       if (!opened.ok) return null;
       const { db, key } = opened.value;
       return {
@@ -422,11 +423,17 @@ export function createLifeOs(ports: Ports): LifeOs {
   async function getSettings(req: CoreRequest): Promise<ApiEnvelope> {
     const repos = await reposFor(req.context.vaultId);
     if (!repos) return fail('LOCKED', 'vault unavailable');
-    const rows = await repos.vault.db.query<{ payload: Uint8Array }>(
-      'SELECT payload FROM records_settings LIMIT 1',
-    );
-    void rows;
-    return ok({}, {});
+    await repos.vault.db.execute('CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    const rows = await repos.vault.db.query<{ k: string; v: string }>('SELECT k, v FROM settings_kv');
+    const merged: Record<string, unknown> = {};
+    for (const row of rows) {
+      try {
+        merged[row.k] = JSON.parse(row.v);
+      } catch {
+        // a corrupt row is skipped, never guessed
+      }
+    }
+    return ok(merged, {});
   }
 
   async function patchSettings(req: CoreRequest): Promise<ApiEnvelope> {

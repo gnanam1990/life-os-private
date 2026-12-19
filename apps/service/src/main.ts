@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Ports, SecretName } from '@lifeos/contracts';
@@ -69,6 +70,11 @@ const ports: Ports = {
     },
   },
 };
+
+// The session token is handed to clients through a file only the owner can
+// read. It is never printed or logged.
+await mkdir(dataDir, { recursive: true });
+await writeFile(join(dataDir, 'session-token'), sessionToken, { mode: 0o600 });
 
 const app = createServiceApp({ ports, sessionToken, allowedOrigins });
 serveOnLoopback(app, port).on('listening', () => {
