@@ -9,6 +9,9 @@ import type { CasePayload } from '../../views/case/case-data.js';
 import { lookup, LINES } from '../copy.js';
 import type { CardPart } from '../types.js';
 import { useCaseRecord, useRouteRecord, type RecordState } from './use-record.js';
+import { DraftCard } from './draft-card.js';
+import { MarketCurrencyForm } from './market-currency-form.js';
+import { DocumentAnswerCard } from './document-answer-card.js';
 import {
   CaseSummary,
   CompareBoard,
@@ -79,7 +82,7 @@ function boardFor(part: CardPart): 'compare' | 'plan' | 'opinions' | null {
   return null;
 }
 
-const FORM_KINDS: Readonly<Record<string, 'quote' | 'envelope' | 'trip' | 'watch'>> = {
+const FORM_KINDS: Readonly<Record<string, 'quote' | 'envelope' | 'trip' | 'watch' | 'offer'>> = {
   quote_form: 'quote',
   quote_entry: 'quote',
   envelope_form: 'envelope',
@@ -87,6 +90,7 @@ const FORM_KINDS: Readonly<Record<string, 'quote' | 'envelope' | 'trip' | 'watch
   trip_component_form: 'trip',
   trip_entry: 'trip',
   watch_definition: 'watch',
+  offer_form: 'offer',
 };
 
 /** A card whose full form lives on a board tab: one sentence and the button that opens it. */
@@ -98,7 +102,7 @@ function BoardStatus({ sentence, tab }: { sentence: string; tab: CaseTab }) {
 /** A document read before the conversation has a case: its fields show once the case opens. */
 function CaptureOrHint({ part }: { part: CardPart }) {
   const { casePayload } = useThreadContext();
-  if (casePayload === null) return <StatusCard kind="info" sentence="The document was read. Open a case from this file to check its fields." />;
+  if (casePayload === null) return <StatusCard kind="info" sentence="The document was read. Open a case from this file (the button below) to check its fields and save them." />;
   return <CaseCard part={part} pick={(p) => p.case}>{(payload) => <CaptureCard payload={payload} documentId={part.ref.id} />}</CaseCard>;
 }
 
@@ -131,7 +135,8 @@ export function CardBody({ part }: { part: CardPart }) {
 
   if (template === 'form') {
     if (cardType === 'outcome_form') return <BoardStatus sentence={lookup(LINES, 'outcome_entry')} tab="outcome" />;
-    if (cardType === 'draft_form') return <UnsupportedCard part={part} />;
+    if (cardType === 'draft_form') return <DraftCard part={part} />;
+    if (cardType === 'preferences_form') return <PreferencesCard />;
     if (cardType === 'capture') return <CaptureOrHint part={part} />;
     const kind = FORM_KINDS[cardType] ?? null;
     return (
@@ -184,8 +189,15 @@ export function CardBody({ part }: { part: CardPart }) {
       return <ActionCard part={part} />;
     case 'document_reading':
     case 'source':
+      if (cardType === 'document_answer') return <DocumentAnswerCard part={part} />;
       return <CaseCard part={part} pick={(p) => p.case}>{(payload) => <CaptureCard payload={payload} documentId={ref.id} />}</CaseCard>;
     default:
       return <UnsupportedCard part={part} />;
   }
+}
+
+/** The market and currency form inside a thread (the first case needs a currency). */
+function PreferencesCard() {
+  const { transport } = useThreadContext();
+  return <MarketCurrencyForm transport={transport} />;
 }

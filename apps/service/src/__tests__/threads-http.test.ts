@@ -8,7 +8,6 @@ import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { subscribeHttp } from '@lifeos/app-core/sse';
 import { createServiceApp, serveOnLoopback, type ServiceApp } from '../server.js';
-import { runScreenPipeline } from '../screen-pipeline.js';
 
 // A chat thread end to end through the service host: HTTP routes, the SSE stream and the
 // "Read a message" call against an OpenAI-compatible endpoint served inside the test.
@@ -100,7 +99,6 @@ beforeAll(async () => {
     ports: p,
     sessionToken: TOKEN,
     allowedOrigins: [],
-    coreOptions: { screen: (core, req, caseId) => runScreenPipeline(core, undefined, req, caseId) },
   });
   server = serveOnLoopback(app, 0);
   await new Promise<void>((resolve) => server.on('listening', resolve));

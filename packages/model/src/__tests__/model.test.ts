@@ -224,6 +224,25 @@ describe('validation pipeline through HTTP (T10, T11, T12)', () => {
     expect(result.fallback).toBe(false);
     expect(logLines.at(-1)?.['retries']).toBe(1);
   });
+
+  it('names the coded stances and allowed IDs, and a retry shows the model its rejected program', async () => {
+    const broken = 'x = Broken("offer_zzz")\nroot = Screen("T", [x])\n';
+    let calls = 0;
+    server.responder = () => {
+      calls += 1;
+      return { status: 200, body: completionsBody(calls === 1 ? broken : VALID_PROGRAM) };
+    };
+    const { client } = makeClient(baseUrl);
+    const before = server.requests.length;
+    await client.generateScreen({ caseDescription: caseDescription(), group: GROUP, route: 'states_only' });
+    const [first, second] = server.requests.slice(before).map((r) => JSON.parse(r.body) as { messages: { role: string; content: string }[] });
+    const user = first?.messages[1]?.content ?? '';
+    expect(user).toContain('copy them exactly: advisor "repair", challenger "wait"');
+    expect(user).toContain(`"${OFFER_ID}"`);
+    expect(user).toContain(`evidenceIds may only hold: "${EV_ID}"`);
+    expect(second?.messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(second?.messages[2]?.content).toContain('Broken("offer_zzz")');
+  });
 });
 
 describe('endpoint states', () => {

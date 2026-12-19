@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Message, MessageReader, OutboundCall, Thread, ThreadStreamFrame } from '@lifeos/contracts';
+import type { Message, MessageReader, OcrClient, OutboundCall, Thread, ThreadStreamFrame } from '@lifeos/contracts';
 import { harness, kinds, lineKeys, rid, VAULT } from './thread-helpers.js';
 
 const code = (res: { success: boolean; error: unknown }): string | null =>
@@ -176,6 +176,8 @@ describe('the reply pipeline', () => {
     const id = await h.newThread();
     const reply = await h.say(id, 'my fridge is broken');
     expect(lineKeys(reply)).toEqual(['case_currency_missing']);
+    // The thread offers the market and currency form inline, so the owner need not leave it.
+    expect(kinds(reply)).toEqual(['line', 'card:preferences_form', 'error']);
     const error = reply.parts.find((p) => p.kind === 'error');
     expect(error).toMatchObject({ code: 'NOT_SET_UP', retryable: true });
     expect(code(await h.call('POST', `/v1/threads/${id}/messages/${reply.id}/parts/${reply.parts[0]!.id}/retry`, {}))).toBe('VALIDATION_FAILED');
@@ -396,6 +398,109 @@ describe('stop, events and the stream', () => {
     if (late.ok) late.handle.close();
     expect(await h.core.subscribe({ vaultId: VAULT, actorId: 'owner' }, `thr_${'9'.repeat(26)}`, null, () => {})).toEqual({ ok: false, error: 'NOT_FOUND' });
     expect(await h.core.subscribe({ vaultId: VAULT, actorId: 'owner', workspaceId: `ws_${'9'.repeat(26)}` }, id, null, () => {})).toEqual({ ok: false, error: 'SCOPE_DENIED' });
+    await h.core.dispose();
+  });
+});
+
+describe('a document in a conversation without a case', () => {
+  const REGION = { page: 1, x: 10, y: 20, w: 100, h: 12 };
+  const ocrClient: OcrClient = {
+    read: async () => ({
+      ok: true,
+      value: {
+        fields: {
+          brand: { text: 'Bosch', region: REGION, confidence: 0.97, perChar: [0.99] },
+          modelNumber: { text: 'SMS4HVI33E', region: REGION, confidence: 0.98, perChar: [0.99] },
+          purchaseDate: { text: '2024-03-02', region: REGION, confidence: 0.95, perChar: [0.99] },
+        },
+      },
+    }),
+  };
+
+  async function attach(h: Awaited<ReturnType<typeof harness>>, threadId: string, text: string): Promise<Message> {
+    const imported = await h.call('POST', '/v1/imports', { mime: 'image/png', contentBase64: 'iVBORw0KGgo=' });
+    const sourceId = (imported.data as { sourceId: string }).sourceId;
+    const res = await h.call('POST', `/v1/threads/${threadId}/messages`, text.length > 0 ? { text, sourceIds: [sourceId] } : { sourceIds: [sourceId] });
+    await h.core.idle();
+    const { replyId } = res.data as { replyId: string };
+    return (await h.messages(threadId)).find((m) => m.id === replyId)!;
+  }
+
+  it('answers a question about the attached document, and offers one click to open a case from it', async () => {
+    const h = await harness({ extra: { ocrClient } });
+    const id = await h.newThread();
+    const reply = await attach(h, id, 'When did I buy this?');
+    expect(kinds(reply)).toEqual(['step:reading_document:done', 'line', 'card:capture', 'line', 'card:document_answer', 'choices']);
+    expect(lineKeys(reply)).toEqual(['document_read', 'document_answer_shown']);
+    const choices = reply.parts.find((p) => p.kind === 'choices');
+    expect(choices).toMatchObject({ options: [{ intent: 'open_case', label: 'intent_open_case_from_attachment' }] });
+    expect(((await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread }).thread.caseId).toBeNull();
+
+    // One click opens the case; its objective comes from the reading, not from the question.
+    await h.call('POST', `/v1/threads/${id}/choices`, { messageId: reply.id, index: 0 });
+    await h.core.idle();
+    const opened = (await h.messages(id)).at(-1)!;
+    expect(lineKeys(opened)).toEqual(['case_opened']);
+    const thread = ((await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread }).thread;
+    expect(thread.caseId).toMatch(/^case_/);
+    const theCase = (await h.call('GET', `/v1/cases/${thread.caseId}`)).data as { case: { objective: string } };
+    expect(theCase.case.objective).toBe('Bosch SMS4HVI33E');
+    await h.core.dispose();
+  });
+
+  it('a file with no words still offers to open a case, and keeps the owner words when they describe the case', async () => {
+    const h = await harness({ extra: { ocrClient } });
+    const id = await h.newThread();
+    expect(kinds(await attach(h, id, ''))).toEqual(['step:reading_document:done', 'line', 'card:capture', 'choices']);
+    const other = await h.newThread();
+    const described = await attach(h, other, 'The dishwasher stopped working, here is its invoice');
+    await h.call('POST', `/v1/threads/${other}/choices`, { messageId: described.id, index: 0 });
+    await h.core.idle();
+    const thread = ((await h.call('GET', `/v1/threads/${other}`)).data as { thread: Thread }).thread;
+    const theCase = (await h.call('GET', `/v1/cases/${thread.caseId}`)).data as { case: { objective: string } };
+    expect(theCase.case.objective).toBe('The dishwasher stopped working, here is its invoice');
+    await h.core.dispose();
+  });
+});
+
+describe('due check-ins', () => {
+  it('post once into the case thread when the date comes, unread, with the outcome card', async () => {
+    const h = await harness();
+    const id = await h.newThread();
+    await h.say(id, 'My fridge is noisy and stopped working');
+    const caseId = ((await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread }).thread.caseId!;
+    const today = new Date().toISOString().slice(0, 10);
+    const later = await h.call('POST', `/v1/cases/${caseId}/decision`, { choice: 'repair', reason: 'cheaper', checkInDate: '2099-01-01', isException: false });
+    expect(later.success).toBe(true);
+    expect((await h.call('POST', '/v1/check-ins/run')).data).toEqual({ posted: 0 });
+
+    const decision = (await h.call('GET', '/v1/decisions')).data as { decisions?: { id: string; revision: number }[] } | { id: string; revision: number }[];
+    const first = Array.isArray(decision) ? decision[0]! : decision.decisions![0]!;
+    const moved = await h.call('PATCH', `/v1/decisions/${first.id}`, { checkInDate: today }, { expectedRevision: first.revision });
+    expect(moved.success).toBe(true);
+    expect((await h.call('POST', '/v1/check-ins/run')).data).toEqual({ posted: 1 });
+    expect((await h.call('POST', '/v1/check-ins/run')).data).toEqual({ posted: 0 });
+
+    const due = (await h.messages(id)).at(-1)!;
+    expect(due).toMatchObject({ role: 'app', origin: 'scheduler', replyTo: null });
+    expect(kinds(due)).toEqual(['line', 'card:outcome_form']);
+    expect(lineKeys(due)).toEqual(['check_in_due']);
+    expect((await h.call('GET', '/v1/threads/unread')).data).toEqual({ counts: { [id]: 1 } });
+    await h.core.dispose();
+  });
+});
+
+describe('figures in the message that opens a case', () => {
+  it('come back as quote and offer form cards, and nothing is stored', async () => {
+    const h = await harness();
+    const id = await h.newThread();
+    const reply = await h.say(id, 'Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?');
+    expect(kinds(reply)).toEqual(['line', 'card:case_summary', 'step:preparing_view:done', 'openui', 'line', 'card:quote_form', 'card:offer_form']);
+    expect(lineKeys(reply)).toEqual(['case_opened', 'figures_to_confirm']);
+    const caseId = ((await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread }).thread.caseId!;
+    const payload = (await h.call('GET', `/v1/cases/${caseId}`)).data as { offers: unknown[]; quote?: unknown };
+    expect(payload.offers).toEqual([]);
+    expect(payload.quote ?? null).toBeNull();
     await h.core.dispose();
   });
 });

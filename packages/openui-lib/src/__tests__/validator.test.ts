@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { filterStatements, validateProgram } from '../server.js';
 import { CANONICAL_COMPONENTS, EXAMPLE_PROGRAMS } from '../examples.js';
 
-const IDS = ['case-1', 'offer-1', 'shop-1', 'watch-1', 'ev-1', 'ev-2', 'opt-1', 'opt-2'];
-const STANCES = { mirror: 'repair', advisor: 'repair', challenger: 'wait' };
+const IDS = ['case-1', 'offer-1', 'shop-1', 'watch-1', 'ev-1', 'ev-2', 'opt-1', 'opt-2', 'repair', 'replace', 'buy', 'wait', 'watch'];
+const STANCES = { mirror: 'repair', advisor: 'repair', challenger: 'question' };
+// The stances each example copies from its case description.
+const EXAMPLE_STANCES: Record<keyof typeof EXAMPLE_PROGRAMS, typeof STANCES> = {
+  repairOrReplace: STANCES,
+  buyOrWait: { mirror: 'insufficient_history', advisor: 'watch', challenger: 'abstain' },
+  questionsFirst: { mirror: 'insufficient_history', advisor: 'wait', challenger: 'question' },
+};
 
 function validate(text: string) {
   return validateProgram(filterStatements(text), new Set(IDS), STANCES);
@@ -51,7 +57,7 @@ describe('validateProgram', () => {
 
   it('every example program parses with zero errors', () => {
     for (const [name, program] of Object.entries(EXAMPLE_PROGRAMS)) {
-      const result = validate(program);
+      const result = validateProgram(filterStatements(program), new Set(IDS), EXAMPLE_STANCES[name as keyof typeof EXAMPLE_PROGRAMS]);
       expect(result.ok, `example ${name}: ${result.ok ? '' : result.errors}`).toBe(true);
     }
   });

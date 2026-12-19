@@ -26,6 +26,17 @@ describe('thread state', () => {
     expect(isRunning(done.messages)).toBe(false);
   });
 
+  it('binds the case a reply opened, so its cards and board load without a reload', () => {
+    const loaded = threadReducer(EMPTY_THREAD_STATE, { type: 'loaded', thread: thread({ caseId: null }), messages: [app], hasMore: false });
+    const caseId = id('case', '9');
+    const part = { id: partId(), kind: 'line', origin: 'code', key: 'case_opened', refs: { case: caseId } };
+    const next = threadReducer(loaded, { type: 'frames', frames: [event('c1', app.id, { part })] });
+    expect(next.thread?.caseId).toBe(caseId);
+    // A thread already bound to a case keeps it.
+    const other = { id: partId(), kind: 'openui', caseId: id('case', '8'), group: 'core', program: 'root = Screen("x", [])' };
+    expect(threadReducer(next, { type: 'frames', frames: [event('c2', app.id, { part: other })] }).thread?.caseId).toBe(caseId);
+  });
+
   it('a part.updated replaces the part in place', () => {
     const step = { id: partId(), kind: 'step', label: 'looking_up_prices', state: 'running' };
     const withStep = { ...app, parts: [step] } as typeof app;

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BooksIcon, GearSixIcon, ListIcon, MagnifyingGlassIcon, PlusCircleIcon, SidebarSimpleIcon } from '@phosphor-icons/react';
 import { cn } from '../components/ui/cn.js';
 import { Masked } from '../components/ui/masked.js';
@@ -100,6 +100,13 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
       return !c;
     });
   };
+
+  // A workspace made on another page (Workspaces, setup) must be in the list when the owner comes
+  // back to New conversation, or the message box stays disabled until a full reload.
+  const reloadThreads = threads.reload;
+  useEffect(() => {
+    if (route.name === 'new') reloadThreads();
+  }, [route.name, reloadThreads]);
 
   const disabledReason = lock.locked ? 'Locked' : !online ? 'Offline. Saved data can still be read.' : null;
   const threadTitle = route.name === 'thread' ? (threads.threads.find((t) => t.id === route.id)?.title ?? (loadedTitle?.id === route.id ? loadedTitle.title : null)) : null;

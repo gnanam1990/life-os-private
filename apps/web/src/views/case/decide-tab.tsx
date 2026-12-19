@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Decide, type DecideOption } from '../../features/first-case/decide.js';
-import { DraftStudio } from '../../features/drafts/draft-studio.js';
+import { ConnectedDraftStudio } from '../../features/drafts/connected-studio.js';
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { routeHref } from '../../router.js';
 import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
@@ -40,7 +40,7 @@ function Decided({ transport, data }: CaseTabProps) {
       <button type="button" aria-expanded={drafting} onClick={() => setDrafting((d) => !d)}>
         Create a draft quote request
       </button>
-      {drafting ? <DraftStudio transport={transport} caseId={data.case.id} endpoints={{}} approverId="owner" initialSourceText={data.case.objective} /> : null}
+      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialSourceText={data.case.objective} /> : null}
     </section>
   );
 }
@@ -73,7 +73,7 @@ export function DecideTab(props: CaseTabProps) {
     <div className="lo-case-tab">
       {error !== null ? <p role="alert">{error}</p> : null}
       <Decide key={attempt} options={decideOptions(data)} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
-      {drafting ? <DraftStudio transport={transport} caseId={data.case.id} endpoints={{}} approverId="owner" initialSourceText={data.case.objective} /> : null}
+      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialSourceText={data.case.objective} /> : null}
     </div>
   );
 }

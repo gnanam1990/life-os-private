@@ -59,6 +59,8 @@ export interface LogLine {
   passed: boolean;
   retries: number;
   ms: number;
+  // The validator's errors for the last attempt when it failed (ids and rule names only).
+  errors?: string;
 }
 
 export interface ModelClientOptions {
@@ -83,6 +85,8 @@ export interface GenerateInput {
   group: Group;
   route: ModelRoute;
   expectedStances?: { mirror?: string; advisor?: string; challenger?: string };
+  // Extra IDs the program may use besides those in the case description (from the caller).
+  allowedIds?: readonly string[];
 }
 
 const SYSTEM_RULES = [
@@ -125,8 +129,31 @@ function stancesOf(cd: CaseDescription, input: GenerateInput) {
 }
 
 interface ChatMessage {
-  role: 'system' | 'user';
+  role: 'system' | 'user' | 'assistant';
   content: string;
+}
+
+// The case, then the two things a small model most often gets wrong spelled out from code:
+// the exact stance word of each opinion column and the only IDs it may use.
+function userMessage(cd: CaseDescription, ids: ReadonlySet<string>, stances: { mirror?: string; advisor?: string; challenger?: string }): string {
+  const quoted = (values: Iterable<string>) => [...values].map((v) => `"${v}"`).join(', ');
+  const columns = (['mirror', 'advisor', 'challenger'] as const)
+    .flatMap((k) => (stances[k] !== undefined ? [`${k} "${stances[k]}"`] : []))
+    .join(', ');
+  const evidence = cd.evidence.map((e) => e.id);
+  const withData = [
+    ...cd.offers.map((o) => `OfferCard("${o.id}")`),
+    ...(cd.watch !== undefined ? [`WatchCard("${cd.watch.id}")`] : []),
+    ...(cd.case.type === 'book_or_hold' ? [`TripCostCard("${cd.case.id}")`] : []),
+    ...(cd.case.type === 'repair_or_replace' || cd.case.type === 'buy_or_wait' ? [`BudgetEnvelope("${cd.case.id}")`] : []),
+  ];
+  return [
+    `Case description (JSON): ${JSON.stringify(cd)}`,
+    `Opinion stances, copy them exactly: ${columns}.`,
+    ...(withData.length > 0 ? [`Blocks that have data for this case (put the useful ones in the Screen): ${withData.join(', ')}.`] : []),
+    `IDs you may use: ${quoted(ids)}. Option IDs for DecisionBar: ${quoted(cd.options.map((o) => o.id)) || 'none (leave DecisionBar out)'}.`,
+    evidence.length > 0 ? `evidenceIds may only hold: ${quoted(evidence)}.` : 'There is no evidence: every evidenceIds list is [].',
+  ].join('\n');
 }
 
 interface CompletionShape {
@@ -218,11 +245,13 @@ export class ModelClient {
     }
 
     const system = `${systemPrompt({ examples: Object.values(EXAMPLE_PROGRAMS) })}\n\n${SYSTEM_RULES.join('\n')}`;
-    const user = JSON.stringify(input.caseDescription);
     const ids = allowedIdsOf(input.caseDescription);
+    for (const id of input.allowedIds ?? []) ids.add(id);
     const stances = stancesOf(input.caseDescription, input);
+    const user = userMessage(input.caseDescription, ids, stances);
 
     let retries = 0;
+    const attemptErrors: string[] = [];
     let messages: ChatMessage[] = [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -245,15 +274,19 @@ export class ModelClient {
         this.log({ model: this.opts.model, promptRevision: this.promptRevision, passed: true, retries, ms: Date.now() - started });
         return { fallback: false, program: verdict.program };
       }
+      attemptErrors.push(verdict.errors);
       if (retries >= 1) {
-        this.log({ model: this.opts.model, promptRevision: this.promptRevision, passed: false, retries, ms: Date.now() - started });
+        this.log({ model: this.opts.model, promptRevision: this.promptRevision, passed: false, retries, ms: Date.now() - started, errors: attemptErrors.join('\n--\n') });
         return { fallback: true, reason: 'validation_failed' };
       }
       retries += 1;
       messages = [
         ...messages,
-        { role: 'user', content: `The program failed validation. Fix it. Errors:\n${verdict.errors}` },
+        { role: 'assistant', content: program },
+        { role: 'user', content: `The program failed validation. Write the whole program again with these fixed:\n${verdict.errors}` },
       ];
     }
   }
 }
+
+export { createScreenGenerator, type ScreenGeneratorOptions } from './screen-generator.js';

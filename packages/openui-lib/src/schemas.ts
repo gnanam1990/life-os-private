@@ -1,10 +1,12 @@
 import { z } from 'zod/v4';
+import { OPINION_STANCES } from '@lifeos/contracts';
 
 // Prop schemas for the OpenUI library. No React import in this file.
 // Key order of each z.object is the positional argument order the model writes.
 // Props carry IDs and labels only — never amounts, prices or names.
 
-export const STANCES = ['repair', 'replace', 'wait', 'question', 'insufficient_history'] as const;
+// The words code maps its computed stances onto (@lifeos/core displayStances).
+export const STANCES = OPINION_STANCES;
 export const EVIDENCE_KINDS = ['observed', 'owner_entered', 'estimated', 'missing', 'stale'] as const;
 
 const id = z.string().min(1);

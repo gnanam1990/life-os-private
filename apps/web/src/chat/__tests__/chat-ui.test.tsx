@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { useState, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Message } from '@lifeos/contracts';
 import { TooltipProvider } from '../../components/ui/tooltip.js';
 import { PrivateDisplayContext } from '../../private-display.js';
@@ -15,6 +15,9 @@ import { Sidebar } from '../sidebar/sidebar.js';
 import { ThreadProvider } from '../thread-context.js';
 import { AppMessage, OwnerMessage, PendingMessage } from '../thread/messages.js';
 import type { CardPart } from '../types.js';
+import { ReplyTextContext } from '../reply-text.js';
+import { useThreads } from '../data/use-threads.js';
+import { NewChat } from '../thread/new-chat.js';
 import { CASE_ID, casePayload, envelope, id, message, OFFER_ID, ownerMessage, partId, routeTransport, thread, THREAD_ID, workspace, type Call } from './fixtures.js';
 
 afterEach(cleanup);
@@ -244,6 +247,11 @@ describe('messages', () => {
 });
 
 describe('cards', () => {
+  // The card registry loads on first use; load it once here so the first test does not time out on the import.
+  beforeAll(async () => {
+    await import('../cards/card-body.js');
+  });
+
   const card = (over: Partial<CardPart>): CardPart => ({ id: partId(), kind: 'card', template: 'summary', cardType: 'case_opened', ref: { kind: 'case', id: CASE_ID }, ...over }) as CardPart;
 
   it('a summary card loads its record by id and labels its figure', async () => {
@@ -303,6 +311,149 @@ describe('cards', () => {
     expect(await within(form).findByRole('alert')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
     await noAxeViolations(container);
+  });
+
+  it('a quote form starts from the figures in the owner message and saves only when the owner presses Save', async () => {
+    const calls: Call[] = [];
+    const user = userEvent.setup();
+    render(
+      <WithThread calls={calls} routes={{ [`PUT /v1/cases/${CASE_ID}/quote`]: envelope({}) }}>
+        <ReplyTextContext.Provider value="the repair quote is 18,500 rupees, valid until 15 January 2027">
+          <CardView part={card({ template: 'form', cardType: 'quote_form' })} />
+        </ReplyTextContext.Provider>
+      </WithThread>,
+    );
+    const form = await screen.findByRole('form', { name: 'Repair quote' });
+    expect((within(form).getByLabelText(/Quote/) as HTMLInputElement).value).toBe('18500');
+    expect((within(form).getByLabelText('Valid until') as HTMLInputElement).value).toBe('2027-01-15');
+    expect(within(form).getByText(/Filled in from your message \(owner-entered\)/)).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+    await user.click(within(form).getByRole('button', { name: 'Save quote' }));
+    await waitFor(() => expect(JSON.parse(String(calls.find((c) => c.method === 'PUT')?.body))).toMatchObject({ amount: { amountMinor: 1850000, currency: 'INR' }, validUntil: '2027-01-15' }));
+  });
+
+  it('a draft card shows the draft studio, and its preview names the configured endpoint before anything is sent', async () => {
+    const calls: Call[] = [];
+    const user = userEvent.setup();
+    render(
+      <WithThread calls={calls} routes={{ '/v1/drafts/endpoints': envelope({ hosted: { baseUrl: 'https://api.example.test', model: 'draft-model' } }) }}>
+        <CardView part={card({ template: 'form', cardType: 'draft_form' })} />
+      </WithThread>,
+    );
+    const studio = await screen.findByRole('region', { name: 'Drafts' });
+    await user.click(within(studio).getByRole('button', { name: 'Preview request' }));
+    expect(await within(studio).findByText(/api\.example\.test/)).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/v1/drafts')).toBe(false);
+  });
+
+  it('the conversation list runs due check-ins at start and reloads the list when one was posted', async () => {
+    const calls: Call[] = [];
+    const transport = routeTransport({ 'POST /v1/check-ins/run': envelope({ posted: 1 }) }, calls);
+    function Probe() {
+      useThreads(transport);
+      return null;
+    }
+    render(<Probe />);
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/v1/check-ins/run')).toHaveLength(1));
+    // The posted check-in reloads the list (the start load and the reload).
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path.startsWith('/v1/threads/unread')).length).toBeGreaterThanOrEqual(2));
+  });
+
+  it('first run asks for market and currency before the first message, and saves them to the vault', async () => {
+    const calls: Call[] = [];
+    const routes: Record<string, unknown> = { '/v1/settings': envelope({}), '/v1/connections': envelope({}), '/v1/cases': envelope({ cases: [] }) };
+    const user = userEvent.setup();
+    render(
+      <PrivateDisplayContext.Provider value={false}>
+        <TooltipProvider>
+          <NewChat transport={routeTransport(routes, calls)} workspaces={[workspace()]} workspacesLoaded create={async () => ({ ok: false, message: 'not used' })} disabledReason={null} />
+        </TooltipProvider>
+      </PrivateDisplayContext.Provider>,
+    );
+    const form = await screen.findByRole('form', { name: 'Market and currency' });
+    expect(screen.getAllByText('Set your market and currency to start.').length).toBeGreaterThan(0);
+    const market = within(form).getByLabelText(/Market/) as HTMLInputElement;
+    await user.clear(market);
+    await user.type(market, 'in');
+    await user.type(within(form).getByLabelText(/Currency/), 'inr');
+    routes['/v1/settings'] = envelope({ APP_MARKET: 'IN', APP_CURRENCY: 'INR' });
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Market and currency' })).toBeNull());
+    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/v1/settings')?.body).toEqual({ APP_MARKET: 'IN', APP_CURRENCY: 'INR' });
+  });
+
+  it('a thread that needs a currency shows the market and currency form as a card', async () => {
+    render(
+      <WithThread>
+        <CardView part={card({ template: 'form', cardType: 'preferences_form', ref: { kind: 'workspace', id: id('ws', '2') } })} />
+      </WithThread>,
+    );
+    expect(await screen.findByRole('form', { name: 'Market and currency' })).toBeTruthy();
+  });
+
+  it('a message with a repair figure and a new-one figure fills the quote card and the offer card with each', async () => {
+    const text = 'Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?';
+    render(
+      <WithThread>
+        <ReplyTextContext.Provider value={text}>
+          <CardView part={card({ template: 'form', cardType: 'quote_form' })} />
+          <CardView part={card({ template: 'form', cardType: 'offer_form' })} />
+        </ReplyTextContext.Provider>
+      </WithThread>,
+    );
+    const quote = await screen.findByRole('form', { name: 'Repair quote' });
+    expect((within(quote).getByLabelText(/^Quote/) as HTMLInputElement).value).toBe('4500');
+    const offer = await screen.findByRole('form', { name: 'Enter an offer' });
+    expect((within(offer).getByLabelText(/^Price/) as HTMLInputElement).value).toBe('32000');
+    expect(within(offer).getByText(/owner-entered/)).toBeTruthy();
+  });
+
+  it('a document answer shows the field the question asks about, observed, with where it was read, and needs no case', async () => {
+    const docId = id('doc', '5');
+    const region = { page: 1, x: 10, y: 20, w: 100, h: 12 };
+    const stored = { id: docId, caseId: null, mime: 'image/png', createdAt: '2026-12-19T10:00:00.000Z', revision: 1, reading: { fields: { purchaseDate: { text: '2024-03-02', region, confidence: 0.95, perChar: [0.9] }, brand: { text: 'Bosch', region, confidence: 0.9, perChar: [0.9] } } } };
+    render(
+      <PrivateDisplayContext.Provider value={false}>
+        <TooltipProvider>
+          <ThreadProvider transport={routeTransport({ [`/v1/documents/${docId}`]: envelope(stored) })} threadId={THREAD_ID} caseId={null} workspaces={[workspace()]} openBoard={() => {}} openReceipt={() => {}}>
+            <ReplyTextContext.Provider value="When did I buy this?">
+              <CardView part={card({ template: 'summary', cardType: 'document_answer', ref: { kind: 'document_reading', id: docId } })} />
+            </ReplyTextContext.Provider>
+          </ThreadProvider>
+        </TooltipProvider>
+      </PrivateDisplayContext.Provider>,
+    );
+    expect(await screen.findByText('Purchase date')).toBeTruthy();
+    expect(screen.getByText('2024-03-02')).toBeTruthy();
+    expect(screen.getByText('page 1')).toBeTruthy();
+    expect(screen.getByText(/Invoice read on 2026-12-19/)).toBeTruthy();
+    expect(screen.getAllByText(/Observed/i).length).toBeGreaterThan(0);
+  });
+
+  it('a draft card in a conversation without a case says where the hand-off is kept', async () => {
+    render(
+      <PrivateDisplayContext.Provider value={false}>
+        <TooltipProvider>
+          <ThreadProvider transport={routeTransport({})} threadId={THREAD_ID} caseId={null} workspaces={[workspace()]} openBoard={() => {}} openReceipt={() => {}}>
+            <CardView part={card({ template: 'form', cardType: 'draft_form', ref: { kind: 'workspace', id: id('ws', '2') } })} />
+          </ThreadProvider>
+        </TooltipProvider>
+      </PrivateDisplayContext.Provider>,
+    );
+    expect(await screen.findByText(/kept with a case/)).toBeTruthy();
+  });
+
+  it('a figure in another currency than the case is not filled in, and the form says why', async () => {
+    render(
+      <WithThread>
+        <ReplyTextContext.Provider value="budget 400 EUR">
+          <CardView part={card({ template: 'form', cardType: 'envelope_form' })} />
+        </ReplyTextContext.Provider>
+      </WithThread>,
+    );
+    const form = await screen.findByRole('form', { name: 'Budget' });
+    expect((within(form).getByLabelText(/Money available/) as HTMLInputElement).value).toBe('');
+    expect(within(form).getByText(/this case is in INR/)).toBeTruthy();
   });
 
   it('the plan-impact board computes in the page and opens the board on its tab', async () => {
