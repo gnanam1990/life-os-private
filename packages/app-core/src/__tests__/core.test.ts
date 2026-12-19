@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { Ports, SecretName } from '@lifeos/contracts';
+import { NodeDbFactory } from '@lifeos/store/drivers/node';
+import { createLifeOs, type CoreRequest } from '../core.js';
+
+const VAULT = `vault_${'0'.repeat(25)}A`;
+const WS = `ws_${'0'.repeat(25)}1`;
+
+function makePorts(
+  dataDir: string,
+  shared?: { keys: Map<string, Uint8Array>; secrets: Map<string, string> },
+): Ports & { keys: Map<string, Uint8Array>; secrets: Map<string, string> } {
+  const keys = shared?.keys ?? new Map<string, Uint8Array>();
+  const secrets = shared?.secrets ?? new Map<string, string>();
+  return {
+    keys,
+    secrets,
+    clock: { now: () => new Date('2026-12-19T00:00:00.000Z'), timezone: () => 'UTC' },
+    dbFactory: new NodeDbFactory(dataDir),
+    keyProvider: {
+      async getVaultKey(vaultId: string) {
+        const existing = keys.get(vaultId);
+        if (existing) return { ok: true as const, value: existing };
+        return { ok: false as const, error: 'NOT_FOUND' as const };
+      },
+      async createVaultKey(vaultId: string) {
+        const key = crypto.getRandomValues(new Uint8Array(32));
+        keys.set(vaultId, key);
+        return key;
+      },
+      async deleteVaultKey(vaultId: string) {
+        keys.delete(vaultId);
+      },
+    },
+    secretStore: {
+      async has(name: SecretName) {
+        return secrets.has(name);
+      },
+      async get(name: SecretName) {
+        return secrets.get(name) ?? null;
+      },
+      async set(name: SecretName, value: string) {
+        secrets.set(name, value);
+      },
+      async delete(name: SecretName) {
+        secrets.delete(name);
+      },
+    },
+    httpClient: {
+      async request() {
+        return { ok: false as const, error: 'NETWORK' as const };
+      },
+    },
+  };
+}
+
+function req(parts: Omit<CoreRequest, 'context'> & { context?: Partial<CoreRequest['context']> }): CoreRequest {
+  return {
+    ...parts,
+    context: {
+      actorId: 'prof_actor',
+      vaultId: VAULT,
+      workspaceId: WS,
+      requestId: `req-${Math.random().toString(36).slice(2)}`,
+      ...parts.context,
+    },
+  };
+}
+
+async function newCore() {
+  const dir = join(tmpdir(), `lifeos-core-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const ports = makePorts(dir);
+  await ports.keyProvider.createVaultKey(VAULT);
+  const core = createLifeOs(ports);
+  return { dir, ports, core };
+}
+
+async function createCase(core: ReturnType<typeof createLifeOs>): Promise<string> {
+  const res = await core.handle(
+    req({
+      method: 'POST',
+      path: '/v1/cases',
+      body: { template: 'repair_or_replace', objective: 'Fix or replace the washer', currency: 'USD' },
+    }),
+  );
+  expect(res.success).toBe(true);
+  return (res.data as { caseId: string }).caseId;
+}
+
+describe('case lifecycle', () => {
+  it('creates, reads, lists and patches a case; stale revision conflicts; repeat request id replays', async () => {
+    const { core, dir } = await newCore();
+    const caseId = await createCase(core);
+
+    const got = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
+    expect(got.success).toBe(true);
+    expect((got.data as { template: string }).template).toBe('repair_or_replace');
+
+    const list = await core.handle(req({ method: 'GET', path: '/v1/cases' }));
+    expect((list.data as unknown[]).length).toBe(1);
+
+    const patched = await core.handle(
+      req({
+        method: 'PATCH',
+        path: `/v1/cases/${caseId}`,
+        body: { state: 'waiting' },
+        context: { expectedRevision: 1, requestId: 'req-patch-1' },
+      }),
+    );
+    expect(patched.success).toBe(true);
+    expect((patched.data as { revision: number }).revision).toBe(2);
+
+    const replay = await core.handle(
+      req({
+        method: 'PATCH',
+        path: `/v1/cases/${caseId}`,
+        body: { state: 'done' },
+        context: { expectedRevision: 1, requestId: 'req-patch-1' },
+      }),
+    );
+    expect(replay.success).toBe(true);
+    expect((replay.data as { revision: number }).revision).toBe(2);
+    const after = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
+    expect((after.data as { state: string }).state).toBe('waiting');
+
+    const stale = await core.handle(
+      req({
+        method: 'PATCH',
+        path: `/v1/cases/${caseId}`,
+        body: { state: 'done' },
+        context: { expectedRevision: 1 },
+      }),
+    );
+    expect(stale.success).toBe(false);
+    expect(stale.error?.code).toBe('CONFLICT_STALE_REVISION');
+
+    const bad = await core.handle(req({ method: 'POST', path: '/v1/cases', body: { template: 5 } }));
+    expect(bad.success).toBe(false);
+    expect(bad.error?.code).toBe('VALIDATION_FAILED');
+
+    const missing = await core.handle(req({ method: 'GET', path: `/v1/cases/case_${'0'.repeat(26)}` }));
+    expect(missing.success).toBe(false);
+    expect(missing.error?.code).toBe('NOT_FOUND');
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('preview and decision have no outside effect', () => {
+  it('neither preview nor decision touches the broker or an outside writer', async () => {
+    const { core, dir, ports } = await newCore();
+    let brokerCalls = 0;
+    ports.lookupBroker = {
+      async run() {
+        brokerCalls += 1;
+        return {
+          status: 'ok',
+          items: [],
+          observedAt: '2026-12-19T00:00:00.000Z',
+          fromCache: false,
+        };
+      },
+    };
+    const caseId = await createCase(core);
+    const previewRes = await core.handle(
+      req({ method: 'POST', path: `/v1/cases/${caseId}/preview`, body: { scenarios: [] } }),
+    );
+    expect(previewRes.success).toBe(true);
+    const decisionRes = await core.handle(
+      req({
+        method: 'POST',
+        path: `/v1/cases/${caseId}/decision`,
+        body: { choice: 'repair', reason: 'cheaper', checkInDate: '2027-01-19', isException: false },
+      }),
+    );
+    expect(decisionRes.success).toBe(true);
+    expect(brokerCalls).toBe(0);
+
+    const outcomeRes = await core.handle(
+      req({
+        method: 'POST',
+        path: `/v1/cases/${caseId}/outcome`,
+        body: { outcome: 'fixed', outcomeDate: '2027-01-19' },
+        context: { expectedRevision: 1 },
+      }),
+    );
+    expect(outcomeRes.success).toBe(true);
+    expect(brokerCalls).toBe(0);
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('restart restores state (T20)', () => {
+  it('a case survives dispose and recreate on the same data folder', async () => {
+    const first = await newCore();
+    const caseId = await createCase(first.core);
+    await first.core.dispose();
+
+    const ports2 = makePorts(first.dir, { keys: first.ports.keys, secrets: first.ports.secrets });
+    const core2 = createLifeOs(ports2);
+    const got = await core2.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
+    expect(got.success).toBe(true);
+    expect((got.data as { id: string }).id).toBe(caseId);
+    await core2.dispose();
+    await rm(first.dir, { recursive: true, force: true });
+  });
+});
+
+describe('connections', () => {
+  it('PUT and DELETE pass the key to the SecretStore and keep nothing', async () => {
+    const { core, dir, ports } = await newCore();
+    const marker = 'monid_live_PLANTEDMARKER123';
+    const put = await core.handle(
+      req({ method: 'PUT', path: '/v1/connections/MONID_API_KEY', body: { key: marker } }),
+    );
+    expect(put.success).toBe(true);
+    expect(await ports.secretStore.has('MONID_API_KEY')).toBe(true);
+
+    const list = await core.handle(req({ method: 'GET', path: '/v1/connections' }));
+    expect((list.data as { MONID_API_KEY: boolean }).MONID_API_KEY).toBe(true);
+    expect(JSON.stringify(list)).not.toContain(marker);
+
+    const fs = await import('node:fs/promises');
+    const vaultDir = join(dir, 'vaults');
+    const files = await fs.readdir(vaultDir).catch(() => [] as string[]);
+    for (const file of files) {
+      const raw = await fs.readFile(join(vaultDir, file));
+      expect(raw.includes(marker)).toBe(false);
+    }
+
+    const del = await core.handle(req({ method: 'DELETE', path: '/v1/connections/MONID_API_KEY' }));
+    expect(del.success).toBe(true);
+    expect(await ports.secretStore.has('MONID_API_KEY')).toBe(false);
+
+    const badService = await core.handle(req({ method: 'PUT', path: '/v1/connections/NOPE', body: { key: 'x' } }));
+    expect(badService.success).toBe(false);
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('screen and imports without ports', () => {
+  it('screen falls back when no generator; imports report NOT_SET_UP without an OCR client', async () => {
+    const { core, dir } = await newCore();
+    const caseId = await createCase(core);
+    const screenRes = await core.handle(
+      req({ method: 'POST', path: `/v1/cases/${caseId}/screen`, body: { group: 'decide' } }),
+    );
+    expect(screenRes.success).toBe(true);
+    expect((screenRes.data as { fallback: boolean }).fallback).toBe(true);
+
+    const importRes = await core.handle(req({ method: 'POST', path: '/v1/imports', body: { mime: 'text/plain' } }));
+    expect(importRes.success).toBe(false);
+    expect(importRes.error?.code).toBe('NOT_SET_UP');
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('lookups', () => {
+  it('price lookup without a broker is NOT_SET_UP', async () => {
+    const { core, dir } = await newCore();
+    const caseId = await createCase(core);
+    const res = await core.handle(
+      req({ method: 'POST', path: `/v1/cases/${caseId}/lookups/price`, body: { requestId: 'r1' } }),
+    );
+    expect(res.success).toBe(false);
+    expect(res.error?.code).toBe('NOT_SET_UP');
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+});

@@ -7,3 +7,4 @@
 | M03 | Devin | upcoming | pending | Money/labels/engine, vectors A–F exact, 100% branch coverage on money+engine |
 | M05 | Devin | upcoming | pending | Vault storage: better-sqlite3 drivers, AES-256-GCM payload encryption (F2), migrations with checksums, idempotent writes |
 | M07 | Devin | upcoming | pending | Monid client + broker: T13/T14/T15/T16/T23/T25 pass against in-test HTTP server shaped from the sponsor digest; recorded fixtures absent (M02 not running) — real-shape verification deferred to M16 |
+| M09 | Devin | upcoming | pending | app-core service contract (cases, offers, preview, decision, outcome, lookups, receipts, settings, connections, imports, screen fallback) + loopback-only Hono host with origin allow-list and session token |

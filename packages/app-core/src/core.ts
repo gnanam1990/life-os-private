@@ -1,0 +1,502 @@
+import type {
+  ApiEnvelope,
+  Case,
+  Decision,
+  Offer,
+  Ports,
+  Quote,
+  Scenario,
+
+  TripComponent,
+  Envelope,
+} from '@lifeos/contracts';
+import {
+  CaseSchema,
+  DecisionSchema,
+  OfferSchema,
+  OutboundCallSchema,
+  QuoteSchema,
+  ScenarioSchema,
+  SettingsSchema,
+  TripComponentSchema,
+  EnvelopeSchema,
+} from '@lifeos/contracts';
+import { openVault, Repository, type OpenedVault } from '@lifeos/store';
+import { ulid } from '@lifeos/monid';
+import { buildScenarios, type EngineInput } from '@lifeos/core';
+
+type ErrorCode =
+  | 'VALIDATION_FAILED'
+  | 'CONFLICT_STALE_REVISION'
+  | 'NOT_FOUND'
+  | 'SCOPE_DENIED'
+  | 'NOT_SET_UP'
+  | 'SOURCE_UNAVAILABLE'
+  | 'RATE_LIMITED'
+  | 'COST_CAP_EXCEEDED'
+  | 'CURRENCY_MISMATCH'
+  | 'MODEL_ROUTE_NONE'
+  | 'LOCKED'
+  | 'APPROVAL_INVALID'
+  | 'INTERNAL';
+
+export interface CoreRequest {
+  method: string;
+  path: string;
+  body?: unknown;
+  context: {
+    actorId: string;
+    vaultId: string;
+    workspaceId?: string;
+    requestId: string;
+    expectedRevision?: number;
+  };
+}
+
+function ok(data: unknown, meta: Record<string, unknown> = {}): ApiEnvelope {
+  return { success: true, data, error: null, meta } as ApiEnvelope;
+}
+
+function fail(code: ErrorCode, message: string): ApiEnvelope {
+  return {
+    success: false,
+    data: null,
+    error: { code, message, fields: {} },
+    meta: {},
+  } as ApiEnvelope;
+}
+
+export interface LifeOs {
+  handle(req: CoreRequest): Promise<ApiEnvelope>;
+  dispose(): Promise<void>;
+}
+
+interface VaultRepos {
+  vault: OpenedVault;
+  cases: Repository<Case>;
+  offers: Repository<Offer>;
+  scenarios: Repository<Scenario>;
+  decisions: Repository<Decision>;
+  quotes: Repository<Quote>;
+  envelopes: Repository<Envelope>;
+  tripComponents: Repository<TripComponent>;
+  receipts: Repository<import('@lifeos/contracts').OutboundCall>;
+}
+
+const MIGRATIONS: never[] = [];
+
+export function createLifeOs(ports: Ports): LifeOs {
+  const vaults = new Map<string, Promise<VaultRepos | null>>();
+
+  async function reposFor(vaultId: string): Promise<VaultRepos | null> {
+    const existing = vaults.get(vaultId);
+    if (existing) return existing;
+    const pending: Promise<VaultRepos | null> = (async () => {
+      const keyResult = await ports.keyProvider.getVaultKey(vaultId);
+      if (!keyResult.ok) return null;
+      const opened = await openVault(ports.dbFactory, vaultId, keyResult.value, MIGRATIONS);
+      if (!opened.ok) return null;
+      const { db, key } = opened.value;
+      return {
+        vault: opened.value,
+        cases: new Repository(db, CaseSchema, 'case', key),
+        offers: new Repository(db, OfferSchema, 'offer', key),
+        scenarios: new Repository(db, ScenarioSchema, 'scenario', key),
+        decisions: new Repository(db, DecisionSchema, 'decision', key),
+        quotes: new Repository(db, QuoteSchema, 'quote', key),
+        envelopes: new Repository(db, EnvelopeSchema, 'envelope', key),
+        tripComponents: new Repository(db, TripComponentSchema, 'trip_component', key),
+        receipts: new Repository(db, OutboundCallSchema, 'outbound_call', key),
+      };
+    })();
+    vaults.set(vaultId, pending);
+    return pending;
+  }
+
+  function nowIso(): string {
+    return ports.clock.now().toISOString();
+  }
+
+  function newId(prefix: string): string {
+    return `${prefix}_${ulid(ports.clock.now().getTime())}`;
+  }
+
+  function matchPath(pattern: string, path: string): Record<string, string> | null {
+    const pp = pattern.split('/');
+    const ap = path.split('/');
+    if (pp.length !== ap.length) return null;
+    const params: Record<string, string> = {};
+    for (let i = 0; i < pp.length; i += 1) {
+      const p = pp[i] as string;
+      const a = ap[i] as string;
+      if (p.startsWith('{') && p.endsWith('}')) params[p.slice(1, -1)] = a;
+      else if (p !== a) return null;
+    }
+    return params;
+  }
+
+  async function createCase(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const body = req.body as Record<string, unknown> | undefined;
+    const template = body?.['template'];
+    const objective = body?.['objective'];
+    const currency = body?.['currency'];
+    if (typeof template !== 'string' || typeof objective !== 'string' || typeof currency !== 'string') {
+      return fail('VALIDATION_FAILED', 'template, objective and currency are required strings');
+    }
+    const stamp = nowIso();
+    const candidate = {
+      id: newId('case'),
+      workspaceId: req.context.workspaceId ?? `ws_${ulid(ports.clock.now().getTime())}`,
+      template,
+      state: 'open',
+      objective,
+      currency,
+      lockedItemIds: [],
+      missing: [],
+      vaultId: req.context.vaultId,
+      revision: 1,
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    const parsed = CaseSchema.safeParse(candidate);
+    if (!parsed.success) return fail('VALIDATION_FAILED', 'case input failed validation');
+    const written = await repos.cases.create(parsed.data, { requestId: req.context.requestId });
+    if (!written.ok) return fail('INTERNAL', 'write failed');
+    return ok({ caseId: written.value.id, revision: written.value.revision, missing: written.value.missing });
+  }
+
+  async function getCase(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.cases.findById(req.context.vaultId, id);
+    if (!found) return fail('NOT_FOUND', 'no such case');
+    return ok(found, { revision: found.revision });
+  }
+
+  async function listCases(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const all = await repos.cases.findAll(req.context.vaultId);
+    return ok(all, { total: all.length });
+  }
+
+  async function patchCase(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.cases.findById(req.context.vaultId, id);
+    if (!found) return fail('NOT_FOUND', 'no such case');
+    if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const next = {
+      ...found,
+      ...Object.fromEntries(
+        Object.entries(body).filter(([k]) =>
+          ['state', 'objective', 'missing', 'lockedItemIds', 'template', 'currency'].includes(k),
+        ),
+      ),
+      revision: found.revision + 1,
+      updatedAt: nowIso(),
+    };
+    const parsed = CaseSchema.safeParse(next);
+    if (!parsed.success) return fail('VALIDATION_FAILED', 'case update failed validation');
+    const written = await repos.cases.update(parsed.data, {
+      requestId: req.context.requestId,
+      expectedRevision: req.context.expectedRevision,
+    });
+    if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
+    return ok({ revision: written.value.revision }, { revision: written.value.revision });
+  }
+
+  async function patchOffer(req: CoreRequest, offerId: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.offers.findById(req.context.vaultId, offerId);
+    if (!found) return fail('NOT_FOUND', 'no such offer');
+    if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
+    const body = (req.body ?? {}) as { excluded?: boolean };
+    const next = {
+      ...found,
+      ...(body.excluded !== undefined ? { excluded: body.excluded } : {}),
+      revision: found.revision + 1,
+      updatedAt: nowIso(),
+    };
+    const parsed = OfferSchema.safeParse(next);
+    if (!parsed.success) return fail('VALIDATION_FAILED', 'offer update failed validation');
+    const written = await repos.offers.update(parsed.data, {
+      requestId: req.context.requestId,
+      expectedRevision: req.context.expectedRevision,
+    });
+    if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
+    return ok({ revision: written.value.revision });
+  }
+
+  async function engineInputFor(repos: VaultRepos, theCase: Case): Promise<EngineInput> {
+    const vaultId = theCase.vaultId;
+    const envelopes = await repos.envelopes.findAll(vaultId);
+    const envelope = envelopes.find((e) => e.caseId === theCase.id);
+    const components = (await repos.tripComponents.findAll(vaultId)).filter((c) => c.caseId === theCase.id);
+    const quotes = (await repos.quotes.findAll(vaultId)).filter((q) => q.caseId === theCase.id);
+    const offers = (await repos.offers.findAll(vaultId)).filter((o) => o.caseId === theCase.id && !o.excluded);
+    const quote = quotes[0];
+    const offer = offers.find((o) => o.match === 'exact') ?? offers[0];
+    const missing = { value: null, label: 'missing' as const };
+    return {
+      currency: theCase.currency,
+      envelope: envelope?.amount ?? { amountMinor: 0, currency: theCase.currency },
+      tightMargin: envelope?.tightMargin ?? { amountMinor: 0, currency: theCase.currency },
+      trip: components.map((c) => ({
+        id: c.id,
+        amount: c.amount,
+        locked: c.locked,
+        enabled: c.enabled,
+        refundableUntil: c.refundableUntil,
+      })),
+      repairQuote: quote ? { amount: quote.amount, validUntil: quote.validUntil } : null,
+      replacement: offer
+        ? {
+            price: offer.price,
+            delivery: offer.delivery,
+            installation: offer.installation,
+            discount: offer.discount,
+          }
+        : { price: missing, delivery: missing, installation: missing, discount: missing },
+      now: nowIso(),
+    };
+  }
+
+  async function preview(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.cases.findById(req.context.vaultId, id);
+    if (!found) return fail('NOT_FOUND', 'no such case');
+    const input = await engineInputFor(repos, found);
+    const scenarios = buildScenarios(input);
+    const stamp = nowIso();
+    const out = scenarios.map((s, i) => ({
+      id: `scn_${ulid(ports.clock.now().getTime() + i)}`,
+      caseId: found.id,
+      optionId: s.optionId,
+      removedComponentIds: s.removedComponentIds,
+      remaining: s.remaining,
+      state: s.state,
+      withdrawnReason: s.withdrawnReason,
+      vaultId: found.vaultId,
+      revision: 1,
+      createdAt: stamp,
+      updatedAt: stamp,
+    }));
+    return ok(out);
+  }
+
+  async function decision(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.cases.findById(req.context.vaultId, id);
+    if (!found) return fail('NOT_FOUND', 'no such case');
+    const body = req.body as { choice?: unknown; reason?: unknown; checkInDate?: unknown; isException?: unknown };
+    if (
+      typeof body?.choice !== 'string' ||
+      typeof body.reason !== 'string' ||
+      typeof body.checkInDate !== 'string' ||
+      typeof body.isException !== 'boolean'
+    ) {
+      return fail('VALIDATION_FAILED', 'choice, reason, checkInDate and isException are required');
+    }
+    const stamp = nowIso();
+    const candidate = {
+      id: newId('dec'),
+      caseId: found.id,
+      choice: body.choice,
+      reason: body.reason,
+      checkInDate: body.checkInDate,
+      isException: body.isException,
+      decidedAt: stamp,
+      outcome: null,
+      outcomeDate: null,
+      vaultId: found.vaultId,
+      revision: 1,
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    const parsed = DecisionSchema.safeParse(candidate);
+    if (!parsed.success) return fail('VALIDATION_FAILED', 'decision failed validation');
+    const written = await repos.decisions.create(parsed.data, { requestId: req.context.requestId });
+    if (!written.ok) return fail('INTERNAL', 'write failed');
+    return ok(written.value, { revision: written.value.revision });
+  }
+
+  async function outcome(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const body = req.body as { outcome?: unknown; outcomeDate?: unknown };
+    if (typeof body?.outcome !== 'string' || typeof body.outcomeDate !== 'string') {
+      return fail('VALIDATION_FAILED', 'outcome and outcomeDate are required');
+    }
+    const existing = (await repos.decisions.findAll(req.context.vaultId)).filter((d) => d.caseId === id)[0];
+    if (!existing) return fail('NOT_FOUND', 'no decision for this case');
+    if (req.context.expectedRevision === undefined) return fail('VALIDATION_FAILED', 'expectedRevision is required');
+    const next = {
+      ...existing,
+      outcome: body.outcome,
+      outcomeDate: body.outcomeDate,
+      revision: existing.revision + 1,
+      updatedAt: nowIso(),
+    };
+    const parsed = DecisionSchema.safeParse(next);
+    if (!parsed.success) return fail('VALIDATION_FAILED', 'outcome failed validation');
+    const written = await repos.decisions.update(parsed.data, {
+      requestId: req.context.requestId,
+      expectedRevision: req.context.expectedRevision,
+    });
+    if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
+    return ok(written.value, { revision: written.value.revision });
+  }
+
+  async function lookupPrice(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.cases.findById(req.context.vaultId, id);
+    if (!found) return fail('NOT_FOUND', 'no such case');
+    if (!ports.lookupBroker) return fail('NOT_SET_UP', 'lookup broker not configured');
+    const result = await ports.lookupBroker.run({
+      kind: 'price',
+      fields: { query: found.objective },
+      maxCostUsd: 0.01,
+      vaultId: req.context.vaultId,
+      caseId: found.id,
+      idempotencyKey: req.context.requestId,
+    });
+    if (result.status === 'not_set_up') return fail('NOT_SET_UP', 'monid is not set up');
+    if (result.status === 'rate_limited') return fail('RATE_LIMITED', 'rate limited');
+    if (result.status !== 'ok') return fail('SOURCE_UNAVAILABLE', `lookup status ${result.status}`);
+    const receiptIds: string[] = result.receiptId !== undefined ? [result.receiptId] : [];
+    return ok({ offers: result.items, receiptIds });
+  }
+
+  async function screen(req: CoreRequest, id: string): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const found = await repos.cases.findById(req.context.vaultId, id);
+    if (!found) return fail('NOT_FOUND', 'no such case');
+    if (!ports.screenGenerator) {
+      return ok({ fallback: true, reason: 'generator_unavailable' });
+    }
+    return fail('MODEL_ROUTE_NONE', 'no case description pipeline in this module');
+  }
+
+  async function imports(req: CoreRequest): Promise<ApiEnvelope> {
+    void req;
+    if (!ports.ocrClient) return fail('NOT_SET_UP', 'ocr is not set up; typed entry still works');
+    return fail('SOURCE_UNAVAILABLE', 'ocr client present but import pipeline belongs to M17');
+  }
+
+  async function receipts(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const all = await repos.receipts.findAll(req.context.vaultId);
+    return ok(all, { total: all.length });
+  }
+
+  async function getSettings(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const rows = await repos.vault.db.query<{ payload: Uint8Array }>(
+      'SELECT payload FROM records_settings LIMIT 1',
+    );
+    void rows;
+    return ok({}, {});
+  }
+
+  async function patchSettings(req: CoreRequest): Promise<ApiEnvelope> {
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    const parsed = SettingsSchema.partial().safeParse(req.body ?? {});
+    if (!parsed.success) return fail('VALIDATION_FAILED', 'settings failed validation');
+    await repos.vault.db.execute(
+      'CREATE TABLE IF NOT EXISTS settings_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)',
+    );
+    for (const [k, v] of Object.entries(parsed.data)) {
+      await repos.vault.db.execute('INSERT OR REPLACE INTO settings_kv (k, v) VALUES (?, ?)', [
+        k,
+        JSON.stringify(v),
+      ]);
+    }
+    return ok(parsed.data);
+  }
+
+  async function listConnections(): Promise<ApiEnvelope> {
+    return ok({
+      MONID_API_KEY: await ports.secretStore.has('MONID_API_KEY'),
+      OPENAI_API_KEY: await ports.secretStore.has('OPENAI_API_KEY'),
+      LOCAL_MODEL_API_KEY: await ports.secretStore.has('LOCAL_MODEL_API_KEY'),
+    });
+  }
+
+  async function putConnection(service: string, req: CoreRequest): Promise<ApiEnvelope> {
+    if (service !== 'MONID_API_KEY' && service !== 'OPENAI_API_KEY' && service !== 'LOCAL_MODEL_API_KEY') {
+      return fail('VALIDATION_FAILED', 'unknown service');
+    }
+    const key = (req.body as Record<string, unknown> | undefined)?.['key'];
+    if (typeof key !== 'string' || key.length === 0) return fail('VALIDATION_FAILED', 'key is required');
+    // The key goes straight to the SecretStore. It is never logged, journaled or written to the request ID table.
+    await ports.secretStore.set(service, key);
+    return ok({ set: true });
+  }
+
+  async function deleteConnection(service: string): Promise<ApiEnvelope> {
+    if (service !== 'MONID_API_KEY' && service !== 'OPENAI_API_KEY' && service !== 'LOCAL_MODEL_API_KEY') {
+      return fail('VALIDATION_FAILED', 'unknown service');
+    }
+    await ports.secretStore.delete(service);
+    return ok({ set: false });
+  }
+
+  async function handle(req: CoreRequest): Promise<ApiEnvelope> {
+    const { method, path } = req;
+    let params: Record<string, string> | null;
+
+    if (method === 'POST' && path === '/v1/cases') return createCase(req);
+    if (method === 'GET' && path === '/v1/cases') return listCases(req);
+    if (method === 'GET' && path === '/v1/receipts') return receipts(req);
+    if (method === 'POST' && path === '/v1/imports') return imports(req);
+    if (method === 'GET' && path === '/v1/settings') return getSettings(req);
+    if (method === 'PATCH' && path === '/v1/settings') return patchSettings(req);
+    if (method === 'GET' && path === '/v1/connections') return listConnections();
+    if ((method === 'PUT' || method === 'POST') && (params = matchPath('/v1/connections/{service}', path))) {
+      return putConnection(params['service'] as string, req);
+    }
+    if (method === 'DELETE' && (params = matchPath('/v1/connections/{service}', path))) {
+      return deleteConnection(params['service'] as string);
+    }
+    if (method === 'GET' && (params = matchPath('/v1/cases/{id}', path))) return getCase(req, params['id'] as string);
+    if (method === 'PATCH' && (params = matchPath('/v1/cases/{id}', path))) return patchCase(req, params['id'] as string);
+    if (method === 'PATCH' && (params = matchPath('/v1/cases/{id}/offers/{offerId}', path))) {
+      return patchOffer(req, params['offerId'] as string);
+    }
+    if (method === 'POST' && (params = matchPath('/v1/cases/{id}/lookups/price', path))) {
+      return lookupPrice(req, params['id'] as string);
+    }
+    if (method === 'POST' && (params = matchPath('/v1/cases/{id}/preview', path))) return preview(req, params['id'] as string);
+    if (method === 'POST' && (params = matchPath('/v1/cases/{id}/screen', path))) return screen(req, params['id'] as string);
+    if (method === 'POST' && (params = matchPath('/v1/cases/{id}/decision', path))) return decision(req, params['id'] as string);
+    if (method === 'POST' && (params = matchPath('/v1/cases/{id}/outcome', path))) return outcome(req, params['id'] as string);
+    if (method === 'GET' && (params = matchPath('/v1/cases/{id}/events', path))) {
+      void params;
+      return ok([], { total: 0 });
+    }
+    return fail('NOT_FOUND', 'unknown route');
+  }
+
+  return {
+    handle,
+    async dispose() {
+      for (const pending of vaults.values()) {
+        const repos = await pending;
+        if (repos) await repos.vault.db.close();
+      }
+      vaults.clear();
+    },
+  };
+}

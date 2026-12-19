@@ -5,5 +5,11 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "exports": { ".": "./src/index.ts" }
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@lifeos/app-core": "workspace:*",
+    "@lifeos/contracts": "workspace:*",
+    "@lifeos/store": "workspace:*",
+    "hono": "^4.6.0"
+  }
 }
