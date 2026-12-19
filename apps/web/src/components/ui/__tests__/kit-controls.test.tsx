@@ -36,9 +36,7 @@ describe('Field, Input, Textarea, Select', () => {
       </>,
     );
     const model = screen.getByLabelText('Model number');
-    expect(document.getElementById(model.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-      'As printed on the plate',
-    );
+    expect(document.getElementById(model.getAttribute('aria-describedby') ?? '')?.textContent).toBe('As printed on the plate');
     const amount = screen.getByLabelText('Quote amount');
     expect(amount.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(amount.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
@@ -50,13 +48,7 @@ describe('Field, Input, Textarea, Select', () => {
   it('select trigger is labelled and shows the chosen option', () => {
     render(
       <Field label="Market">
-        <Select
-          options={[
-            { value: 'in', label: 'India' },
-            { value: 'gb', label: 'United Kingdom' },
-          ]}
-          defaultValue="gb"
-        />
+        <Select options={[{ value: 'in', label: 'India' }, { value: 'gb', label: 'United Kingdom' }]} defaultValue="gb" />
       </Field>,
     );
     const trigger = screen.getByRole('combobox', { name: 'Market' });
@@ -83,17 +75,7 @@ describe('Switch', () => {
 describe('Slider', () => {
   it('moves one step per arrow key and speaks its value', () => {
     const onChange = vi.fn();
-    render(
-      <Slider
-        label="Replacement price"
-        value={600}
-        min={0}
-        max={1000}
-        step={10}
-        onValueChange={onChange}
-        valueText={(v) => `${v} INR`}
-      />,
-    );
+    render(<Slider label="Replacement price" value={600} min={0} max={1000} step={10} onValueChange={onChange} valueText={(v) => `${v} INR`} />);
     const thumb = screen.getByRole('slider', { name: 'Replacement price' });
     expect(thumb.getAttribute('aria-valuetext')).toBe('600 INR');
     fireEvent.keyDown(thumb, { key: 'ArrowRight' });
@@ -102,16 +84,7 @@ describe('Slider', () => {
 
   it('SliderField pairs the slider with a number field', () => {
     const onChange = vi.fn();
-    render(
-      <SliderField
-        label="Replacement price"
-        unit="INR"
-        value={600}
-        min={0}
-        max={1000}
-        onValueChange={onChange}
-      />,
-    );
+    render(<SliderField label="Replacement price" unit="INR" value={600} min={0} max={1000} onValueChange={onChange} />);
     const field = screen.getByRole('spinbutton', { name: 'Replacement price' });
     fireEvent.change(field, { target: { value: '5000' } });
     expect(onChange).toHaveBeenLastCalledWith(1000);
@@ -122,14 +95,7 @@ describe('Slider', () => {
 describe('Tabs and SegmentedControl', () => {
   it('tabs are one stop and arrow keys move between them', async () => {
     render(
-      <Tabs
-        label="Case sections"
-        defaultValue="compare"
-        items={[
-          { value: 'compare', label: 'Compare' },
-          { value: 'decide', label: 'Decide' },
-        ]}
-      >
+      <Tabs label="Case sections" defaultValue="compare" items={[{ value: 'compare', label: 'Compare' }, { value: 'decide', label: 'Decide' }]}>
         <TabPanel value="compare">Compare panel</TabPanel>
         <TabPanel value="decide">Decide panel</TabPanel>
       </Tabs>,
@@ -145,15 +111,7 @@ describe('Tabs and SegmentedControl', () => {
   it('segmented control always keeps one choice', async () => {
     const onChange = vi.fn();
     render(
-      <SegmentedControl
-        label="Theme"
-        value="light"
-        onValueChange={onChange}
-        items={[
-          { value: 'light', label: 'Light' },
-          { value: 'dark', label: 'Dark' },
-        ]}
-      />,
+      <SegmentedControl label="Theme" value="light" onValueChange={onChange} items={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />,
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     expect(onChange).toHaveBeenCalledWith('dark');
@@ -165,11 +123,7 @@ describe('Tabs and SegmentedControl', () => {
 
 describe('Dialog and ConfirmDialog', () => {
   it('opens, traps focus, closes with Escape and returns focus', async () => {
-    render(
-      <Dialog title="Recovery key" trigger={<Button>Show key</Button>}>
-        Key text
-      </Dialog>,
-    );
+    render(<Dialog title="Recovery key" trigger={<Button>Show key</Button>}>Key text</Dialog>);
     const trigger = screen.getByRole('button', { name: 'Show key' });
     await userEvent.click(trigger);
     expect(screen.getByRole('dialog', { name: 'Recovery key' })).toBeTruthy();
@@ -218,11 +172,7 @@ describe('DropdownMenu and Tooltip', () => {
     render(
       <DropdownMenu
         trigger={<Button>Row actions</Button>}
-        items={[
-          { label: 'Snooze', onSelect: snooze },
-          { kind: 'separator' },
-          { label: 'Archive', onSelect: () => undefined },
-        ]}
+        items={[{ label: 'Snooze', onSelect: snooze }, { kind: 'separator' }, { label: 'Archive', onSelect: () => undefined }]}
       />,
     );
     screen.getByRole('button', { name: 'Row actions' }).focus();
@@ -268,26 +218,11 @@ describe('accessibility', () => {
         </Field>
         <Switch label="Keep the upgrade" defaultChecked />
         <SliderField label="Replacement price" value={10} min={0} max={20} onValueChange={() => undefined} />
-        <Tabs
-          label="Case sections"
-          defaultValue="a"
-          items={[
-            { value: 'a', label: 'Compare' },
-            { value: 'b', label: 'Decide' },
-          ]}
-        >
+        <Tabs label="Case sections" defaultValue="a" items={[{ value: 'a', label: 'Compare' }, { value: 'b', label: 'Decide' }]}>
           <TabPanel value="a">Panel</TabPanel>
           <TabPanel value="b">Other</TabPanel>
         </Tabs>
-        <SegmentedControl
-          label="Theme"
-          value="a"
-          onValueChange={() => undefined}
-          items={[
-            { value: 'a', label: 'Light' },
-            { value: 'b', label: 'Dark' },
-          ]}
-        />
+        <SegmentedControl label="Theme" value="a" onValueChange={() => undefined} items={[{ value: 'a', label: 'Light' }, { value: 'b', label: 'Dark' }]} />
       </main>,
     );
     const results = await axe.run(container);
@@ -297,34 +232,15 @@ describe('accessibility', () => {
 
 describe('Tabs edges', () => {
   it('reads which ends of a sideways track are cut off', () => {
-    expect(trackEdges({ scrollLeft: 0, clientWidth: 300, scrollWidth: 300 })).toEqual({
-      start: false,
-      end: false,
-    });
-    expect(trackEdges({ scrollLeft: 0, clientWidth: 300, scrollWidth: 520 })).toEqual({
-      start: false,
-      end: true,
-    });
-    expect(trackEdges({ scrollLeft: 110, clientWidth: 300, scrollWidth: 520 })).toEqual({
-      start: true,
-      end: true,
-    });
-    expect(trackEdges({ scrollLeft: 220, clientWidth: 300, scrollWidth: 520 })).toEqual({
-      start: true,
-      end: false,
-    });
+    expect(trackEdges({ scrollLeft: 0, clientWidth: 300, scrollWidth: 300 })).toEqual({ start: false, end: false });
+    expect(trackEdges({ scrollLeft: 0, clientWidth: 300, scrollWidth: 520 })).toEqual({ start: false, end: true });
+    expect(trackEdges({ scrollLeft: 110, clientWidth: 300, scrollWidth: 520 })).toEqual({ start: true, end: true });
+    expect(trackEdges({ scrollLeft: 220, clientWidth: 300, scrollWidth: 520 })).toEqual({ start: true, end: false });
   });
 
   it('shows no edge buttons when every tab fits', () => {
     render(
-      <Tabs
-        label="Board sections"
-        defaultValue="a"
-        items={[
-          { value: 'a', label: 'One' },
-          { value: 'b', label: 'Two' },
-        ]}
-      >
+      <Tabs label="Board sections" defaultValue="a" items={[{ value: 'a', label: 'One' }, { value: 'b', label: 'Two' }]}>
         <TabPanel value="a">first</TabPanel>
       </Tabs>,
     );

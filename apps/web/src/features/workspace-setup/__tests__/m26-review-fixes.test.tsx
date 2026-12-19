@@ -10,12 +10,7 @@ import { WorkspaceSetupScreen, type WorkspaceCreatePayload } from '../workspace-
 afterEach(cleanup);
 
 const usd = (amountMinor: number) => ({ amountMinor, currency: 'USD' });
-const fileMonitor = {
-  name: 'workspace-file-import',
-  lastImportAt: '2026-12-19T08:00:00.000Z',
-  intervalDays: 7,
-  nowIso: '2026-12-19T12:00:00.000Z',
-};
+const fileMonitor = { name: 'workspace-file-import', lastImportAt: '2026-12-19T08:00:00.000Z', intervalDays: 7, nowIso: '2026-12-19T12:00:00.000Z' };
 
 function prepareOffice(): void {
   fireEvent.change(screen.getByLabelText('Workspace name'), { target: { value: 'Work' } });
@@ -34,9 +29,7 @@ describe('workspace setup', () => {
     expect(createButton.getAttribute('aria-disabled')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Closest template'), { target: { value: 'personal' } });
-    expect(screen.getByRole('button', { name: 'Create workspace' }).getAttribute('aria-disabled')).toBe(
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Create workspace' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText(/Prepare the proposal again/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
     expect(onCreate).not.toHaveBeenCalled();
@@ -116,14 +109,7 @@ describe('trading', () => {
         totalValue={usd(100000)}
         holdings={[holding]}
         journal={[]}
-        alerts={[
-          {
-            holding: 'ACME',
-            conditionsMet: ['Price threshold'],
-            sourceTime: '2026-12-10T15:00:00.000Z',
-            thesis: 'Margins recover.',
-          },
-        ]}
+        alerts={[{ holding: 'ACME', conditionsMet: ['Price threshold'], sourceTime: '2026-12-10T15:00:00.000Z', thesis: 'Margins recover.' }]}
       />,
     );
     const alerts = screen.getByRole('region', { name: 'Journal and alerts' });
@@ -133,14 +119,7 @@ describe('trading', () => {
 
   it('a fractional position shows a whole minor-unit profit, never a broken amount', () => {
     render(
-      <TradingWorkspaceScreen
-        monitor={fileMonitor}
-        status="success"
-        totalValue={usd(100000)}
-        holdings={[holding]}
-        journal={[]}
-        alerts={[]}
-      />,
+      <TradingWorkspaceScreen monitor={fileMonitor} status="success" totalValue={usd(100000)} holdings={[holding]} journal={[]} alerts={[]} />,
     );
     const text = screen.getByText(/Profit and loss:/).textContent ?? '';
     expect(text).not.toMatch(/\d\.\d+\.\d/);

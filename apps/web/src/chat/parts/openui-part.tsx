@@ -36,13 +36,7 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
   if (ctx?.casePayload?.state === 'loading') return <CardSkeleton template="board" />;
 
   const standard = (reason: string) => {
-    const standardPart = {
-      id: part.id,
-      kind: 'card' as const,
-      template: 'board' as const,
-      cardType: 'compare',
-      ref: { kind: 'case' as const, id: part.caseId },
-    };
+    const standardPart = { id: part.id, kind: 'card' as const, template: 'board' as const, cardType: 'compare', ref: { kind: 'case' as const, id: part.caseId } };
     return payload !== null ? (
       <div>
         <StandardTag reason={reason} />
@@ -60,9 +54,7 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
     if (ctx === null || ctx.threadId === null) return;
     if (event.type === 'decide') ctx.openBoard('decide');
     else if (event.type === 'open_evidence') {
-      const offer = payload?.offers.find(
-        (o) => o.id === event.params?.['offerId'] || o.id === event.params?.['sourceId'],
-      );
+      const offer = payload?.offers.find((o) => o.id === event.params?.['offerId'] || o.id === event.params?.['sourceId']);
       // An owner-entered quote may have no link (D-offer-url-optional): nothing to open.
       if (offer !== undefined && offer.url !== null) window.open(offer.url, '_blank', 'noopener,noreferrer');
     } else if (event.type === 'mark_opinion_not_useful') ctx.openBoard('opinions');
@@ -77,10 +69,7 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
   if (payload === null || ctx === null) return standard(lookup(FALLBACK_REASONS, 'case_unavailable'));
   if (!verdict.ok) return standard(lookup(FALLBACK_REASONS, 'invalid_here'));
   return (
-    <BoardCard
-      title="Compare offers"
-      onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}
-    >
+    <BoardCard title="Compare offers" onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
       <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'render_failed')} />}>
         <CaseData payload={payload} transport={ctx.transport} reload={ctx.casePayload?.reload ?? (() => {})}>
           <ThreadClip>
@@ -123,17 +112,7 @@ function ThreadClip({ children }: { children: ReactNode }) {
 }
 
 // The generated components load their figures from the stored case, never from the program.
-function CaseData({
-  payload,
-  transport,
-  reload,
-  children,
-}: {
-  payload: CasePayload;
-  transport: Transport;
-  reload: () => void;
-  children: ReactNode;
-}) {
+function CaseData({ payload, transport, reload, children }: { payload: CasePayload; transport: Transport; reload: () => void; children: ReactNode }) {
   const client = useMemo(() => caseDataClient(payload, transport, reload), [payload, transport, reload]);
   return <DataClientContext.Provider value={client}>{children}</DataClientContext.Provider>;
 }

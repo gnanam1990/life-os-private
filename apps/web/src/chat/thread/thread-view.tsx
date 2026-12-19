@@ -45,19 +45,11 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   const threadId = data.thread?.id ?? null;
   const last = data.messages[data.messages.length - 1];
   const contentKey = `${data.messages.length}:${last?.parts.length ?? 0}:${last?.status ?? ''}:${data.pending.length}`;
-  const { containerRef, showJumpToLatest, scrollToBottom, onScroll } = useStickToBottom({
-    sessionId: threadId,
-    contentKey,
-    ownerSendCount: sends,
-    hasContent: data.messages.length > 0,
-  });
+  const { containerRef, showJumpToLatest, scrollToBottom, onScroll } = useStickToBottom({ sessionId: threadId, contentKey, ownerSendCount: sends, hasContent: data.messages.length > 0 });
   const reply = runningReply(data.messages);
   const tz = useMemo(deviceTimeZone, []);
   // threadId is null until the conversation has loaded, so what loads first never counts as arriving.
-  const arrived = useArrivals(
-    data.messages.map((m) => m.id),
-    threadId,
-  );
+  const arrived = useArrivals(data.messages.map((m) => m.id), threadId);
   const latestAppId = [...data.messages].reverse().find((m) => m.role === 'app')?.id;
   const cardsReady = useCardBodyReady();
   const hasCards = data.messages.some((m) => m.parts.some((p) => p.kind === 'card'));
@@ -68,10 +60,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
     return thread.choose(messageId, index);
   };
 
-  const send = async (input: {
-    text: string;
-    attachments: readonly { sourceId: string; mime: string }[];
-  }): Promise<boolean> => {
+  const send = async (input: { text: string; attachments: readonly { sourceId: string; mime: string }[] }): Promise<boolean> => {
     setSends((n) => n + 1);
     return thread.send(input);
   };
@@ -91,11 +80,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
       <div className="mx-auto w-full max-w-180 p-6">
         <StatusCard
           kind="error"
-          sentence={
-            load.code === 'NOT_FOUND'
-              ? 'This conversation is not there. It may have been archived in another window, or it was never saved.'
-              : lookup(ERRORS, load.code)
-          }
+          sentence={load.code === 'NOT_FOUND' ? 'This conversation is not there. It may have been archived in another window, or it was never saved.' : lookup(ERRORS, load.code)}
           action={
             <Button size="sm" onClick={thread.reload}>
               Try again
@@ -121,12 +106,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
         }
       }}
     >
-      <div
-        ref={containerRef}
-        onScroll={onScroll}
-        className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
-        tabIndex={-1}
-      >
+      <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" tabIndex={-1}>
         <div className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-6 pb-8 md:px-6">
           {data.hasMore ? (
             <Button
@@ -141,9 +121,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
               Show earlier messages
             </Button>
           ) : null}
-          {rows.length === 0 && data.pending.length === 0 ? (
-            <p className="text-body text-ink-2">No messages yet. Describe a decision, or add an invoice.</p>
-          ) : null}
+          {rows.length === 0 && data.pending.length === 0 ? <p className="text-body text-ink-2">No messages yet. Describe a decision, or add an invoice.</p> : null}
           {rows.map((m, i) => {
             const prev = rows[i - 1];
             const newDay = prev === undefined || dayKey(prev.createdAt, tz) !== dayKey(m.createdAt, tz);
@@ -156,14 +134,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
                   // A reply that arrives while the conversation is open rises in; what was there on open shows at once.
                   <ReplyTextContext.Provider value={ownerTextOf(rows, m.replyTo)}>
                     <div className={arrived(m.id) ? 'animate-rise-in' : undefined}>
-                      <AppMessage
-                        message={m}
-                        allowModelText={true}
-                        latest={m.id === latestAppId}
-                        animateParts={arrived(m.id) || m.status === 'running' || m.status === 'pending'}
-                        onChoose={choose}
-                        onRetry={thread.retryPart}
-                      />
+                      <AppMessage message={m} allowModelText={true} latest={m.id === latestAppId} animateParts={arrived(m.id) || m.status === 'running' || m.status === 'pending'} onChoose={choose} onRetry={thread.retryPart} />
                     </div>
                   </ReplyTextContext.Provider>
                 )}
@@ -190,12 +161,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
           ref={composer}
           transport={transport}
           workspace={workspace}
-          disabledReason={
-            disabledReason ??
-            (data.thread?.archivedAt != null
-              ? 'This conversation is archived. Restore it from the sidebar to send.'
-              : null)
-          }
+          disabledReason={disabledReason ?? (data.thread?.archivedAt != null ? 'This conversation is archived. Restore it from the sidebar to send.' : null)}
           running={running}
           onSend={send}
           onStop={reply !== null ? () => void thread.stop(reply.id) : undefined}
