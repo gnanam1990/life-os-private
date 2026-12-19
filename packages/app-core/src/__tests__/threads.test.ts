@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Message, MessageReader, OcrClient, OutboundCall, Thread, ThreadStreamFrame } from '@lifeos/contracts';
 import { harness, kinds, lineKeys, rid, VAULT } from './thread-helpers.js';
 
@@ -176,6 +176,8 @@ describe('the reply pipeline', () => {
     const id = await h.newThread();
     const reply = await h.say(id, 'my fridge is broken');
     expect(lineKeys(reply)).toEqual(['case_currency_missing']);
+    // The thread offers the market and currency form inline, so the owner need not leave it.
+    expect(kinds(reply)).toEqual(['line', 'card:preferences_form', 'error']);
     const error = reply.parts.find((p) => p.kind === 'error');
     expect(error).toMatchObject({ code: 'NOT_SET_UP', retryable: true });
     expect(code(await h.call('POST', `/v1/threads/${id}/messages/${reply.id}/parts/${reply.parts[0]!.id}/retry`, {}))).toBe('VALIDATION_FAILED');
@@ -484,6 +486,21 @@ describe('due check-ins', () => {
     expect(kinds(due)).toEqual(['line', 'card:outcome_form']);
     expect(lineKeys(due)).toEqual(['check_in_due']);
     expect((await h.call('GET', '/v1/threads/unread')).data).toEqual({ counts: { [id]: 1 } });
+    await h.core.dispose();
+  });
+});
+
+describe('figures in the message that opens a case', () => {
+  it('come back as quote and offer form cards, and nothing is stored', async () => {
+    const h = await harness();
+    const id = await h.newThread();
+    const reply = await h.say(id, 'Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?');
+    expect(kinds(reply)).toEqual(['line', 'card:case_summary', 'step:preparing_view:done', 'openui', 'line', 'card:quote_form', 'card:offer_form']);
+    expect(lineKeys(reply)).toEqual(['case_opened', 'figures_to_confirm']);
+    const caseId = ((await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread }).thread.caseId!;
+    const payload = (await h.call('GET', `/v1/cases/${caseId}`)).data as { offers: unknown[]; quote?: unknown };
+    expect(payload.offers).toEqual([]);
+    expect(payload.quote ?? null).toBeNull();
     await h.core.dispose();
   });
 });

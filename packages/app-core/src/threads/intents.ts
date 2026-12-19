@@ -1,5 +1,5 @@
 import type { Action, Case, ChoiceIntent, ErrorCode, OutboundCall, Thread, ThreadIntent, Workspace } from '@lifeos/contracts';
-import { caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
+import { caseFigures, caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
 import type { ThreadStore } from '@lifeos/store';
 import { errorCodeOf, type RequestContext, type ThreadDeps } from './deps.js';
 import type { RetryData, ReplyWriter } from './writer.js';
@@ -110,6 +110,8 @@ const openCase: Handler = async (h) => {
   const currency = settings.success ? (settings.data as Record<string, unknown>)['APP_CURRENCY'] : undefined;
   if (typeof currency !== 'string') {
     await h.writer.line('case_currency_missing');
+    // The market and currency form, inline: once saved, Try again opens the case.
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'preferences_form', ref: { kind: 'workspace', id: h.workspace.id } });
     await failWith(h, 'open_case', 'NOT_SET_UP');
     return;
   }
@@ -144,7 +146,24 @@ const openCase: Handler = async (h) => {
   await opening(h, 'case_opened', { case: theCase.id });
   await h.writer.add({ kind: 'card', template: 'summary', cardType: 'case_summary', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
   await board(h, theCase);
+  await figureForms(h, theCase);
 };
+
+/**
+ * Figures the owner gave in the message that opened the case ("repair quote 4500, new one 32000")
+ * come back as form cards filled in from that message. Nothing is stored until the owner saves.
+ */
+async function figureForms(h: HandlerContext, theCase: Case): Promise<void> {
+  const figures = caseFigures(h.text);
+  if (figures.repair === null && figures.replace === null) return;
+  await h.writer.line('figures_to_confirm');
+  if (figures.repair !== null) {
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'quote_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
+  }
+  if (figures.replace !== null) {
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'offer_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
+  }
+}
 
 const openCaseFromAttachment: Handler = async (h) => {
   const readings = [];

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { useState, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Message } from '@lifeos/contracts';
 import { TooltipProvider } from '../../components/ui/tooltip.js';
 import { PrivateDisplayContext } from '../../private-display.js';
@@ -17,6 +17,7 @@ import { AppMessage, OwnerMessage, PendingMessage } from '../thread/messages.js'
 import type { CardPart } from '../types.js';
 import { ReplyTextContext } from '../reply-text.js';
 import { useThreads } from '../data/use-threads.js';
+import { NewChat } from '../thread/new-chat.js';
 import { CASE_ID, casePayload, envelope, id, message, OFFER_ID, ownerMessage, partId, routeTransport, thread, THREAD_ID, workspace, type Call } from './fixtures.js';
 
 afterEach(cleanup);
@@ -246,6 +247,11 @@ describe('messages', () => {
 });
 
 describe('cards', () => {
+  // The card registry loads on first use; load it once here so the first test does not time out on the import.
+  beforeAll(async () => {
+    await import('../cards/card-body.js');
+  });
+
   const card = (over: Partial<CardPart>): CardPart => ({ id: partId(), kind: 'card', template: 'summary', cardType: 'case_opened', ref: { kind: 'case', id: CASE_ID }, ...over }) as CardPart;
 
   it('a summary card loads its record by id and labels its figure', async () => {
@@ -351,6 +357,55 @@ describe('cards', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/v1/check-ins/run')).toHaveLength(1));
     // The posted check-in reloads the list (the start load and the reload).
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path.startsWith('/v1/threads/unread')).length).toBeGreaterThanOrEqual(2));
+  });
+
+  it('first run asks for market and currency before the first message, and saves them to the vault', async () => {
+    const calls: Call[] = [];
+    const routes: Record<string, unknown> = { '/v1/settings': envelope({}), '/v1/connections': envelope({}), '/v1/cases': envelope({ cases: [] }) };
+    const user = userEvent.setup();
+    render(
+      <PrivateDisplayContext.Provider value={false}>
+        <TooltipProvider>
+          <NewChat transport={routeTransport(routes, calls)} workspaces={[workspace()]} workspacesLoaded create={async () => ({ ok: false, message: 'not used' })} disabledReason={null} />
+        </TooltipProvider>
+      </PrivateDisplayContext.Provider>,
+    );
+    const form = await screen.findByRole('form', { name: 'Market and currency' });
+    expect(screen.getAllByText('Set your market and currency to start.').length).toBeGreaterThan(0);
+    const market = within(form).getByLabelText(/Market/) as HTMLInputElement;
+    await user.clear(market);
+    await user.type(market, 'in');
+    await user.type(within(form).getByLabelText(/Currency/), 'inr');
+    routes['/v1/settings'] = envelope({ APP_MARKET: 'IN', APP_CURRENCY: 'INR' });
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Market and currency' })).toBeNull());
+    expect(calls.find((c) => c.method === 'PATCH' && c.path === '/v1/settings')?.body).toEqual({ APP_MARKET: 'IN', APP_CURRENCY: 'INR' });
+  });
+
+  it('a thread that needs a currency shows the market and currency form as a card', async () => {
+    render(
+      <WithThread>
+        <CardView part={card({ template: 'form', cardType: 'preferences_form', ref: { kind: 'workspace', id: id('ws', '2') } })} />
+      </WithThread>,
+    );
+    expect(await screen.findByRole('form', { name: 'Market and currency' })).toBeTruthy();
+  });
+
+  it('a message with a repair figure and a new-one figure fills the quote card and the offer card with each', async () => {
+    const text = 'Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?';
+    render(
+      <WithThread>
+        <ReplyTextContext.Provider value={text}>
+          <CardView part={card({ template: 'form', cardType: 'quote_form' })} />
+          <CardView part={card({ template: 'form', cardType: 'offer_form' })} />
+        </ReplyTextContext.Provider>
+      </WithThread>,
+    );
+    const quote = await screen.findByRole('form', { name: 'Repair quote' });
+    expect((within(quote).getByLabelText(/^Quote/) as HTMLInputElement).value).toBe('4500');
+    const offer = await screen.findByRole('form', { name: 'Enter an offer' });
+    expect((within(offer).getByLabelText(/^Price/) as HTMLInputElement).value).toBe('32000');
+    expect(within(offer).getByText(/owner-entered/)).toBeTruthy();
   });
 
   it('a document answer shows the field the question asks about, observed, with where it was read, and needs no case', async () => {

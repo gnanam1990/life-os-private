@@ -14,13 +14,13 @@ export interface PrefillProps {
 }
 
 /** The typed amount, unless the owner named a different currency from the case's. */
-function prefillAmount(prefill: FormPrefill | null | undefined, currency: string): string | undefined {
+export function prefillAmount(prefill: FormPrefill | null | undefined, currency: string): string | undefined {
   const amount = prefill?.amount;
   if (amount === null || amount === undefined) return undefined;
   return amount.currency === null || amount.currency === currency ? amount.value : undefined;
 }
 
-function PrefillNote({ prefill, currency }: { prefill: FormPrefill | null | undefined; currency: string }) {
+export function PrefillNote({ prefill, currency }: { prefill: FormPrefill | null | undefined; currency: string }) {
   if (prefill === null || prefill === undefined || (prefill.amount === null && prefill.date === null)) return null;
   const other = prefill.amount !== null && prefill.amount.currency !== null && prefill.amount.currency !== currency;
   return (

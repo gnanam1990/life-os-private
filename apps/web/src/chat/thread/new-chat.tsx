@@ -10,6 +10,7 @@ import { go } from '../../router.js';
 import type { Transport } from '../../transport.js';
 import { useLoad } from '../../use-load.js';
 import { CaseStateChip } from '../cards/case-state.js';
+import { MarketCurrencyForm, useMarketAndCurrency } from '../cards/market-currency-form.js';
 import { Composer, type ComposerHandle } from '../composer/composer.js';
 import { leaveFirstMessage, type FirstMessage } from '../handoff.js';
 import { longDate, relativeTime } from '../format.js';
@@ -97,6 +98,9 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const connections = useLoad(() => apiGet<Record<string, boolean>>(transport, '/v1/connections'), 'connections');
+  // First run: a case needs a market and a currency, so they are asked before the first message.
+  const setup = useMarketAndCurrency(transport);
+  const needsSetup = setup.ready === false;
   const workspace = workspaces.find((w) => w.id === workspaceId) ?? workspaces[0] ?? null;
   const noWorkspace = workspacesLoaded && workspaces.length === 0;
   const nothingConnected = connections.state === 'ready' && typeof connections.data === 'object' && connections.data !== null && Object.values(connections.data).every((v) => v !== true);
@@ -124,13 +128,14 @@ export function NewChat({ transport, workspaces, workspacesLoaded, create, disab
         <TodayBlock transport={transport} workspaces={workspaces} />
       </section>
       <div className="flex flex-col gap-3">
+        {needsSetup ? <MarketCurrencyForm transport={transport} onSaved={setup.reload} /> : null}
         <Composer
           ref={composer}
           transport={transport}
           workspace={workspace}
           workspaces={workspaces}
           onWorkspaceChange={setWorkspaceId}
-          disabledReason={disabledReason ?? (noWorkspace ? 'Create a workspace to start a conversation.' : workspace === null ? 'Loading workspaces' : null)}
+          disabledReason={disabledReason ?? (noWorkspace ? 'Create a workspace to start a conversation.' : workspace === null ? 'Loading workspaces' : needsSetup ? 'Set your market and currency to start.' : null)}
           onSend={send}
         />
         {error !== null ? (

@@ -13,6 +13,7 @@ import { todayIso, type CasePayload } from '../../views/case/case-data.js';
 import { decideOptions } from '../../views/case/decide-tab.js';
 import { EnvelopeForm, QuoteForm, TripForm } from '../../views/case/case-inputs.js';
 import { WatchForm } from '../../views/case/watch-form.js';
+import { OfferForm } from '../../views/case/offer-form.js';
 import { readingFrom } from '../../views/case/capture-tab.js';
 import { CARD_TYPES, LINES, lookup, ROUTE_CAPTIONS } from '../copy.js';
 import { exactTime, relativeTime, shortDate } from '../format.js';
@@ -304,7 +305,7 @@ export function CaptureCard({ payload, documentId }: { payload: CasePayload; doc
 }
 
 /** Quote, budget, trip and watch entry: the existing forms, saved only by their own button. */
-export function EntryForm({ part, payload, kind }: { part: CardPart; payload: CasePayload; kind: 'quote' | 'envelope' | 'trip' | 'watch' }) {
+export function EntryForm({ part, payload, kind }: { part: CardPart; payload: CasePayload; kind: 'quote' | 'envelope' | 'trip' | 'watch' | 'offer' }) {
   const { transport, casePayload } = useThreadContext();
   const replyText = useReplyText();
   const props = { transport, data: payload, reload: () => casePayload?.reload() };
@@ -313,7 +314,7 @@ export function EntryForm({ part, payload, kind }: { part: CardPart; payload: Ca
   return (
     <FormCard heading={lookup(CARD_TYPES, part.cardType)}>
       <div className={`${LEGACY_BODY} [&_form]:my-0 [&_form]:border-0 [&_form]:bg-transparent [&_form]:p-0 md:[&_form]:p-0 [&_h2]:sr-only`}>
-        {kind === 'quote' ? <QuoteForm {...props} prefill={prefill} /> : kind === 'envelope' ? <EnvelopeForm {...props} prefill={prefill} /> : kind === 'trip' ? <TripForm {...props} prefill={prefill} /> : <WatchForm {...props} />}
+        {kind === 'quote' ? <QuoteForm {...props} prefill={prefill} /> : kind === 'envelope' ? <EnvelopeForm {...props} prefill={prefill} /> : kind === 'trip' ? <TripForm {...props} prefill={prefill} /> : kind === 'offer' ? <OfferForm {...props} prefill={prefill} /> : <WatchForm {...props} />}
       </div>
       <StaleCaption part={part} record={payload.case} />
     </FormCard>
