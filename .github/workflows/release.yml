@@ -1,0 +1,136 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  DO_NOT_TRACK: '1'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm scan:no-sample && pnpm check:isomorphic
+
+  core-artifacts:
+    needs: [test, windows, linux, macos, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node tools/release/dry-run.mjs
+      - run: node -e "import('./tools/release/checksums.mjs').then(async m => { const r = await m.verifyChecksums('dist-release'); if (!r.ok) { console.error('checksum mismatch', r.mismatches); process.exit(1); } })"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-bundles
+          path: dist-release/
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # HUMAN-16: signing material is the owner's. Without WINDOWS_CODESIGN_CERT
+      # the installer builds unsigned; the desktop shell lands in M20.
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          if (Test-Path apps/desktop/package.json) {
+            pnpm --filter @lifeos/desktop build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Output "desktop shell pending M20 — artifact skipped, labelled unsigned"
+          }
+
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # Install-and-start check: the real service host starts headless and answers.
+      - name: Install and start the service headless
+        run: |
+          export DATA_DIR="$(mktemp -d)" SERVICE_PORT=8787
+          pnpm exec tsx apps/service/src/main.ts &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8787/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8787/v1/health | grep -q '"ok":true'
+          test -f "$DATA_DIR/session-token" 
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Build macOS dmg
+        run: |
+          if [ -f apps/desktop/package.json ]; then pnpm --filter @lifeos/desktop build; else echo "desktop shell pending M20 — artifact skipped, labelled unsigned"; fi
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Build Android bundle
+        run: |
+          if [ -f apps/mobile/package.json ]; then pnpm --filter @lifeos/mobile build:android; else echo "mobile shell pending M14 — artifact skipped, labelled unsigned"; fi
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Build iOS archive
+        run: |
+          if [ -f apps/mobile/package.json ]; then pnpm --filter @lifeos/mobile build:ios; else echo "mobile shell pending M14 — artifact skipped, unsigned"; fi
