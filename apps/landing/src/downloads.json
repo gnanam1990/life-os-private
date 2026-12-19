@@ -7,8 +7,8 @@
       "asset": "life-os-0.1.0-windows-x64-setup.exe",
       "requires": "Windows 10 or 11 · x64",
       "signing": "Not code-signed yet.",
-      "bytes": null,
-      "sha256": null
+      "bytes": 115901074,
+      "sha256": "41675cbb13ac99b3e617ad65751f4f9b3f299bdbca065258262ce7d4bc9951c8"
     },
     "macos": {
       "asset": "life-os-0.1.0-macos-arm64.dmg",
@@ -21,8 +21,8 @@
       "asset": "life-os-0.1.0-android.apk",
       "requires": "Android 8+",
       "signing": "This build is signed with a development key, not a Play Store key.",
-      "bytes": null,
-      "sha256": null
+      "bytes": 64795050,
+      "sha256": "8a0255eecc6e983f9dd78ca27d71a1b527f9eb9da55b8d879e3b2ab9ccd5955b"
     }
   }
 }

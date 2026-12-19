@@ -228,22 +228,20 @@ function setUpGlow(): void {
   }
 }
 
-// "Run in your browser" and any link to #source open the disclosure first.
-function setUpSourceLinks(): void {
-  const source = document.querySelector<HTMLDetailsElement>('details#source');
-  if (!source) return;
-  const open = (): void => {
-    source.open = true;
+// A link to a disclosure ("Run in your browser", the iPhone question) opens it
+// before the page jumps there, so the answer is visible on arrival.
+function setUpDisclosureLinks(): void {
+  const openFor = (hash: string): void => {
+    const id = decodeURIComponent(hash.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (target instanceof HTMLDetailsElement) target.open = true;
   };
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#source"]')) {
-    link.addEventListener('click', open);
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+    link.addEventListener('click', () => openFor(link.getAttribute('href') ?? ''));
   }
-  if (window.location.hash === '#source') open();
-  window.addEventListener('hashchange', () => {
-    if (window.location.hash === '#source') open();
-  });
+  openFor(window.location.hash);
+  window.addEventListener('hashchange', () => openFor(window.location.hash));
 }
-
 // The card for the visitor's own device gets the primary button and a note.
 function setUpRecommended(): void {
   const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
@@ -261,7 +259,7 @@ setUpTheme();
 setUpHeader();
 setUpRecommended();
 setUpGlow();
-setUpSourceLinks();
+setUpDisclosureLinks();
 setUpReveals();
 setUpWalkthrough();
 setUpCopy();
