@@ -51,12 +51,14 @@ function ProposalCapture({ proposal, onCaptureProposal }: { proposal: DeveloperP
   );
 }
 
-function VerdictPanel({ verdict, outcomeChecked, onRecordVerdict, onCheckOutcome }: { verdict: DeveloperWorkspaceScreenProps['verdict']; outcomeChecked: boolean; onRecordVerdict?: (verdict: 'accept' | 'change' | 'reject' | 'defer') => void; onCheckOutcome?: () => void }) {
+function VerdictPanel({ proposalCaptured, verdict, outcomeChecked, onRecordVerdict, onCheckOutcome }: { proposalCaptured: boolean; verdict: DeveloperWorkspaceScreenProps['verdict']; outcomeChecked: boolean; onRecordVerdict?: (verdict: 'accept' | 'change' | 'reject' | 'defer') => void; onCheckOutcome?: () => void }) {
+  // The owner's proposal is sealed before any verdict, so a verdict cannot be recorded until it is captured.
   return (
     <div>
       <p>Verdict: {verdict ?? 'not recorded'}. Outcome: {outcomeChecked ? 'checked' : 'not checked yet'}.</p>
+      {proposalCaptured ? null : <p>Capture the proposal before recording a verdict.</p>}
       {(['accept', 'change', 'reject', 'defer'] as const).map((item) => (
-        <button key={item} type="button" onClick={() => onRecordVerdict?.(item)}>Record {item}</button>
+        <button key={item} type="button" disabled={!proposalCaptured} onClick={() => (proposalCaptured ? onRecordVerdict?.(item) : undefined)}>Record {item}</button>
       ))}{' '}
       <button type="button" onClick={onCheckOutcome}>Check the outcome later</button>
     </div>
@@ -91,7 +93,7 @@ export function DeveloperWorkspaceScreen({
         </DataCard>
         <DataCard title="Staged draft pull request">
           <p>No pull request is opened by the app.</p>
-          <VerdictPanel verdict={verdict} outcomeChecked={outcomeChecked} {...(onRecordVerdict !== undefined ? { onRecordVerdict } : {})} {...(onCheckOutcome !== undefined ? { onCheckOutcome } : {})} />
+          <VerdictPanel proposalCaptured={proposal !== null} verdict={verdict} outcomeChecked={outcomeChecked} {...(onRecordVerdict !== undefined ? { onRecordVerdict } : {})} {...(onCheckOutcome !== undefined ? { onCheckOutcome } : {})} />
         </DataCard>
       </CardGrid>
     </WorkspaceScreenFrame>

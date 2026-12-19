@@ -151,15 +151,20 @@ export function positionResult(price: Money, costBasis: Money, quantity: number,
   if (price.currency !== costBasis.currency || price.currency !== commissions.currency) {
     return { ok: false, error: 'CURRENCY_MISMATCH' };
   }
-  const gross = (price.amountMinor - costBasis.amountMinor) * quantity;
+  // A fractional quantity can leave a part of a minor unit. Round the gross once,
+  // half away from zero, so gains and losses round symmetrically.
+  const exact = (price.amountMinor - costBasis.amountMinor) * quantity;
+  const gross = Math.sign(exact) * Math.round(Math.abs(exact));
   return { ok: true, value: { amountMinor: gross - commissions.amountMinor, currency: price.currency } };
 }
 
 // Fit check = space − item − margin on each axis; unknown measurement → unknown_fit.
+// With no axes nothing was measured, so the fit is unknown too.
 export type FitAxis = { space: number; item: number | null; margin: number };
 export type FitResult = 'fits' | 'does_not_fit' | 'unknown_fit';
 
 export function fitCheck(axes: readonly FitAxis[]): FitResult {
+  if (axes.length === 0) return 'unknown_fit';
   for (const axis of axes) {
     if (axis.item === null) return 'unknown_fit';
   }

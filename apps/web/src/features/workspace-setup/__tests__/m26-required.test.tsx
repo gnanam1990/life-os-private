@@ -78,7 +78,7 @@ describe('M26 required UI checks', () => {
           },
         ]}
         journal={[{ id: 'journal-1', text: 'Margins recover after the plant restart.', at: '2026-12-01T10:00:00.000Z' }]}
-        alerts={[{ holding: 'ACME', conditionsMet: ['Price at or below the review threshold'], sourceTime: '2026-12-18T15:00:00.000Z' }]}
+        alerts={[{ holding: 'ACME', conditionsMet: ['Price at or below the review threshold'], sourceTime: '2026-12-18T15:00:00.000Z', thesis: 'Margins recover after the plant restart.' }]}
       />,
     );
 

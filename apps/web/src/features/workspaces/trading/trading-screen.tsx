@@ -30,6 +30,8 @@ export interface TradingAlert {
   holding: string;
   conditionsMet: readonly string[];
   sourceTime: string;
+  /** The thesis as it stood when the alert fired (PortfolioAlert.thesis), not the current one. */
+  thesis: string;
 }
 
 export interface TradingWorkspaceScreenProps extends ScreenStateProps {
@@ -95,18 +97,15 @@ function JournalList({ journal }: { journal: readonly TradingJournalEntry[] }) {
   );
 }
 
-function AlertList({ alerts, holdings }: { alerts: readonly TradingAlert[]; holdings: readonly TradingHolding[] }) {
+function AlertList({ alerts }: { alerts: readonly TradingAlert[] }) {
   if (alerts.length === 0) return <EmptyLine>No thesis alerts.</EmptyLine>;
   return (
     <ul>
-      {alerts.map((alert) => {
-        const thesis = holdings.find((holding) => holding.symbol === alert.holding)?.thesis ?? 'Thesis not stored';
-        return (
-          <li key={`${alert.holding}-${alert.sourceTime}`}>
-            {alert.holding}: {alert.conditionsMet.join(', ')} met — source time {alert.sourceTime}; original thesis: <span>{thesis}</span>
-          </li>
-        );
-      })}
+      {alerts.map((alert) => (
+        <li key={`${alert.holding}-${alert.sourceTime}`}>
+          {alert.holding}: {alert.conditionsMet.join(', ')} met — source time {alert.sourceTime}; original thesis: <span>{alert.thesis}</span>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -154,7 +153,7 @@ export function TradingWorkspaceScreen({
           <DataCard title="Journal and alerts">
             <p>Alerts show the source time and the original thesis. Reasoning accuracy is tracked apart from return.</p>
             <JournalList journal={journal} />
-            <AlertList alerts={alerts} holdings={holdings} />
+            <AlertList alerts={alerts} />
           </DataCard>
         </CardGrid>
       </div>

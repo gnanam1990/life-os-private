@@ -125,6 +125,21 @@ describe('exposure, result, fit', () => {
     expect(fitCheck([{ space: 100, item: 90, margin: 5 }])).toBe('fits');
     expect(fitCheck([{ space: 100, item: 98, margin: 5 }])).toBe('does_not_fit');
   });
+
+  it('no measurements at all give unknown_fit, never fits', () => {
+    expect(fitCheck([])).toBe('unknown_fit');
+  });
+
+  it('a fractional position result is rounded once to whole minor units', () => {
+    // Half a share, one cent gain per share: 0.5 cents rounds half away from zero.
+    const gain = positionResult(usd(101), usd(100), 0.5, usd(0));
+    expect(gain.ok && gain.value.amountMinor).toBe(1);
+    const loss = positionResult(usd(100), usd(101), 0.5, usd(0));
+    expect(loss.ok && loss.value.amountMinor).toBe(-1);
+    const withCommission = positionResult(usd(10033), usd(10000), 0.3, usd(2));
+    expect(withCommission.ok && withCommission.value.amountMinor).toBe(8);
+    for (const r of [gain, loss, withCommission]) expect(r.ok && Number.isInteger(r.value.amountMinor)).toBe(true);
+  });
 });
 
 describe('templates', () => {

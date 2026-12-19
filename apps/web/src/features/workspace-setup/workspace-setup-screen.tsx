@@ -85,21 +85,37 @@ function proposalFor(template: WorkspaceTemplate): WorkspaceProposal {
   };
 }
 
-function SetupForm({ name, template, onPrepare }: { name: string; template: WorkspaceTemplate; onPrepare: (name: string, template: WorkspaceTemplate) => void }) {
+interface SetupDraft {
+  name: string;
+  template: WorkspaceTemplate;
+}
+
+function isTemplate(value: string): value is WorkspaceTemplate {
+  return (TEMPLATES as readonly string[]).includes(value);
+}
+
+/** A controlled form: what the owner sees is always what a proposal is prepared from. */
+function SetupForm({ intro, draft, onChange, onPrepare }: { intro: string; draft: SetupDraft; onChange: (draft: SetupDraft) => void; onPrepare: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    onPrepare(String(data.get('workspaceName') ?? ''), String(data.get('template') ?? 'custom') as WorkspaceTemplate);
+    onPrepare();
   };
   return (
     <form onSubmit={submit}>
-      <p>Name the workspace and pick the closest template.</p>
+      <p>{intro}</p>
       <label>
-        Workspace name <input name="workspaceName" defaultValue={name} required />
+        Workspace name{' '}
+        <input name="workspaceName" value={draft.name} required onChange={(event) => onChange({ ...draft, name: event.target.value })} />
       </label>{' '}
       <label>
         Closest template{' '}
-        <select name="template" defaultValue={template}>
+        <select
+          name="template"
+          value={draft.template}
+          onChange={(event) => {
+            if (isTemplate(event.target.value)) onChange({ ...draft, template: event.target.value });
+          }}
+        >
           {TEMPLATES.map((item) => (
             <option key={item} value={item}>{item}</option>
           ))}
@@ -160,17 +176,15 @@ export function WorkspaceSetupScreen({
   loadingText = 'Preparing the proposal…',
   onRetry,
 }: WorkspaceSetupScreenProps) {
-  const [name, setName] = useState('');
-  const [template, setTemplate] = useState<WorkspaceTemplate>('custom');
-  const [proposal, setProposal] = useState<WorkspaceProposal | null>(null);
+  const [draft, setDraft] = useState<SetupDraft>({ name: '', template: 'custom' });
+  // The proposal remembers the name and template it was prepared from.
+  const [prepared, setPrepared] = useState<{ draft: SetupDraft; proposal: WorkspaceProposal } | null>(null);
   const [decisions, setDecisions] = useState<Record<string, GrantDecision>>({});
   const [created, setCreated] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
 
-  const prepare = (nextName: string, nextTemplate: WorkspaceTemplate): void => {
-    setName(nextName);
-    setTemplate(nextTemplate);
-    setProposal(proposalFor(nextTemplate));
+  const prepare = (): void => {
+    setPrepared({ draft, proposal: proposalFor(draft.template) });
     setDecisions({});
     setCreated(false);
     setCreateFailed(false);
@@ -181,11 +195,12 @@ export function WorkspaceSetupScreen({
   };
 
   const create = async (): Promise<void> => {
-    if (proposal === null) return;
+    if (prepared === null) return;
+    const { proposal } = prepared;
     try {
       await onCreate({
-        name,
-        template,
+        name: prepared.draft.name,
+        template: prepared.draft.template,
         schema: proposal.schema,
         monitors: proposal.monitors.map((monitor) => ({ name: monitor, enabled: false, outsideCalls: false })),
         retentionDays: proposal.retentionDays,
@@ -197,16 +212,23 @@ export function WorkspaceSetupScreen({
     }
   };
 
-  const effectiveStatus = createFailed ? 'error' : status;
+  // An empty screen still offers the starting form; only the proposal is absent.
+  const frameStatus = createFailed ? 'error' : status === 'empty' ? 'success' : status;
+  // A local create failure is retried here: the proposal and grant decisions are kept.
+  const retry = createFailed ? () => setCreateFailed(false) : onRetry;
+  const proposal = prepared?.proposal ?? null;
+  const draftChanged = prepared !== null && (prepared.draft.name !== draft.name || prepared.draft.template !== draft.template);
   const undecidedGrants = proposal?.grants.some((grant) => (decisions[grant.field] ?? 'pending') === 'pending') ?? false;
+  const intro = status === 'empty' ? emptyText : 'Name the workspace and pick the closest template.';
   return (
-    <WorkspaceScreenFrame title="Workspace setup" status={effectiveStatus} emptyText={emptyText} errorText={errorText} loadingText={loadingText} {...(onRetry !== undefined ? { onRetry } : {})}>
+    <WorkspaceScreenFrame title="Workspace setup" status={frameStatus} emptyText={emptyText} errorText={errorText} loadingText={loadingText} {...(retry !== undefined ? { onRetry: retry } : {})}>
       {created ? <p>Workspace created. It is empty. Nothing is shared.</p> : null}
-      <SetupForm name={name} template={template} onPrepare={prepare} />
-      {proposal !== null ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={created} onDecision={decide} /> : null}
-      {proposal !== null && !created && undecidedGrants ? <p>Accept or refuse each proposed grant before creating the workspace.</p> : null}
-      {proposal !== null && !created ? (
-        <button type="button" disabled={name.trim().length === 0 || undecidedGrants} onClick={() => void create()}>
+      <SetupForm intro={intro} draft={draft} onChange={setDraft} onPrepare={prepare} />
+      {proposal !== null ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={created || draftChanged} onDecision={decide} /> : null}
+      {proposal !== null && !created && draftChanged ? <p>The name or template changed. Prepare the proposal again before creating the workspace.</p> : null}
+      {proposal !== null && !created && !draftChanged && undecidedGrants ? <p>Accept or refuse each proposed grant before creating the workspace.</p> : null}
+      {prepared !== null && !created ? (
+        <button type="button" disabled={prepared.draft.name.trim().length === 0 || undecidedGrants || draftChanged} onClick={() => void create()}>
           Create workspace
         </button>
       ) : null}
