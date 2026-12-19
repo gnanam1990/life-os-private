@@ -96,6 +96,14 @@ describe('Memory screen', () => {
     expect(screen.getByText(/idx_1/)).toBeTruthy();
   });
 
+  it('does not count an unfinished episode as Mirror history', async () => {
+    const { transport } = memoryTransport([episode({ finalChoice: null })]);
+    render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
+
+    expect(await screen.findByText('I need more comparable decisions')).toBeTruthy();
+    expect(screen.queryByText('Based on 1 of your past decisions.')).toBeNull();
+  });
+
   it('does not forget locally when the revoke response envelope fails', async () => {
     const { transport } = memoryTransport([episode()], { envelopeFailPost: true });
     render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);

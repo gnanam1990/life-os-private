@@ -113,6 +113,9 @@ describe('M30 real memory path', () => {
       expect((afterChoice.data as readonly { firstChoice?: string | null }[])[0]?.firstChoice).toBe('repair');
       evaluation.unmount();
 
+      const finalized = await core.handle(request('POST', `/v1/decisions/${episodeId}/final`, { finalChoice: 'repair', reviewDate: '2026-12-20' }));
+      expect(finalized.success).toBe(true);
+
       render(<MemoryScreen transport={transport} now="2026-12-19T00:00:00.000Z" />);
       expect(await screen.findByText('Based on 1 of your past decisions.')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Forget' }));

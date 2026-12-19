@@ -33,7 +33,7 @@ export function parseEpisode(data: unknown): Episode | null {
 }
 
 export function mirrorableEpisodes(episodes: readonly Episode[]): Episode[] {
-  return episodes.filter((episode) => episode.revokedAt === null && episode.eligible && episode.permissions.retrieval);
+  return episodes.filter((episode) => episode.revokedAt === null && episode.eligible && episode.permissions.retrieval && episode.finalChoice !== null);
 }
 
 export function mirrorLine(count: number): string {
