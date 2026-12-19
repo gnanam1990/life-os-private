@@ -1,0 +1,14 @@
+{
+  "caseId": "case_01J00000000000000000000001",
+  "kind": "advisor",
+  "stance": "repair",
+  "reasons": [
+    "Repair fits the envelope and leaves the trip unchanged."
+  ],
+  "evidenceIds": [
+    "ev_01J00000000000000000000001"
+  ],
+  "abstained": false,
+  "comparableCount": 0,
+  "vaultId": "vault_01J00000000000000000000001"
+}

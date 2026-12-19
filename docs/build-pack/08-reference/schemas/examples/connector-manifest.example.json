@@ -1,0 +1,17 @@
+{
+  "organisation": "Example Organisation",
+  "scopes": [
+    "read_example"
+  ],
+  "outgoingFields": [
+    "modelNumber"
+  ],
+  "storedFields": [
+    "title"
+  ],
+  "costPerCall": {
+    "amountMinor": 1,
+    "currency": "USD"
+  },
+  "revokeUrl": "https://example.com/revoke"
+}

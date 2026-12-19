@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/offer.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^offer_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "caseId": {
+      "type": "string",
+      "pattern": "^case_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "price": {
+      "$ref": "labeled-money.json"
+    },
+    "delivery": {
+      "$ref": "labeled-money.json"
+    },
+    "installation": {
+      "$ref": "labeled-money.json"
+    },
+    "discount": {
+      "$ref": "labeled-money.json"
+    },
+    "seller": {
+      "type": "string",
+      "minLength": 1
+    },
+    "condition": {
+      "type": "string",
+      "enum": [
+        "new",
+        "used",
+        "refurbished",
+        "unknown"
+      ]
+    },
+    "rating": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewCount": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "match": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "possible"
+      ]
+    },
+    "excluded": {
+      "type": "boolean"
+    },
+    "sourceEndpoint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fetchedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "required": [
+    "id",
+    "caseId",
+    "title",
+    "price",
+    "delivery",
+    "installation",
+    "discount",
+    "seller",
+    "condition",
+    "rating",
+    "reviewCount",
+    "url",
+    "match",
+    "excluded",
+    "sourceEndpoint",
+    "fetchedAt",
+    "runId",
+    "vaultId",
+    "revision",
+    "createdAt",
+    "updatedAt"
+  ],
+  "title": "Offer",
+  "description": "A replacement offer. Observed values are stored apart from estimates."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "ev_01J00000000000000000000001",
+  "kind": "invoice",
+  "sourceId": "src_01J00000000000000000000001",
+  "digest": "428f46094d21110929e36ecda8ca0f76e20ba220031f74ddb223a2837f2ee3da",
+  "region": {
+    "page": 1,
+    "x": 0.1,
+    "y": 0.2,
+    "w": 0.3,
+    "h": 0.05
+  },
+  "confidence": 0.97,
+  "label": "owner_entered",
+  "observedAt": "2030-03-01T09:00:00Z",
+  "untrusted": false,
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

@@ -1,0 +1,64 @@
+{
+  "case": {
+    "id": "case_01J00000000000000000000001",
+    "type": "repair_or_replace",
+    "market": "US",
+    "asset": {
+      "kind": "example appliance",
+      "brand": "Example Brand",
+      "model": "Example Appliance Model X100"
+    }
+  },
+  "options": [
+    {
+      "id": "repair",
+      "state": "fits"
+    },
+    {
+      "id": "replace",
+      "state": "shortfall"
+    }
+  ],
+  "rule_of_thumb": "replace",
+  "watch": {
+    "id": "watch_01J00000000000000000000001",
+    "state": "target_met"
+  },
+  "offers": [
+    {
+      "id": "offer_01J00000000000000000000001",
+      "source": "example_source",
+      "match": "exact",
+      "label": "observed"
+    }
+  ],
+  "shops": [
+    {
+      "id": "shop_01J00000000000000000000001",
+      "rating_band": "high"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_01J00000000000000000000001",
+      "kind": "review_theme",
+      "text": "return visit often needed",
+      "untrusted": true
+    }
+  ],
+  "missing": [
+    "delivery_fee"
+  ],
+  "locked": [
+    "trip_dates"
+  ],
+  "mirror": {
+    "status": "insufficient_history"
+  },
+  "advisor": {
+    "stance": "repair"
+  },
+  "challenger": {
+    "stance": "ask_delivery_fee"
+  }
+}

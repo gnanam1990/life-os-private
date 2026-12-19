@@ -1,0 +1,28 @@
+{
+  "id": "ep_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "alternatives": [
+    "repair",
+    "replace",
+    "wait"
+  ],
+  "firstChoice": "replace",
+  "finalChoice": "repair",
+  "changeReason": "Example reason",
+  "expectedOutcome": "Example expected outcome",
+  "observedOutcome": null,
+  "permissions": {
+    "retrieval": true,
+    "evaluation": true,
+    "training": false,
+    "export": false,
+    "action_evidence": false
+  },
+  "eligible": true,
+  "revokedAt": null,
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

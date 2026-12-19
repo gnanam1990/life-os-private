@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/connector-manifest.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "organisation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "outgoingFields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "storedFields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "costPerCall": {
+      "$ref": "money.json"
+    },
+    "revokeUrl": {
+      "type": "string",
+      "pattern": "^https://"
+    }
+  },
+  "required": [
+    "organisation",
+    "scopes",
+    "outgoingFields",
+    "storedFields",
+    "costPerCall",
+    "revokeUrl"
+  ],
+  "title": "ConnectorManifest",
+  "description": "What a connector declares (02-TDD.md section 6.4). An undeclared outgoing field fails the conformance kit. No provider connector ships in this pack."
+}

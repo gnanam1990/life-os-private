@@ -1,0 +1,13 @@
+{
+  "id": "mon_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "kind": "price_watch",
+  "rule": "example_rule",
+  "cooldownHours": 24,
+  "lastImportAt": null,
+  "state": "active",
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

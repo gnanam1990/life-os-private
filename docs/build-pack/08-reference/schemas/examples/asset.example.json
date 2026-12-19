@@ -1,0 +1,14 @@
+{
+  "id": "asset_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "kind": "example appliance",
+  "brand": "Example Brand",
+  "modelNumber": "X100-EXAMPLE",
+  "purchaseDate": "2029-06-15",
+  "evidenceId": "ev_01J00000000000000000000001",
+  "confirmed": true,
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "grant_01J00000000000000000000001",
+  "fromWorkspaceId": "ws_01J00000000000000000000001",
+  "toWorkspaceId": "ws_01J00000000000000000000002",
+  "field": "example_field",
+  "purpose": "Example purpose",
+  "expiresAt": "2030-03-08T23:59:59Z",
+  "revokedAt": null,
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

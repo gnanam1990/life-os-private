@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/allocation.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^alloc_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "ledgerEntryId": {
+      "type": "string",
+      "pattern": "^led_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "obligationId": {
+      "type": "string",
+      "pattern": "^obl_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "amount": {
+      "$ref": "money.json"
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^ws_[0-9A-HJKMNP-TV-Z]{26}$"
+    }
+  },
+  "required": [
+    "id",
+    "ledgerEntryId",
+    "obligationId",
+    "amount",
+    "vaultId",
+    "workspaceId"
+  ],
+  "title": "Allocation",
+  "description": "Part of a credit assigned to an obligation. Allocations of an entry cannot exceed the entry."
+}

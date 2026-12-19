@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/envelope.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "caseId": {
+      "type": "string",
+      "pattern": "^case_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "amount": {
+      "$ref": "money.json"
+    },
+    "tightMargin": {
+      "$ref": "money.json"
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "required": [
+    "caseId",
+    "amount",
+    "tightMargin",
+    "vaultId",
+    "revision",
+    "createdAt",
+    "updatedAt"
+  ],
+  "title": "Envelope",
+  "description": "The money the owner has set aside for the case. Same currency as the case."
+}

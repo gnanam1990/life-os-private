@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/labeled-money.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "value": {
+      "anyOf": [
+        {
+          "$ref": "money.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "label": {
+      "type": "string",
+      "enum": [
+        "observed",
+        "owner_entered",
+        "estimated",
+        "missing",
+        "stale"
+      ]
+    },
+    "observedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "evidenceId": {
+      "type": "string",
+      "pattern": "^ev_[0-9A-HJKMNP-TV-Z]{26}$"
+    }
+  },
+  "required": [
+    "value",
+    "label"
+  ],
+  "title": "Labeled<Money>",
+  "description": "A money value with one of the five labels. value is null when the label is missing."
+}

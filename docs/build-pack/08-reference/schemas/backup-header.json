@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/backup-header.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "magic": {
+      "const": "LIFEOSBK"
+    },
+    "version": {
+      "const": 1
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "kdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "minLength": 1
+        },
+        "salt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "algorithm",
+        "salt",
+        "params"
+      ]
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "required": [
+    "magic",
+    "version",
+    "vaultId",
+    "createdAt",
+    "kdf",
+    "nonce"
+  ],
+  "title": "BackupHeader",
+  "description": "Header of backup file version 1 (02-TDD.md section 10.7). The vault export follows, encrypted with AES-256-GCM. The recovery key is never in the file. The kdf field names are to confirm in M33."
+}

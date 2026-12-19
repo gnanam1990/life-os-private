@@ -1,0 +1,11 @@
+{
+  "id": "alloc_01J00000000000000000000001",
+  "ledgerEntryId": "led_01J00000000000000000000001",
+  "obligationId": "obl_01J00000000000000000000001",
+  "amount": {
+    "amountMinor": 10000,
+    "currency": "USD"
+  },
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001"
+}

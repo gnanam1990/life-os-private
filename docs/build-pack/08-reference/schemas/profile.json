@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/profile.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^prof_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "member",
+        "approver",
+        "operator",
+        "viewer",
+        "auditor"
+      ]
+    },
+    "isChild": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "displayName",
+    "role",
+    "isChild"
+  ],
+  "title": "Profile",
+  "description": "A person on the machine. Stored in meta.db, outside any vault. A child profile has no financial credentials and no provider actions."
+}

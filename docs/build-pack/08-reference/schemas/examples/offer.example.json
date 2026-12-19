@@ -1,0 +1,48 @@
+{
+  "id": "offer_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "title": "Example Appliance Model X100",
+  "price": {
+    "value": {
+      "amountMinor": 64000,
+      "currency": "USD"
+    },
+    "label": "observed",
+    "observedAt": "2030-03-01T09:00:00Z"
+  },
+  "delivery": {
+    "value": {
+      "amountMinor": 6000,
+      "currency": "USD"
+    },
+    "label": "owner_entered"
+  },
+  "installation": {
+    "value": {
+      "amountMinor": 0,
+      "currency": "USD"
+    },
+    "label": "owner_entered"
+  },
+  "discount": {
+    "value": {
+      "amountMinor": 0,
+      "currency": "USD"
+    },
+    "label": "owner_entered"
+  },
+  "seller": "Example Seller",
+  "condition": "new",
+  "rating": 4.5,
+  "reviewCount": 120,
+  "url": "https://example.com/example-offer",
+  "match": "exact",
+  "excluded": false,
+  "sourceEndpoint": "example-provider/example.search",
+  "fetchedAt": "2030-03-01T09:00:00Z",
+  "runId": "run-example-0001",
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/error.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "VALIDATION_FAILED",
+        "CONFLICT_STALE_REVISION",
+        "NOT_FOUND",
+        "SCOPE_DENIED",
+        "NOT_SET_UP",
+        "SOURCE_UNAVAILABLE",
+        "RATE_LIMITED",
+        "COST_CAP_EXCEEDED",
+        "CURRENCY_MISMATCH",
+        "MODEL_ROUTE_NONE",
+        "LOCKED",
+        "APPROVAL_INVALID",
+        "INTERNAL"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "retryAfterSeconds": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "title": "ApiError",
+  "description": "The error object of the API envelope. Codes are those of 02-TDD.md section 6.3."
+}

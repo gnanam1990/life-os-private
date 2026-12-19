@@ -1,0 +1,18 @@
+{
+  "id": "quote_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "amount": {
+    "amountMinor": 42000,
+    "currency": "USD"
+  },
+  "includes": [
+    "labour",
+    "parts"
+  ],
+  "validUntil": "2030-03-08T23:59:59Z",
+  "evidenceId": "ev_01J00000000000000000000001",
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

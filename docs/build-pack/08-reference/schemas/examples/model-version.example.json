@@ -1,0 +1,16 @@
+{
+  "id": "model-version-example-0001",
+  "kind": "example_kind",
+  "eligibleEpisodeIds": [
+    "ep_01J00000000000000000000001"
+  ],
+  "testResults": [],
+  "promotedAt": null,
+  "rollbackTo": null,
+  "tainted": false,
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

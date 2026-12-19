@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/workspace.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ws_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "template": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "shopping",
+        "subscriptions",
+        "finance",
+        "family",
+        "home",
+        "office",
+        "startup",
+        "industry",
+        "trading",
+        "travel",
+        "property",
+        "vehicles",
+        "health",
+        "education",
+        "events",
+        "developer",
+        "custom"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modelRoute": {
+      "type": "string",
+      "enum": [
+        "states_only",
+        "text_with_preview",
+        "local",
+        "none"
+      ]
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "retentionDays": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "required": [
+    "id",
+    "template",
+    "name",
+    "modelRoute",
+    "retentionDays",
+    "vaultId",
+    "revision",
+    "createdAt",
+    "updatedAt"
+  ],
+  "title": "Workspace",
+  "description": "A role of the owner with its own records. Starts empty, nothing granted."
+}

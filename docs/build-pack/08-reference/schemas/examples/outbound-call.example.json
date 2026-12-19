@@ -1,0 +1,23 @@
+{
+  "id": "call_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "destination": "monid",
+  "provider": "example-provider",
+  "endpoint": "/example.search",
+  "fieldsSent": [
+    "modelNumber",
+    "market"
+  ],
+  "notSent": [
+    "envelope",
+    "trip",
+    "names",
+    "invoice"
+  ],
+  "at": "2030-03-01T09:00:00Z",
+  "latencyMs": 850,
+  "billedCostUsd": 0.01,
+  "runId": "run-example-0001",
+  "status": "ok",
+  "vaultId": "vault_01J00000000000000000000001"
+}

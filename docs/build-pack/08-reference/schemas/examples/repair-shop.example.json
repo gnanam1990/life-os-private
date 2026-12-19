@@ -1,0 +1,12 @@
+{
+  "id": "shop_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "name": "Example Repair Shop",
+  "rating": 4.2,
+  "reviewCount": 35,
+  "distanceKm": 3.5,
+  "sourceEndpoint": "example-provider/example.search",
+  "fetchedAt": "2030-03-01T09:00:00Z",
+  "runId": "run-example-0001",
+  "vaultId": "vault_01J00000000000000000000001"
+}
