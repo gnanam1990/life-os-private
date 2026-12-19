@@ -4,6 +4,15 @@ export default defineConfig({
   test: {
     include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tools/**/*.test.mjs'],
     environment: 'node',
-    coverage: { enabled: false },
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      include: ['packages/*/src/**/*.ts', 'apps/*/src/**/*.ts'],
+      exclude: ['**/__tests__/**'],
+      thresholds: {
+        'packages/core/src/money/**': { lines: 100, functions: 100, statements: 100, branches: 100 },
+        'packages/core/src/engine/**': { lines: 100, functions: 100, statements: 100, branches: 100 },
+      },
+    },
   },
 });
