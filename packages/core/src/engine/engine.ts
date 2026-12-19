@@ -1,5 +1,5 @@
 import type { LabeledMoney, Money } from '@lifeos/contracts';
-import { add, subtract } from '../money/money.js';
+import { subtract } from '../money/money.js';
 import { isMissing, isStale, sumLabeled } from '../labels/labels.js';
 
 export interface TripComponentInput {
@@ -67,9 +67,15 @@ export function tripTotal(components: readonly TripComponentInput[]): Money | nu
   return { amountMinor: total, currency: first.amount.currency };
 }
 
+export function expired(deadline: string, now: string): boolean {
+  // A date-only deadline lasts to the end of that day; a datetime deadline ends at its exact time.
+  if (deadline.length === 10) return asDay(now) > deadline;
+  return deadline < now;
+}
+
 export function repairCost(quote: RepairQuoteInput | null, now: string): CostResult {
   if (quote === null) return { kind: 'missing' };
-  if (quote.validUntil !== null && asDay(quote.validUntil) < asDay(now)) return { kind: 'stale' };
+  if (quote.validUntil !== null && expired(quote.validUntil, now)) return { kind: 'stale' };
   return { kind: 'ok', amount: quote.amount };
 }
 
@@ -88,7 +94,8 @@ export function replacementDelivered(parts: ReplacementInput, currency: string):
   if (!isMissing(parts.installation) && parts.installation.value !== null) {
     amount = { amountMinor: amount.amountMinor + parts.installation.value.amountMinor, currency };
   }
-  if (!isMissing(parts.discount) && parts.discount.value !== null) {
+  // Only confirmed discounts count: observed or owner-entered, never estimated.
+  if (!isMissing(parts.discount) && parts.discount.value !== null && (parts.discount.label === 'observed' || parts.discount.label === 'owner_entered')) {
     amount = { amountMinor: amount.amountMinor - parts.discount.value.amountMinor, currency };
   }
   return { kind: 'ok', amount };
@@ -172,7 +179,11 @@ function scenarioFor(
 }
 
 export function buildScenarios(input: EngineInput): readonly ScenarioOutput[] {
-  const baseFreeResult = subtract(input.envelope, tripTotal(input.trip) ?? { amountMinor: 0, currency: input.currency });
+  const total = tripTotal(input.trip);
+  const selectedCount = input.trip.filter((c) => c.locked || c.enabled).length;
+  // Mixed currencies cannot be totalled: no scenario may make a trip look free.
+  if (selectedCount > 0 && total === null) return [];
+  const baseFreeResult = subtract(input.envelope, total ?? { amountMinor: 0, currency: input.currency });
   const baseFree = baseFreeResult.ok ? baseFreeResult.value : null;
   if (baseFree === null) return [];
 
@@ -192,23 +203,24 @@ export function buildScenarios(input: EngineInput): readonly ScenarioOutput[] {
 
   for (const component of input.trip) {
     if (component.locked || !component.enabled) continue;
-    const removalFreeResult = add(baseFree, component.amount);
-    if (!removalFreeResult.ok) continue;
-    if (component.refundableUntil !== null && asDay(component.refundableUntil) < asDay(input.now)) {
+    // Every component here shares the envelope currency: mixed trips returned [] above.
+    const removalFree: Money = { amountMinor: baseFree.amountMinor + component.amount.amountMinor, currency: baseFree.currency };
+    // A removal credits a refund only when its terms exist and have not expired.
+    if (component.refundableUntil === null || expired(component.refundableUntil, input.now)) {
       scenarios.push({
         optionId: 'replace',
         removedComponentIds: [component.id],
-        free: removalFreeResult.value,
+        free: removalFree,
         cost: null,
         remaining: null,
         state: 'incomplete',
-        withdrawnReason: 'refund_expired',
+        withdrawnReason: component.refundableUntil === null ? 'refund_unconfirmed' : 'refund_expired',
       });
       continue;
     }
     if (input.replacement !== null) {
       const replCost = replacementDelivered(input.replacement, input.currency);
-      scenarios.push(scenarioFor('replace', replCost, removalFreeResult.value, input.tightMargin, [component.id]));
+      scenarios.push(scenarioFor('replace', replCost, removalFree, input.tightMargin, [component.id]));
     }
   }
 
