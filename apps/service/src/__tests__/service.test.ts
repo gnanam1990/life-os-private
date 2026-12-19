@@ -120,8 +120,8 @@ describe('http host', () => {
     const listed = await fetch(`${base}/v1/cases`, {
       headers: { authorization: `Bearer ${TOKEN}`, 'x-vault-id': VAULT },
     });
-    const listBody = (await listed.json()) as { success: boolean; data: unknown[] };
+    const listBody = (await listed.json()) as { success: boolean; data: { cases: unknown[] } };
     expect(listBody.success).toBe(true);
-    expect(listBody.data.length).toBe(1);
+    expect(listBody.data.cases.length).toBe(1);
   });
 });

@@ -97,10 +97,11 @@ describe('case lifecycle', () => {
 
     const got = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
     expect(got.success).toBe(true);
-    expect((got.data as { template: string }).template).toBe('repair_or_replace');
+    expect((got.data as { case: { template: string } }).case.template).toBe('repair_or_replace');
 
     const list = await core.handle(req({ method: 'GET', path: '/v1/cases' }));
-    expect((list.data as unknown[]).length).toBe(1);
+    expect((list.data as { cases: unknown[]; countsByState: Record<string, number> }).cases.length).toBe(1);
+    expect((list.data as { countsByState: Record<string, number> }).countsByState['open']).toBe(1);
 
     const patched = await core.handle(
       req({
@@ -124,7 +125,7 @@ describe('case lifecycle', () => {
     expect(replay.success).toBe(true);
     expect((replay.data as { revision: number }).revision).toBe(2);
     const after = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
-    expect((after.data as { state: string }).state).toBe('waiting');
+    expect((after.data as { case: { state: string } }).case.state).toBe('waiting');
 
     const stale = await core.handle(
       req({
@@ -204,7 +205,7 @@ describe('restart restores state (T20)', () => {
     const core2 = createLifeOs(ports2);
     const got = await core2.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
     expect(got.success).toBe(true);
-    expect((got.data as { id: string }).id).toBe(caseId);
+    expect((got.data as { case: { id: string } }).case.id).toBe(caseId);
     await core2.dispose();
     await rm(first.dir, { recursive: true, force: true });
   });

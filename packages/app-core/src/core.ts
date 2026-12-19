@@ -172,14 +172,20 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!repos) return fail('LOCKED', 'vault unavailable');
     const found = await repos.cases.findById(req.context.vaultId, id);
     if (!found) return fail('NOT_FOUND', 'no such case');
-    return ok(found, { revision: found.revision });
+    // The documented payload: the case with its offers, scenarios and labels.
+    // Shops and opinions have no store yet; a case records them only after a lookup.
+    const offers = (await repos.offers.findAll(req.context.vaultId)).filter((o) => o.caseId === id);
+    const scenarios = (await repos.scenarios.findAll(req.context.vaultId)).filter((s) => s.caseId === id);
+    return ok({ case: found, offers, shops: [], scenarios, opinions: [], labels: [] }, { revision: found.revision });
   }
 
   async function listCases(req: CoreRequest): Promise<ApiEnvelope> {
     const repos = await reposFor(req.context.vaultId);
     if (!repos) return fail('LOCKED', 'vault unavailable');
     const all = await repos.cases.findAll(req.context.vaultId);
-    return ok(all, { total: all.length });
+    const countsByState: Record<string, number> = {};
+    for (const c of all) countsByState[c.state] = (countsByState[c.state] ?? 0) + 1;
+    return ok({ cases: all, countsByState }, { total: all.length });
   }
 
   async function patchCase(req: CoreRequest, id: string): Promise<ApiEnvelope> {
