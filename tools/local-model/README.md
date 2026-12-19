@@ -38,12 +38,14 @@ Point the app at them. For the service host (`pnpm dev`), in `.env.local` or the
 OPENAI_BASE_URL=http://127.0.0.1:11434
 OPENAI_MODEL=lifeos-screen
 OPENAI_REASONING_EFFORT=none
+OPENAI_DRAFT_MODEL=lifeos-draft
 LOCAL_MODEL_BASE_URL=http://127.0.0.1:11434
-LOCAL_MODEL_NAME=lifeos-draft
+LOCAL_MODEL=lifeos-draft
 ```
 
-Then save any non-empty value as `OPENAI_API_KEY` on the Connections screen
-(Ollama ignores it, but the model client needs a key to be set).
+Then save any non-empty value as `OPENAI_API_KEY` (and `LOCAL_MODEL_API_KEY`
+for the drafts `local` route) on the Connections screen. Ollama ignores it,
+but the model clients need a key to be set.
 `OPENAI_REASONING_EFFORT=none` is required for Gemma 4: it thinks by default,
 and without this the screen request runs out of time and context and the app
 falls back to the fixed screen.

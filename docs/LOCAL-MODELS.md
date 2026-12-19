@@ -62,12 +62,13 @@ Service host (`.env.local` or the shell):
 OPENAI_BASE_URL=http://127.0.0.1:11434
 OPENAI_MODEL=lifeos-screen
 OPENAI_REASONING_EFFORT=none
+OPENAI_DRAFT_MODEL=lifeos-draft
 LOCAL_MODEL_BASE_URL=http://127.0.0.1:11434
-LOCAL_MODEL_NAME=lifeos-draft
+LOCAL_MODEL=lifeos-draft
 ```
 
-Save any non-empty value as `OPENAI_API_KEY` on the Connections screen; Ollama
-ignores it. A trained adapter is served as `lifeos-firstchoice` (see below).
+Save any non-empty value as `OPENAI_API_KEY` (and, for the drafts `local`
+route, `LOCAL_MODEL_API_KEY`) on the Connections screen; Ollama ignores it. A trained adapter is served as `lifeos-firstchoice` (see below).
 The desktop shell reads `LIFEOS_MODEL_BASE_URL` and `LIFEOS_MODEL`; passing the
 reasoning setting there is left to the M16/M36 owner of `apps/desktop/src/compose.ts`.
 
