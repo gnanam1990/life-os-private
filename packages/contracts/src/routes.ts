@@ -59,7 +59,7 @@ const listOf = (schema: z.ZodTypeAny) => objectResponse(z.array(schema));
 
 export const ROUTES: readonly RouteSpec[] = [
   // First case (02-TDD.md 6.1)
-  { method: 'POST', path: '/v1/imports', request: z.strictObject({ mime: z.string().min(1), csvText: z.string().optional(), mapping: z.strictObject({ date: z.string(), description: z.string(), amount: z.string(), currency: z.string().optional() }).optional(), separator: z.enum(['.', ',']).optional() }), response: z.unknown() },
+  { method: 'POST', path: '/v1/imports', request: z.strictObject({ mime: z.string().min(1), csvText: z.string().optional(), mapping: z.strictObject({ date: z.string(), description: z.string(), amount: z.string(), currency: z.string().optional() }).optional(), separator: z.enum(['.', ',']).optional(), contentBase64: z.string().optional(), caseId: z.string().optional() }), response: z.unknown() },
   { method: 'POST', path: '/v1/cases', request: z.unknown(), response: objectResponse(z.strictObject({ caseId, revision: z.number().int().min(1), missing: z.array(z.string()) })) },
   { method: 'GET', path: '/v1/cases', request: z.undefined(), response: objectResponse(z.strictObject({ cases: z.array(CaseSchema), countsByState: z.partialRecord(z.enum(['open', 'waiting', 'watching', 'done']), z.number().int().min(0)) })) },
   { method: 'GET', path: '/v1/cases/{id}', request: z.undefined(), response: objectResponse(z.strictObject({ case: CaseSchema, offers: z.array(OfferSchema), shops: z.array(RepairShopSchema), scenarios: z.array(ScenarioSchema), opinions: z.array(OpinionSchema), labels: z.array(LabeledMoneySchema) })) },

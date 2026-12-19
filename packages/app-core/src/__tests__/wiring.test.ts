@@ -1,0 +1,228 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { DraftWriter, OcrClient, Ports, SecretName } from '@lifeos/contracts';
+import { NodeDbFactory } from '@lifeos/store/drivers/node';
+import { createLifeOs, type CoreRequest, type LifeOs } from '../core.js';
+
+const VAULT = `vault_${'0'.repeat(25)}W`;
+let counter = 0;
+
+function makePorts(dataDir: string, extra: Partial<Ports> = {}): Ports {
+  const keys = new Map<string, Uint8Array>();
+  const secrets = new Map<string, string>();
+  let tick = Date.parse('2026-12-19T00:00:00.000Z');
+  return {
+    clock: { now: () => new Date((tick += 7)), timezone: () => 'UTC' },
+    dbFactory: new NodeDbFactory(dataDir),
+    keyProvider: {
+      async getVaultKey(id: string) {
+        const k = keys.get(id);
+        return k ? { ok: true as const, value: k } : { ok: false as const, error: 'NOT_FOUND' as const };
+      },
+      async createVaultKey(id: string) {
+        const k = crypto.getRandomValues(new Uint8Array(32));
+        keys.set(id, k);
+        return k;
+      },
+      async deleteVaultKey(id: string) {
+        keys.delete(id);
+      },
+    },
+    secretStore: {
+      has: async (n: SecretName) => secrets.has(n),
+      get: async (n: SecretName) => secrets.get(n) ?? null,
+      set: async (n: SecretName, v: string) => void secrets.set(n, v),
+      delete: async (n: SecretName) => void secrets.delete(n),
+    },
+    httpClient: { request: async () => ({ ok: false as const, error: 'NETWORK' as const }) },
+    ...extra,
+  };
+}
+
+function call(core: LifeOs, method: string, path: string, body?: unknown, ctx: Partial<CoreRequest['context']> = {}) {
+  counter += 1;
+  return core.handle({
+    method,
+    path,
+    ...(body !== undefined ? { body } : {}),
+    query: {},
+    context: { actorId: 'owner', vaultId: VAULT, requestId: `rid-${counter}`, ...ctx },
+  });
+}
+
+const INR = (amountMinor: number) => ({ amountMinor, currency: 'INR' });
+const dirs: string[] = [];
+const cores: LifeOs[] = [];
+
+async function freshCore(extra: Partial<Ports> = {}): Promise<LifeOs> {
+  const dir = await mkdtemp(join(tmpdir(), 'lifeos-wiring-'));
+  dirs.push(dir);
+  const core = createLifeOs(makePorts(dir, extra));
+  cores.push(core);
+  return core;
+}
+
+afterEach(async () => {
+  for (const c of cores.splice(0)) await c.dispose();
+  for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true, maxRetries: 5 });
+});
+
+async function openCase(core: LifeOs, template = 'repair_or_replace'): Promise<string> {
+  const res = await call(core, 'POST', '/v1/cases', { template, objective: 'Fridge LG GL-T292RPZY stopped cooling', currency: 'INR' });
+  expect(res.success).toBe(true);
+  return (res.data as { caseId: string }).caseId;
+}
+
+describe('case opened without a workspace', () => {
+  it('lands in a named default workspace for its template, created once', async () => {
+    const core = await freshCore();
+    const a = await openCase(core);
+    await openCase(core);
+    const ws = await call(core, 'GET', '/v1/workspaces');
+    const list = ws.data as { id: string; name: string; template: string }[];
+    expect(list).toHaveLength(1);
+    expect(list[0]?.name).toBe('Home assets and repair');
+    const got = await call(core, 'GET', `/v1/cases/${a}`);
+    expect((got.data as { workspaceName: string }).workspaceName).toBe('Home assets and repair');
+  });
+});
+
+describe('owner-entered case inputs feed the comparison', () => {
+  it('stores envelope, quote, trip and a manual offer, and preview computes from them', async () => {
+    const core = await freshCore();
+    const id = await openCase(core);
+    expect((await call(core, 'PUT', `/v1/cases/${id}/envelope`, { amount: INR(5_000_000), tightMargin: INR(500_000) })).success).toBe(true);
+    expect((await call(core, 'PUT', `/v1/cases/${id}/quote`, { amount: INR(1_200_000), includes: ['compressor'], validUntil: '2027-01-10' })).success).toBe(true);
+    const trip = await call(core, 'POST', `/v1/cases/${id}/trip-components`, { name: 'Flights', amount: INR(2_000_000), locked: true, refundableUntil: '2027-01-05' });
+    expect(trip.success).toBe(true);
+    const offer = await call(core, 'POST', `/v1/cases/${id}/offers`, {
+      title: 'LG GL-T292RPZY', seller: 'Local store', price: INR(2_600_000), delivery: INR(0), installation: INR(0), discount: INR(0),
+      condition: 'new', url: 'https://example.org/listing',
+    });
+    expect(offer.success).toBe(true);
+    expect((offer.data as { price: { label: string } }).price.label).toBe('owner_entered');
+
+    const got = (await call(core, 'GET', `/v1/cases/${id}`)).data as { envelope: unknown; quote: unknown; tripComponents: unknown[]; offers: unknown[] };
+    expect(got.envelope).not.toBeNull();
+    expect(got.quote).not.toBeNull();
+    expect(got.tripComponents).toHaveLength(1);
+    expect(got.offers).toHaveLength(1);
+
+    const preview = await call(core, 'POST', `/v1/cases/${id}/preview`);
+    const rows = preview.data as { optionId: string; state: string; remaining: { amountMinor: number } | null }[];
+    const repair = rows.find((r) => r.optionId === 'repair');
+    expect(repair?.state).toBe('fits');
+    expect(repair?.remaining?.amountMinor).toBe(5_000_000 - 2_000_000 - 1_200_000);
+  });
+
+  it('refuses a figure in another currency and an update without a revision', async () => {
+    const core = await freshCore();
+    const id = await openCase(core);
+    const usd = await call(core, 'PUT', `/v1/cases/${id}/envelope`, { amount: { amountMinor: 100, currency: 'USD' }, tightMargin: INR(0) });
+    expect(usd.error?.code).toBe('CURRENCY_MISMATCH');
+    await call(core, 'PUT', `/v1/cases/${id}/envelope`, { amount: INR(100), tightMargin: INR(0) });
+    const again = await call(core, 'PUT', `/v1/cases/${id}/envelope`, { amount: INR(200), tightMargin: INR(0) });
+    expect(again.error?.code).toBe('VALIDATION_FAILED');
+    const withRev = await call(core, 'PUT', `/v1/cases/${id}/envelope`, { amount: INR(200), tightMargin: INR(0) }, { expectedRevision: 1 });
+    expect(withRev.success).toBe(true);
+  });
+});
+
+describe('decisions, watches, plans and vaults read models', () => {
+  it('moves the case through waiting and done and lists the decision with its title', async () => {
+    const core = await freshCore();
+    const id = await openCase(core);
+    const dec = await call(core, 'POST', `/v1/cases/${id}/decision`, { choice: 'repair', reason: 'cheaper', checkInDate: '2027-01-20', isException: false });
+    expect(dec.success).toBe(true);
+    expect(((await call(core, 'GET', `/v1/cases/${id}`)).data as { case: { state: string } }).case.state).toBe('waiting');
+    const list = (await call(core, 'GET', '/v1/decisions')).data as { decisions: { id: string; title: string; revision: number }[] };
+    expect(list.decisions[0]?.title).toContain('Fridge');
+    const decision = list.decisions[0]!;
+    const patched = await call(core, 'PATCH', `/v1/decisions/${decision.id}`, { isException: true }, { expectedRevision: decision.revision });
+    expect(patched.success).toBe(true);
+    const out = await call(core, 'POST', `/v1/cases/${id}/outcome`, { outcome: 'Owner-reported', outcomeDate: '2027-01-21' }, { expectedRevision: decision.revision + 1 });
+    expect(out.success).toBe(true);
+    expect(((await call(core, 'GET', `/v1/cases/${id}`)).data as { case: { state: string } }).case.state).toBe('done');
+
+    const plans = (await call(core, 'GET', '/v1/plans')).data as { days: { date: string; items: string[] }[] };
+    expect(plans.days.some((d) => d.date === '2027-01-20' && d.items.some((i) => i.startsWith('Check-in')))).toBe(true);
+  });
+
+  it('lists watches with their observations and spend, and summarises the vault', async () => {
+    const core = await freshCore();
+    const id = await openCase(core);
+    const watch = await call(core, 'POST', '/v1/watches', {
+      caseId: id, subject: { modelNumber: 'GL-T292RPZY', market: 'IN', condition: 'new' }, target: INR(2_400_000),
+      everyHours: 24, limits: { callsPerDay: 1, totalSpendUsd: 1, endDate: '2027-02-01' },
+    });
+    expect(watch.success).toBe(true);
+    const watches = (await call(core, 'GET', '/v1/watches')).data as { watches: { observations: unknown[]; spentUsd: number }[] };
+    expect(watches.watches).toHaveLength(1);
+    expect(watches.watches[0]?.spentUsd).toBe(0);
+    const vaults = (await call(core, 'GET', '/v1/vaults')).data as { vaults: { id: string; storedFields: string[]; workspaces: unknown[] }[] };
+    expect(vaults.vaults[0]?.id).toBe(VAULT);
+    expect(vaults.vaults[0]?.storedFields.some((f) => f.startsWith('cases'))).toBe(true);
+    expect(vaults.vaults[0]?.workspaces).toHaveLength(1);
+  });
+
+  it('reads a query string carried in the path, as IPC and in-process hosts send it', async () => {
+    const core = await freshCore();
+    expect((await call(core, 'GET', '/v1/actions?state=awaiting_approval')).success).toBe(true);
+    expect((await call(core, 'GET', '/v1/actions?state=nonsense')).error?.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('computes a scorecard from stored episodes', async () => {
+    const core = await freshCore();
+    await openCase(core);
+    const sc = (await call(core, 'GET', '/v1/scorecard')).data as { families: { measures: { key: string }[] }[] };
+    expect(sc.families[0]?.measures.map((m) => m.key)).toContain('final_choice_changes');
+  });
+});
+
+const REGION = { page: 1, x: 10, y: 20, w: 100, h: 12 };
+const fakeOcr: OcrClient = {
+  read: async () => ({
+    ok: true,
+    value: { fields: { modelNumber: { text: 'GL-T292RPZY', region: REGION, confidence: 0.98, perChar: [0.99] } } },
+  }),
+};
+
+describe('invoice files and voice questions', () => {
+  it('answers NOT_SET_UP when no reader is configured', async () => {
+    const core = await freshCore();
+    const res = await call(core, 'POST', '/v1/imports', { mime: 'image/png', contentBase64: 'iVBORw0KGgo=' });
+    expect(res.error?.code).toBe('NOT_SET_UP');
+  });
+
+  it('reads a file through the OCR port, stores it, and answers a question citing its region', async () => {
+    const core = await freshCore({ ocrClient: fakeOcr });
+    const res = await call(core, 'POST', '/v1/imports', { mime: 'image/png', contentBase64: 'iVBORw0KGgo=' });
+    expect(res.success).toBe(true);
+    expect((res.data as { reading: { fields: { modelNumber: { text: string } } } }).reading.fields.modelNumber.text).toBe('GL-T292RPZY');
+    const answer = await call(core, 'POST', '/v1/voice/questions', { transcript: 'What is the model number?' });
+    expect(answer.success).toBe(true);
+    expect((answer.data as { source: { region: unknown } }).source.region).toEqual(REGION);
+    const none = await call(core, 'POST', '/v1/voice/questions', { transcript: 'When did I buy it?' });
+    expect(none.error?.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('POST /v1/drafts', () => {
+  const body = { purpose: 'reply', route: 'text_with_preview', previewedText: 'Please confirm the repair date.', previewHash: 'a'.repeat(64) };
+
+  it('answers NOT_SET_UP without a drafting endpoint', async () => {
+    const core = await freshCore();
+    expect((await call(core, 'POST', '/v1/drafts', body)).error?.code).toBe('NOT_SET_UP');
+  });
+
+  it('returns the writer text and maps a route refusal', async () => {
+    const writer: DraftWriter = {
+      draft: async (input) => (input.route === 'local' ? { ok: false, error: 'ROUTE_DENIED' } : { ok: true, value: { text: 'Draft text' } }),
+    };
+    const core = await freshCore({ draftWriter: writer });
+    expect((await call(core, 'POST', '/v1/drafts', body)).data).toEqual({ text: 'Draft text' });
+    expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local' })).error?.code).toBe('MODEL_ROUTE_NONE');
+  });
+});

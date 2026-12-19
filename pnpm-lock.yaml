@@ -339,6 +339,9 @@ importers:
       '@lifeos/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@lifeos/model':
+        specifier: workspace:*
+        version: link:../../packages/model
       '@lifeos/openui-lib':
         specifier: workspace:*
         version: link:../../packages/openui-lib

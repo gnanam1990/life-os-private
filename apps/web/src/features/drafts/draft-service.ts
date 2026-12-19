@@ -1,5 +1,5 @@
 import type { Transport } from '../../transport.js';
-import type { TextDraftRoute } from '../../../../../packages/model/src/drafts/index.js';
+import type { TextDraftRoute } from '@lifeos/model/drafts';
 
 export interface ServiceDraftRequest {
   purpose: 'reply' | 'reminder' | 'notice';

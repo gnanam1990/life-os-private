@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { createServer, type Server } from 'node:http';
 import type { Ports } from '@lifeos/contracts';
-import { createLifeOs } from '@lifeos/app-core';
+import { createLifeOs, type LifeOs } from '@lifeos/app-core';
 
 export function serveOnLoopback(app: Hono, port: number): Server {
   const server = createServer((req, res) => {
@@ -44,7 +44,7 @@ export interface ServiceOptions {
  * app opened. Windows refuses to delete an open SQLite file, so callers must
  * dispose before removing the data directory or exiting.
  */
-export type ServiceApp = Hono & { dispose(): Promise<void> };
+export type ServiceApp = Hono & { core: LifeOs; dispose(): Promise<void> };
 
 export function createServiceApp(options: ServiceOptions): ServiceApp {
   const core = createLifeOs(options.ports);
@@ -114,7 +114,7 @@ export function createServiceApp(options: ServiceOptions): ServiceApp {
     return c.json(envelope, envelope.success ? 200 : 422);
   });
 
-  return Object.assign(app, { dispose: () => core.dispose() });
+  return Object.assign(app, { core, dispose: () => core.dispose() });
 }
 
 export { createLifeOs };

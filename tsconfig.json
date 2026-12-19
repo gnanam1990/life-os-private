@@ -24,6 +24,7 @@
     "packages/*/src/**/*.ts",
     "packages/*/src/**/*.tsx",
     "apps/*/src/**/*.ts",
+    "apps/*/src/**/*.tsx",
     "vitest.config.ts"
   ],
   "exclude": [

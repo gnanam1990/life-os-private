@@ -40,6 +40,11 @@ import { createGrant, deleteGrant, type GrantRouteDeps } from './routes/grants.j
 import { approveAction, handoffAction, prepareAction, rejectAction, type ActionRouteDeps } from './routes/actions.js';
 import { engageLock, exportBackup, importBackup, lockBlocks, type PanicLockState, appendEntry, verifyChain, type JournalEntry, type BackupFile } from '@lifeos/core';
 import { captureEpisode, finalChoice, firstChoice, listEpisodes, patchMemoryEpisode, revokeMemoryEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
+import { addOwnerOffer, addTripComponent, patchTripComponent, putEnvelope, putQuote, type CaseInputDeps } from './routes/case-inputs.js';
+import { listDecisions, listPlans, listWatches, patchDecision, vaultSummary, type ListDeps } from './routes/lists.js';
+import { answerQuestion, createDraft, DocumentReadingSchema, importFile, type DocumentDeps, type DocumentReading } from './routes/documents.js';
+import { scorecardResponse } from './routes/scorecard.js';
+import { defaultWorkspaceFor } from './default-workspace.js';
 
 export type ErrorCode =
   | 'VALIDATION_FAILED'
@@ -68,6 +73,14 @@ export interface CoreRequest {
     requestId: string;
     expectedRevision?: number;
   };
+}
+
+function withQueryFromPath(req: CoreRequest): CoreRequest {
+  const mark = req.path.indexOf('?');
+  if (mark < 0) return req;
+  const query: Record<string, string> = { ...(req.query ?? {}) };
+  for (const [k, v] of new URLSearchParams(req.path.slice(mark + 1))) query[k] = v;
+  return { ...req, path: req.path.slice(0, mark), query };
 }
 
 function ok(data: unknown, meta: Record<string, unknown> = {}): ApiEnvelope {
@@ -104,6 +117,7 @@ interface VaultRepos {
   grants: Repository<import('@lifeos/contracts').Grant>;
   actions: Repository<import('@lifeos/contracts').Action>;
   episodes: Repository<import('@lifeos/contracts').Episode>;
+  documents: Repository<DocumentReading>;
 }
 
 const MIGRATIONS = [...ledgerMigrations];
@@ -153,6 +167,7 @@ export function createLifeOs(ports: Ports): LifeOs {
         grants: new Repository(db, GrantSchema, 'grant', key),
         actions: new Repository(db, ActionSchema, 'action', key),
         episodes: new Repository(db, EpisodeSchema, 'episode', key),
+        documents: new Repository(db, DocumentReadingSchema, 'document_reading', key),
       };
     })();
     vaults.set(vaultId, pending);
@@ -226,6 +241,33 @@ export function createLifeOs(ports: Ports): LifeOs {
     return { episodes: repos.episodes, workspaceIsHealth: false, nowIso, newId };
   }
 
+  async function moveCaseState(repos: VaultRepos, vaultId: string, caseId: string, state: Case['state'], requestId: string): Promise<void> {
+    const current = await repos.cases.findById(vaultId, caseId);
+    if (current === null || current.state === state) return;
+    await repos.cases.update({ ...current, state, updatedAt: nowIso() }, { requestId, expectedRevision: current.revision });
+  }
+
+  function caseInputDeps(repos: VaultRepos): CaseInputDeps {
+    return { ...repos, nowIso, newId };
+  }
+
+  function listDeps(repos: VaultRepos): ListDeps {
+    return {
+      ...repos,
+      nowIso,
+      countsByTable: async (vaultId) => {
+        const tables = { cases: repos.cases, offers: repos.offers, decisions: repos.decisions, watches: repos.watches, documents: repos.documents, receipts: repos.receipts, workspaces: repos.workspaces };
+        const counts: Record<string, number> = {};
+        for (const [name, repo] of Object.entries(tables)) counts[name] = (await (repo as Repository<{ id: string; vaultId: string }>).findAll(vaultId)).length;
+        return counts;
+      },
+    };
+  }
+
+  function documentDeps(repos: VaultRepos): DocumentDeps {
+    return { documents: repos.documents, ocrClient: ports.ocrClient, nowIso, newId };
+  }
+
   async function journal(vaultId: string, kind: string, summary: string): Promise<void> {
     const entries = journalByVault.get(vaultId) ?? [];
     const entry = await appendEntry(entries, { at: nowIso(), kind, summary });
@@ -243,9 +285,15 @@ export function createLifeOs(ports: Ports): LifeOs {
       return fail('VALIDATION_FAILED', 'template, objective and currency are required strings');
     }
     const stamp = nowIso();
+    let workspaceId = req.context.workspaceId;
+    if (workspaceId === undefined) {
+      const ws = await defaultWorkspaceFor(template, { workspaces: repos.workspaces, vaultId: req.context.vaultId, nowIso, newId });
+      if (ws === null) return fail('VALIDATION_FAILED', 'no workspace for this kind of case');
+      workspaceId = ws.id;
+    }
     const candidate = {
       id: newId('case'),
-      workspaceId: req.context.workspaceId ?? `ws_${ulid(ports.clock.now().getTime())}`,
+      workspaceId,
       template,
       state: 'open',
       objective,
@@ -278,9 +326,37 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!found) return fail('NOT_FOUND', 'no such case');
     // The documented payload: the case with its offers, scenarios and labels.
     // Shops and opinions have no store yet; a case records them only after a lookup.
-    const offers = (await repos.offers.findAll(req.context.vaultId)).filter((o) => o.caseId === id);
-    const scenarios = (await repos.scenarios.findAll(req.context.vaultId)).filter((s) => s.caseId === id);
-    return ok({ case: found, offers, shops: [], scenarios, opinions: [], labels: [] }, { revision: found.revision });
+    const vaultId = req.context.vaultId;
+    const own = <T extends { caseId: string | null }>(rows: readonly T[]) => rows.filter((r) => r.caseId === id);
+    const offers = own(await repos.offers.findAll(vaultId));
+    const scenarios = own(await repos.scenarios.findAll(vaultId));
+    // The owner-entered inputs travel with the case so a page can recompute
+    // the comparison in code (sliders, toggles) without another round trip.
+    const envelope = await repos.envelopes.findById(vaultId, id);
+    const quote = own(await repos.quotes.findAll(vaultId))[0] ?? null;
+    const tripComponents = own(await repos.tripComponents.findAll(vaultId));
+    const decision = own(await repos.decisions.findAll(vaultId))[0] ?? null;
+    const watches = own(await repos.watches.findAll(vaultId));
+    const documents = own(await repos.documents.findAll(vaultId));
+    const workspace = await repos.workspaces.findById(vaultId, found.workspaceId);
+    return ok(
+      {
+        case: found,
+        workspaceName: workspace?.name ?? null,
+        offers,
+        shops: [],
+        scenarios,
+        opinions: [],
+        labels: [],
+        envelope,
+        quote,
+        tripComponents,
+        decision,
+        watches,
+        documents,
+      },
+      { revision: found.revision },
+    );
   }
 
   async function listCases(req: CoreRequest): Promise<ApiEnvelope> {
@@ -474,6 +550,8 @@ export function createLifeOs(ports: Ports): LifeOs {
     if (!parsed.success) return fail('VALIDATION_FAILED', 'decision failed validation');
     const written = await repos.decisions.create(parsed.data, { requestId: req.context.requestId });
     if (!written.ok) return fail('INTERNAL', 'write failed');
+    // A decided case waits for its check-in; the outcome later closes it.
+    await moveCaseState(repos, found.vaultId, found.id, 'waiting', `${req.context.requestId}:case-waiting`);
     // Completing the decision completes the case's memory: the episode records
     // the final choice and the reason instead of staying blank.
     const episodes = await repos.episodes.findAll(req.context.vaultId);
@@ -514,6 +592,7 @@ export function createLifeOs(ports: Ports): LifeOs {
       expectedRevision: req.context.expectedRevision,
     });
     if (!written.ok) return fail(written.error as ErrorCode, 'update rejected');
+    await moveCaseState(repos, req.context.vaultId, id, 'done', `${req.context.requestId}:case-done`);
     const episodes = await repos.episodes.findAll(req.context.vaultId);
     const episode = episodes.find((ep) => ep.caseId === id && ep.revokedAt === null);
     if (episode !== undefined) {
@@ -654,6 +733,9 @@ export function createLifeOs(ports: Ports): LifeOs {
         renewalCasesOpened: opened,
       });
     }
+    if (typeof (body as { contentBase64?: unknown } | undefined)?.contentBase64 === 'string') {
+      return importFile(req, documentDeps(repos));
+    }
     if (!ports.ocrClient) return fail('NOT_SET_UP', 'ocr is not set up; typed entry still works');
     return fail('VALIDATION_FAILED', 'provide csvText with mapping and separator, or attach a file for OCR');
   }
@@ -727,7 +809,10 @@ export function createLifeOs(ports: Ports): LifeOs {
   async function receipts(req: CoreRequest): Promise<ApiEnvelope> {
     const repos = await reposFor(req.context.vaultId);
     if (!repos) return fail('LOCKED', 'vault unavailable');
-    const all = await repos.receipts.findAll(req.context.vaultId);
+    const caseFilter = req.query?.['case'];
+    const all = (await repos.receipts.findAll(req.context.vaultId)).filter(
+      (r) => caseFilter === undefined || caseFilter === '' || (r as { caseId?: unknown }).caseId === caseFilter,
+    );
     return ok(all, { total: all.length });
   }
 
@@ -791,9 +876,46 @@ export function createLifeOs(ports: Ports): LifeOs {
     return ok({ set: false });
   }
 
-  async function handle(req: CoreRequest): Promise<ApiEnvelope> {
+  // Read models and owner-entered case inputs (routes/lists.ts, case-inputs.ts,
+  // documents.ts). Returns null when the request is for another route.
+  async function routeLists(req: CoreRequest): Promise<ApiEnvelope | null> {
+    const { method, path } = req;
+    const casePath = /^\/v1\/cases\/([^/]+)\/(envelope|quote|trip-components|offers)(?:\/([^/]+))?$/.exec(path);
+    const decisionPath = /^\/v1\/decisions\/([^/]+)$/.exec(path);
+    const listed =
+      (method === 'GET' && ['/v1/decisions', '/v1/watches', '/v1/vaults', '/v1/plans', '/v1/scorecard'].includes(path)) ||
+      (method === 'PATCH' && decisionPath !== null) ||
+      (method === 'POST' && path === '/v1/voice/questions') ||
+      casePath !== null;
+    if (!listed) return null;
+    const repos = await reposFor(req.context.vaultId);
+    if (!repos) return fail('LOCKED', 'vault unavailable');
+    if (method === 'GET' && path === '/v1/decisions') return listDecisions(req, listDeps(repos));
+    if (method === 'GET' && path === '/v1/watches') return listWatches(req, listDeps(repos));
+    if (method === 'GET' && path === '/v1/vaults') return vaultSummary(req, listDeps(repos));
+    if (method === 'GET' && path === '/v1/plans') return listPlans(req, listDeps(repos));
+    if (method === 'GET' && path === '/v1/scorecard') return scorecardResponse(await repos.episodes.findAll(req.context.vaultId));
+    if (method === 'PATCH' && decisionPath !== null) return patchDecision(req, decisionPath[1] as string, listDeps(repos));
+    if (method === 'POST' && path === '/v1/voice/questions') return answerQuestion(req, documentDeps(repos));
+    const [, caseId = '', part, childId] = casePath ?? [];
+    const deps = caseInputDeps(repos);
+    if (method === 'PUT' && part === 'envelope' && childId === undefined) return putEnvelope(req, caseId, deps);
+    if (method === 'PUT' && part === 'quote' && childId === undefined) return putQuote(req, caseId, deps);
+    if (method === 'POST' && part === 'trip-components' && childId === undefined) return addTripComponent(req, caseId, deps);
+    if (method === 'PATCH' && part === 'trip-components' && childId !== undefined) return patchTripComponent(req, caseId, childId, deps);
+    if (method === 'POST' && part === 'offers' && childId === undefined) return addOwnerOffer(req, caseId, deps);
+    // PATCH /v1/cases/{id}/offers/{offerId} stays with the original handler.
+    if (method === 'PATCH' && part === 'offers' && childId !== undefined) return patchOffer(req, childId);
+    return fail('NOT_FOUND', 'unknown route');
+  }
+
+  async function handle(incoming: CoreRequest): Promise<ApiEnvelope> {
+    // Hosts that pass the raw path (IPC, in-process) may carry a query string.
+    const req = withQueryFromPath(incoming);
     const { method, path } = req;
     let params: Record<string, string> | null;
+    const routed = await routeLists(req);
+    if (routed !== null) return routed;
 
     if (method === 'POST' && path === '/v1/cases') return createCase(req);
     if (method === 'GET' && path === '/v1/cases') return listCases(req);
@@ -840,6 +962,11 @@ export function createLifeOs(ports: Ports): LifeOs {
       if (!lockExempt && lockBlocks(lock, 'outside_operation')) {
         return fail('LOCKED', 'panic lock engaged');
       }
+    }
+    if (method === 'POST' && path === '/v1/drafts') {
+      const repos = await reposFor(req.context.vaultId);
+      if (!repos) return fail('LOCKED', 'vault unavailable');
+      return createDraft(req, { draftWriter: ports.draftWriter, workspaces: repos.workspaces });
     }
     if (method === 'POST' && path === '/v1/grants') {
       const repos = await reposFor(req.context.vaultId);
@@ -894,6 +1021,7 @@ export function createLifeOs(ports: Ports): LifeOs {
         envelopes: repos.envelopes,
         tripComponents: repos.tripComponents,
         receipts: repos.receipts,
+        documents: repos.documents,
       } as const;
       const records: { table: string; value: unknown }[] = [];
       for (const [table, repo] of Object.entries(tables)) {
@@ -956,6 +1084,7 @@ export function createLifeOs(ports: Ports): LifeOs {
         envelopes: repos.envelopes,
         tripComponents: repos.tripComponents,
         receipts: repos.receipts,
+        documents: repos.documents,
       };
       // A backup never merges into a configured vault, but a retry of an
       // interrupted restore continues: existing rows identical to this backup

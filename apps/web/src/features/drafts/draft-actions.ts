@@ -4,7 +4,7 @@ import {
   type DraftEndpointSetting,
   type DraftPreview,
   type TextDraftRoute,
-} from '../../../../../packages/model/src/drafts/index.js';
+} from '@lifeos/model/drafts';
 import { deliverToOwnerApp } from './deliver.js';
 import { requestDraft } from './draft-service.js';
 import { recordDraftHandoff, type HandoffChannel } from './handoff.js';

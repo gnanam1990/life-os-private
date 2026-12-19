@@ -6,8 +6,8 @@ import type { FallbackReason, OutboundCall, Ports, SecretName } from '@lifeos/co
 import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
-import { createLifeOs } from '@lifeos/app-core';
 import { ModelClient } from '@lifeos/model';
+import { DraftingClient } from '@lifeos/model/drafts';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
 import { Hono } from 'hono';
@@ -115,15 +115,32 @@ const ports: Ports = {
   },
 };
 
-// Receipt rows land in the same vault repository the Receipt view reads.
+// Receipt rows land in the same vault repository the Receipt view reads. One
+// connection per vault is opened on first use and closed at shutdown.
+const receiptRepos = new Map<string, Promise<{ repo: Repository<OutboundCall>; close: () => Promise<void> } | null>>();
+const receiptRepoFor = (vaultId: string) => {
+  const cached = receiptRepos.get(vaultId);
+  if (cached !== undefined) return cached;
+  const pending = (async () => {
+    const keyResult = await ports.keyProvider.getVaultKey(vaultId);
+    if (!keyResult.ok) return null;
+    const opened = await openVault(new NodeDbFactory(dataDir), vaultId, keyResult.value, []);
+    if (!opened.ok) return null;
+    const repo = new Repository<OutboundCall>(opened.value.db, OutboundCallSchema, 'outbound_call', opened.value.key);
+    await repo.ensureTable();
+    return { repo, close: () => opened.value.db.close() };
+  })();
+  receiptRepos.set(vaultId, pending);
+  return pending;
+};
 const writeReceipt = async (call: OutboundCall): Promise<void> => {
-  const keyResult = await ports.keyProvider.getVaultKey(call.vaultId);
-  if (!keyResult.ok) return;
-  const opened = await openVault(new NodeDbFactory(dataDir), call.vaultId, keyResult.value, []);
-  if (!opened.ok) return;
-  const receipts = new Repository<OutboundCall>(opened.value.db, OutboundCallSchema, 'outbound-call', opened.value.key);
-  await receipts.ensureTable();
-  await receipts.create(call, { requestId: `receipt:${call.id}` });
+  const target = await receiptRepoFor(call.vaultId);
+  if (target === null) {
+    receiptRepos.delete(call.vaultId);
+    throw new Error('vault unavailable for receipt write');
+  }
+  const written = await target.repo.create(call, { requestId: `receipt:${call.id}` });
+  if (!written.ok) throw new Error('receipt write rejected');
 };
 
 const MODEL_BASE_URL = process.env['OPENAI_BASE_URL'] ?? 'http://127.0.0.1:11434';
@@ -177,6 +194,17 @@ const ocr = new OcrClient(OCR_WORKER_URL, process.env['LIFEOS_OCR_TOKEN'] ?? '')
 ports.screenGenerator = makeScreenGenerator();
 ports.lookupBroker = broker;
 ports.ocrClient = ocr;
+// Drafts use the hosted endpoint by default; a self-hosted endpoint is used
+// only when the owner configured LOCAL_MODEL_BASE_URL (route `local`).
+const LOCAL_MODEL_BASE_URL = process.env['LOCAL_MODEL_BASE_URL'];
+ports.draftWriter = new DraftingClient({
+  httpClient: ports.httpClient,
+  secretStore: ports.secretStore,
+  hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME },
+  ...(LOCAL_MODEL_BASE_URL !== undefined
+    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME } }
+    : {}),
+});
 
 // The session token is handed to clients through a file only the owner can
 // read. It is never printed or logged.
@@ -188,27 +216,33 @@ const inner = createServiceApp({ ports, sessionToken, allowedOrigins });
 // The screen route is intercepted before app-core's stub: the outer app runs
 // the case-description pipeline and only then the model. Auth matches the
 // inner middleware exactly; every other route is forwarded untouched.
-const pipelineCore = createLifeOs(ports);
 const app = new Hono();
 app.all('/v1/cases/:id/screen', async (c) => {
+  // Preflights and origin checks are the inner app's: forward them unchanged.
+  const origin = c.req.header('origin');
+  if (c.req.method === 'OPTIONS' || (origin !== undefined && !allowedOrigins.includes(origin))) {
+    return inner.fetch(c.req.raw) as never;
+  }
+  const cors: Record<string, string> = origin !== undefined ? { 'access-control-allow-origin': origin } : {};
   const auth = c.req.header('authorization');
   if (auth !== `Bearer ${sessionToken}`) {
     return c.json(
       { success: false, data: null, error: { code: 'SCOPE_DENIED', message: 'bad session token', fields: {} }, meta: {} },
       401,
+      cors,
     );
   }
   const vaultId = c.req.header('x-vault-id') ?? '';
   const actorId = c.req.header('x-actor-id') ?? '';
   const requestId = c.req.header('x-request-id') ?? '';
-  const envelope = await runScreenPipeline(pipelineCore, ports.screenGenerator, {
+  const envelope = await runScreenPipeline(inner.core, ports.screenGenerator, {
     method: 'POST',
     path: c.req.path,
     body: undefined,
     query: {},
     context: { actorId, vaultId, requestId },
   }, c.req.param('id'));
-  return c.json(envelope, envelope.success ? 200 : 422);
+  return c.json(envelope, envelope.success ? 200 : 422, cors);
 });
 app.all('*', (c) => inner.fetch(c.req.raw) as never);
 
@@ -224,7 +258,8 @@ async function shutdown(): Promise<void> {
   shuttingDown = true;
   server.close();
   try {
-    await Promise.all([inner.dispose(), pipelineCore.dispose()]);
+    await inner.dispose();
+    for (const pending of receiptRepos.values()) await (await pending)?.close();
   } catch (error) {
     process.stderr.write(`lifeos service: closing vaults failed: ${String(error)}\n`);
     process.exitCode = 1;

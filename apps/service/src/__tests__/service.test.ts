@@ -128,3 +128,21 @@ describe('http host', () => {
     expect(listBody.data.cases.length).toBe(1);
   });
 });
+
+describe('one core behind the host', () => {
+  it('exposes the core it serves, so the composition root never opens a second one', async () => {
+    const res = await app.core.handle({ method: 'GET', path: '/v1/plans', query: {}, context: { actorId: 'owner', vaultId: VAULT, requestId: 'r-core' } });
+    expect(res.success).toBe(true);
+  });
+
+  it('passes the query string to list routes over HTTP', async () => {
+    const res = await fetch(`${base}/v1/actions?state=awaiting_approval`, {
+      headers: { authorization: `Bearer ${TOKEN}`, 'x-vault-id': VAULT, 'x-actor-id': 'owner' },
+    });
+    expect(res.status).toBe(200);
+    const bad = await fetch(`${base}/v1/actions?state=nope`, {
+      headers: { authorization: `Bearer ${TOKEN}`, 'x-vault-id': VAULT, 'x-actor-id': 'owner' },
+    });
+    expect(bad.status).toBe(422);
+  });
+});
