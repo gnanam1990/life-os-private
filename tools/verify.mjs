@@ -20,6 +20,7 @@ export const STEPS = [
   { name: 'build', args: ['run', 'build'] },
   { name: 'build:web', args: ['--filter', '@lifeos/app-web', 'run', 'build'] },
   { name: 'check:bundle', args: ['run', 'check:bundle'] },
+  { name: 'build:landing', args: ['--filter', '@lifeos/app-landing', 'run', 'build'] },
   { name: 'e2e', args: ['run', 'e2e'] },
 ];
 

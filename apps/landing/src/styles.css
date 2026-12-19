@@ -1,0 +1,465 @@
+/*
+ * Landing page styles. Colours, type, radii and curves come from the app's own
+ * token file, so the page and the product share one look (docs/design/DIRECTION.md).
+ * Motion here moves only transform and opacity, and the token file's
+ * prefers-reduced-motion block switches every animation and transition off.
+ */
+@import '../../web/src/styles/tokens.css';
+@source '../index.html';
+
+:root {
+  --lp-max: 1200px;
+  --lp-gutter: 20px;
+  --lp-rise: 640ms;
+  --lp-reveal: 560ms;
+  --lp-swap: 420ms;
+  scroll-padding-top: 80px;
+}
+@media (min-width: 768px) {
+  :root {
+    --lp-gutter: 32px;
+  }
+}
+
+@layer components {
+  .lp-wrap {
+    width: 100%;
+    max-width: calc(var(--lp-max) + 2 * var(--lp-gutter));
+    margin-inline: auto;
+    padding-inline: var(--lp-gutter);
+  }
+
+  /* Type: Inter's optical-size axis gives the display cut at large sizes. */
+  .lp-display {
+    font-size: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    font-weight: 600;
+  }
+  .lp-h2 {
+    font-size: clamp(2rem, 1.5rem + 2.2vw, 3.25rem);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+  }
+  .lp-lede {
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--lo-ink-2);
+  }
+  .lp-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.02em;
+    color: var(--lo-ink-3);
+  }
+
+  /* Buttons: the app's pill buttons with a press response. */
+  .lp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding-inline: 20px;
+    border-radius: 9999px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition:
+      background-color var(--lo-dur-2) var(--lo-ease-out),
+      border-color var(--lo-dur-2) var(--lo-ease-out),
+      transform var(--lo-dur-1) var(--lo-ease-out);
+  }
+  .lp-btn:active {
+    transform: scale(0.97);
+  }
+  .lp-btn-primary {
+    background: var(--lo-btn-primary-bg);
+    color: var(--lo-btn-primary-ink);
+    border-color: var(--lo-btn-primary-border);
+  }
+  .lp-btn-primary:hover {
+    background: var(--lo-btn-primary-bg-hover);
+  }
+  .lp-btn-secondary {
+    background: var(--lo-btn-secondary-bg);
+    color: var(--lo-btn-secondary-ink);
+    border-color: var(--lo-btn-secondary-border);
+  }
+  .lp-btn-secondary:hover {
+    background: var(--lo-btn-secondary-bg-hover);
+    border-color: var(--lo-btn-secondary-border-hover);
+  }
+  .lp-btn .lp-arrow {
+    transition: transform var(--lo-dur-2) var(--lo-ease-out);
+  }
+  .lp-btn:hover .lp-arrow {
+    transform: translateX(3px);
+  }
+  .lp-btn:hover .lp-arrow-up {
+    transform: translate(2px, -2px);
+  }
+
+  .lp-icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: currentColor;
+  }
+
+  /* Header: a hairline appears once the page scrolls. */
+  .lp-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--lo-page);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--lo-dur-2) var(--lo-ease-out);
+  }
+  .lp-header[data-scrolled] {
+    border-bottom-color: var(--lo-line-strong);
+  }
+  .lp-nav a {
+    color: var(--lo-ink-2);
+    transition: color var(--lo-dur-2) var(--lo-ease-out);
+  }
+  .lp-nav a:hover {
+    color: var(--lo-ink);
+  }
+
+  /* Product frame: a real screenshot inside the app's panel radius. */
+  .lp-frame {
+    position: relative;
+    border-radius: 19.5px;
+    background: var(--lo-card);
+    border: 1px solid var(--lo-line-strong);
+    box-shadow: var(--lo-shadow-float);
+    overflow: hidden;
+  }
+  .lp-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Card: the app's card surface. Hover gives depth, never a colour. */
+  .lp-card {
+    position: relative;
+    border-radius: 16px;
+    background: var(--lo-card);
+    border: 1px solid var(--lo-line);
+    box-shadow: var(--lo-shadow-card);
+    overflow: hidden;
+    transition:
+      box-shadow var(--lo-dur-3) var(--lo-ease-out),
+      border-color var(--lo-dur-3) var(--lo-ease-out);
+  }
+  .lp-card-shot {
+    display: block;
+    overflow: hidden;
+    border-top: 1px solid var(--lo-line);
+    background: var(--lo-page);
+  }
+  .lp-card-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform-origin: 50% 0;
+    transition: transform var(--lp-swap) var(--lo-ease-out);
+  }
+  @media (hover: hover) {
+    .lp-card:hover {
+      box-shadow: var(--lo-shadow-float);
+      border-color: var(--lo-line-strong);
+    }
+    .lp-card:hover .lp-card-shot img {
+      transform: translateY(-6px) scale(1.015);
+    }
+  }
+
+  /* Value-label chips: same words and icons as in the app. */
+  .lp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding-inline: 10px;
+    border-radius: 10px;
+    background: var(--lo-chip);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--lo-ink);
+  }
+
+  /* Command block with a copy button. */
+  .lp-code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 22px;
+    color: var(--lo-ink);
+  }
+
+  /* FAQ: native details/summary, with a rotating plus. */
+  .lp-faq summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .lp-faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .lp-faq .lp-plus {
+    transition: transform var(--lo-dur-3) var(--lo-ease-out);
+  }
+  .lp-faq[open] .lp-plus {
+    transform: rotate(45deg);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+
+/* The one entrance on load: the hero rises in order. */
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes lp-frame-rise {
+  from {
+    transform: translateY(40px) scale(0.98);
+  }
+}
+.lp-rise {
+  animation: lp-rise var(--lp-rise) var(--lo-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.lp-frame-rise {
+  animation: lp-frame-rise 900ms var(--lo-ease-out) both;
+  animation-delay: 200ms;
+}
+
+/* Hero frame settles as it scrolls into the reading area (where supported). */
+@supports (animation-timeline: view()) {
+  @keyframes lp-settle {
+    from {
+      transform: scale(0.94);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  .lp-settle {
+    animation: lp-settle linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 40%;
+  }
+}
+
+/* Sections reveal once as they enter. Without JavaScript nothing is hidden. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity var(--lp-reveal) var(--lo-ease-out),
+      transform var(--lp-reveal) var(--lo-ease-out);
+    transition-delay: calc(var(--i, 0) * 80ms);
+  }
+  .js [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Walkthrough: the sticky frame swaps screenshots as each step is read. */
+/* The box is sized for the tallest screenshot, so a swap never moves layout. */
+.lp-stack {
+  position: relative;
+  aspect-ratio: 1380 / 1300;
+}
+.lp-stack > figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition:
+    opacity var(--lp-swap) var(--lo-ease-out),
+    transform var(--lp-swap) var(--lo-ease-out);
+}
+.lp-stack > figure:not([data-active]) {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+}
+/* Inactive steps recede by colour, not opacity, so their text keeps AA contrast. */
+.lp-step :is(h3, p, strong) {
+  transition: color var(--lp-swap) var(--lo-ease-out);
+}
+@media (min-width: 1024px) {
+  .js .lp-step:not([data-active]) :is(h3, p, strong) {
+    color: var(--lo-ink-3);
+  }
+}
+.lp-progress > span {
+  display: block;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--lo-line-strong);
+  overflow: hidden;
+}
+.lp-progress > span::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--lo-ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--lp-swap) var(--lo-ease-out);
+}
+.lp-progress > span[data-done]::after {
+  transform: scaleX(1);
+}
+
+/* Theme button: the icon turns as it swaps. */
+.lp-theme-btn svg {
+  transition:
+    transform var(--lo-dur-3) var(--lo-ease-out),
+    opacity var(--lo-dur-2) var(--lo-ease-out);
+}
+[data-theme='dark'] .lp-theme-btn .lp-sun,
+[data-theme='light'] .lp-theme-btn .lp-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+/* The frame stays centred in the viewport while the steps scroll past. */
+.lp-sticky {
+  position: sticky;
+  top: max(88px, calc(50vh - 340px));
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero depth                                                          */
+/* ------------------------------------------------------------------ */
+
+/* A hairline grid behind the product, fading out at its edges. */
+.lp-grid {
+  position: absolute;
+  inset: -140px -12vw -60px;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--lo-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lo-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 58% 60% at 50% 38%, black 20%, transparent 72%);
+}
+
+/* Real cards from the same run, lifted above the app window. */
+.lp-float {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+}
+@media (min-width: 1024px) {
+  .lp-float {
+    display: block;
+  }
+}
+.lp-float .lp-frame {
+  border-radius: 16px;
+  animation: lp-rise 900ms var(--lo-ease-out) both;
+}
+.lp-float-a {
+  left: -24px;
+  bottom: -44px;
+  width: min(29%, 350px);
+}
+.lp-float-a .lp-frame {
+  animation-delay: 520ms;
+}
+.lp-float-b {
+  right: -24px;
+  top: 34%;
+  width: min(27%, 330px);
+}
+.lp-float-b .lp-frame {
+  animation-delay: 640ms;
+}
+@media (min-width: 1360px) {
+  .lp-float-a {
+    left: -72px;
+  }
+  .lp-float-b {
+    right: -96px;
+  }
+}
+
+/* As the hero scrolls, the lifted cards move at their own pace (parallax). */
+@supports (animation-timeline: view()) {
+  @keyframes lp-drift-a {
+    from {
+      transform: translateY(40px);
+    }
+    to {
+      transform: translateY(-70px);
+    }
+  }
+  @keyframes lp-drift-b {
+    from {
+      transform: translateY(70px);
+    }
+    to {
+      transform: translateY(-40px);
+    }
+  }
+  .lp-float-a {
+    animation: lp-drift-a linear both;
+    animation-timeline: view();
+  }
+  .lp-float-b {
+    animation: lp-drift-b linear both;
+    animation-timeline: view();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pointer depth on screenshot cards                                   */
+/* ------------------------------------------------------------------ */
+[data-tilt] {
+  transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform var(--lp-swap) var(--lo-ease-out),
+    box-shadow var(--lo-dur-3) var(--lo-ease-out),
+    border-color var(--lo-dur-3) var(--lo-ease-out);
+  will-change: transform;
+}
+[data-tilt][data-tilting] {
+  transition-duration: 80ms, var(--lo-dur-3), var(--lo-dur-3);
+}
+
+/* ------------------------------------------------------------------ */
+/* Privacy film                                                        */
+/* ------------------------------------------------------------------ */
+.lp-film {
+  position: relative;
+  overflow: hidden;
+  border-radius: 19.5px;
+  background: #0b0b0b;
+  aspect-ratio: 16 / 9;
+}
+.lp-film video,
+.lp-film img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

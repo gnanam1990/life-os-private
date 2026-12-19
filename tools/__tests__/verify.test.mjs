@@ -7,7 +7,7 @@ import { STEPS, formatSummary, pnpmCommand } from '../verify.mjs';
 const meta = { commit: 'abc1234', platform: 'win32 10.0', node: '22.23.1' };
 
 describe('pnpm verify', () => {
-  it('runs every check that CI used to run, plus the web build, its bundle budget and e2e', () => {
+  it('runs every check that CI used to run, plus the web build, its bundle budget, the landing page build and e2e', () => {
     expect(STEPS.map((s) => s.name)).toEqual([
       'lint',
       'typecheck',
@@ -17,6 +17,7 @@ describe('pnpm verify', () => {
       'build',
       'build:web',
       'check:bundle',
+      'build:landing',
       'e2e',
     ]);
   });

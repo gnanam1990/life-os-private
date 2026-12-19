@@ -240,6 +240,18 @@ importers:
         specifier: ^26.0.12
         version: 26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@7.2.0)
 
+  apps/landing:
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: ^4.0.0
+        version: 4.3.5(vite@6.0.0(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.20.6))
+      tailwindcss:
+        specifier: ^4.0.0
+        version: 4.3.5
+      vite:
+        specifier: ^6.0.0
+        version: 6.0.0(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.20.6)
+
   apps/mobile:
     dependencies:
       '@capacitor-community/sqlite':
@@ -7146,6 +7158,13 @@ snapshots:
       '@tailwindcss/oxide-wasm32-wasi': 4.3.5
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
+
+  '@tailwindcss/vite@4.3.5(vite@6.0.0(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.20.6))':
+    dependencies:
+      '@tailwindcss/node': 4.3.5
+      '@tailwindcss/oxide': 4.3.5
+      tailwindcss: 4.3.5
+      vite: 6.0.0(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.20.6)
 
   '@tailwindcss/vite@4.3.5(vite@6.4.6(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.20.6))':
     dependencies:
