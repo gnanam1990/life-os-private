@@ -95,7 +95,7 @@ const OpinionColumns = defineComponent({
   component: (input: In<{ mirror: unknown; advisor: unknown; challenger: unknown }>) => (
     <section aria-label="Opinions" className={ui.columns}>
       {(['mirror', 'advisor', 'challenger'] as const).map((col) => (
-        <div key={col} aria-label={col} className="flex min-w-0 flex-col gap-2">
+        <div key={col} aria-label={col} className="flex min-w-0 flex-col gap-2 [&>article]:flex-1">
           <h2 className="m-0 text-small font-medium text-ink-2">{col[0]?.toUpperCase() + col.slice(1)}</h2>
           {input.renderNode(input.props[col])}
         </div>
@@ -136,6 +136,15 @@ const Opinion = defineComponent({
   ),
 });
 
+// The label word of each evidence kind (every value shows its label). The raw kind stays in data-kind.
+const KIND_WORDS: Readonly<Record<string, string>> = {
+  observed: 'Observed',
+  owner_entered: 'Owner-entered',
+  estimated: 'Estimated',
+  missing: 'Missing',
+  stale: 'Stale',
+};
+
 const EvidenceChip = defineComponent({
   name: 'EvidenceChip',
   props: EvidenceChipProps,
@@ -153,7 +162,7 @@ const EvidenceChip = defineComponent({
         data-kind={loaded.value.kind}
         className="inline-flex h-7 items-center gap-1 rounded-chip bg-chip px-3 text-small text-ink transition-colors duration-(--lo-dur-2) hover:bg-raised"
       >
-        <span className="text-ink-2">{loaded.value.kind}:</span> {input.props.label}
+        <span className="text-ink-2">{KIND_WORDS[loaded.value.kind] ?? loaded.value.kind}:</span> {input.props.label}
       </button>
     );
   },
@@ -224,6 +233,15 @@ const OpenQuestion = defineComponent({
   ),
 });
 
+// The state word of each scenario (UIUX spec, Plan impact). The raw value stays in data-state.
+const STATE_WORDS: Readonly<Record<string, string>> = {
+  fits: 'Fits',
+  fits_tight: 'Fits, tight',
+  shortfall: 'Shortfall',
+  incomplete: 'Incomplete',
+  stale: 'Stale',
+};
+
 const BudgetEnvelope = defineComponent({
   name: 'BudgetEnvelope',
   props: BudgetEnvelopeProps,
@@ -238,7 +256,7 @@ const BudgetEnvelope = defineComponent({
           <li key={s.id} data-state={s.state} className={ui.row}>
             <span>{s.label}</span>
             <span className="text-ink-2">
-              {s.state}
+              {STATE_WORDS[s.state] ?? s.state.replace(/_/g, ' ')}
               {s.withdrawnReason !== undefined ? ` (${s.withdrawnReason})` : ''}
             </span>
           </li>
@@ -269,10 +287,12 @@ const OfferCard = defineComponent({
           <p className="m-0 min-w-0 truncate text-small text-ink-2">
             {o.store}, {o.condition}
           </p>
-          {o.incomplete ? null : (
+          {/* A known price shows even when the offer is incomplete (delivery missing). */}
+          {o.currency === '' ? null : (
             <p className={ui.figure}>{moneyText({ amountMinor: o.amountMinor, currency: o.currency })}</p>
           )}
         </div>
+        <p className={ui.meta}>{o.source}</p>
         {o.incomplete || o.excluded || o.possibleVariantMatch ? (
           <div className={ui.actions}>
             {o.incomplete ? <span className={ui.tag}>Incomplete. Not ranked.</span> : null}

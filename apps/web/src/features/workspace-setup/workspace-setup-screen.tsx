@@ -147,10 +147,14 @@ function GrantList({ grants, decisions, disabled, onDecision }: { grants: readon
             <span>
               Share <strong className="font-medium">{titleWord(grant.field).toLowerCase()}</strong> with {titleWord(grant.targetWorkspace)} to {grant.purpose}, until {DATE_FORMAT.format(new Date(grant.expiresAt))}.
             </span>
+            <span className="text-small text-ink-2">{decision === 'pending' ? 'Pending decision' : decision === 'accepted' ? 'Accepted' : 'Refused'}</span>
             <span className="flex flex-wrap items-center gap-2">
-              <span className="text-small text-ink-2">{decision === 'pending' ? 'Pending decision' : decision === 'accepted' ? 'Accepted' : 'Refused'}</span>
-              <button type="button" disabled={disabled} aria-pressed={decision === 'accepted'} onClick={() => onDecision(grant.field, 'accepted')}>Accept</button>
-              <button type="button" disabled={disabled} aria-pressed={decision === 'refused'} onClick={() => onDecision(grant.field, 'refused')}>Refuse</button>
+              <Button size="sm" variant={decision === 'accepted' ? 'primary' : 'secondary'} disabled={disabled} aria-pressed={decision === 'accepted'} onClick={() => onDecision(grant.field, 'accepted')}>
+                Accept
+              </Button>
+              <Button size="sm" variant={decision === 'refused' ? 'primary' : 'secondary'} disabled={disabled} aria-pressed={decision === 'refused'} onClick={() => onDecision(grant.field, 'refused')}>
+                Refuse
+              </Button>
             </span>
           </li>
         );

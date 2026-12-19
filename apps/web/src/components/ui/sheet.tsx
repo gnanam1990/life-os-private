@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Drawer } from 'vaul';
 import { XIcon } from '@phosphor-icons/react';
 import { cn } from './cn.js';
@@ -24,6 +24,8 @@ export interface SheetProps {
 }
 
 export function Sheet({ open, onOpenChange, trigger, title, hideTitle = false, description, children }: SheetProps) {
+  // Once the body scrolls, a hairline under the title keeps the scrolled text from running into it.
+  const [scrolled, setScrolled] = useState(false);
   return (
     <Drawer.Root {...(open !== undefined ? { open } : {})} {...(onOpenChange !== undefined ? { onOpenChange } : {})}>
       {trigger !== undefined ? <Drawer.Trigger asChild>{trigger}</Drawer.Trigger> : null}
@@ -37,7 +39,7 @@ export function Sheet({ open, onOpenChange, trigger, title, hideTitle = false, d
           )}
         >
           <Drawer.Handle className="mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-pill bg-line-strong" />
-          <div className="flex items-start gap-2 px-4 pt-1">
+          <div className={cn('flex items-start gap-2 border-b px-4 pt-1 pb-3 transition-colors duration-(--lo-dur-2)', scrolled ? 'border-line' : 'border-transparent')}>
             <div className="min-w-0 flex-1 pt-2">
               <Drawer.Title className={cn('line-clamp-2 text-section text-ink text-balance', hideTitle && 'sr-only')}>{title}</Drawer.Title>
               {description !== undefined ? (
@@ -48,7 +50,12 @@ export function Sheet({ open, onOpenChange, trigger, title, hideTitle = false, d
               <IconButton size="sm" label="Close" icon={<XIcon aria-hidden="true" />} className="-mr-1" />
             </Drawer.Close>
           </div>
-          <div className="overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
+          <div
+            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+            className="overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            {children}
+          </div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

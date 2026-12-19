@@ -6,7 +6,7 @@ import type { Offer as StoredOffer } from '@lifeos/contracts';
 import { Compare, type CompareActionName, type Offer } from '../../features/first-case/compare.js';
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { go } from '../../router.js';
-import { boardIds, type CaseTabProps } from './case-data.js';
+import { boardIds, offerIncomplete, type CaseTabProps } from './case-data.js';
 import { FALLBACK_REASONS, lookup as copyFor } from '../../chat/copy.js';
 import { OfferForm } from './offer-form.js';
 import { WatchForm } from './watch-form.js';
@@ -22,7 +22,7 @@ export function toCompareOffer(o: StoredOffer): Offer {
     observedAt: o.price.observedAt ?? o.fetchedAt,
     // The same rule as the engine: price and delivery are needed; installation and discount
     // count as nothing when left out.
-    incomplete: [o.price, o.delivery].some((m) => m.value === null),
+    incomplete: offerIncomplete(o),
     excluded: o.excluded,
     possibleVariantMatch: o.match === 'possible',
     hasLink: o.url !== null,

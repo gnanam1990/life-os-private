@@ -4,7 +4,8 @@ type OfferRecord = NonNullable<Awaited<ReturnType<DataClient['offer']>>>;
 type OptionRecord = Awaited<ReturnType<DataClient['caseOptions']>>[number];
 import { apiPatch, withRevision } from '../../api.js';
 import type { Transport } from '../../transport.js';
-import { caseOptionIds, caseScenarios, optionWord, type CasePayload } from '../../views/case/case-data.js';
+import { OWNER_ENTERED_SOURCE } from '@lifeos/contracts';
+import { caseOptionIds, caseScenarios, offerIncomplete, optionWord, type CasePayload } from '../../views/case/case-data.js';
 
 // The DataClient a generated board in the thread loads its figures from. Every value comes
 // from the stored case the page already holds (GET /v1/cases/{id}) or is computed from it in
@@ -15,7 +16,6 @@ const label = optionWord;
 
 // Where an offer with no link came from: the owner typed it (a shop's spoken quote).
 const ENTERED_BY_YOU = 'Entered by you';
-
 
 function offerRecord(o: CasePayload['offers'][number]): OfferRecord {
   const price = o.price.value;
@@ -36,7 +36,8 @@ function offerRecord(o: CasePayload['offers'][number]): OfferRecord {
     ...(o.rating !== undefined && o.rating !== null ? { rating: o.rating } : {}),
     observedAt: o.price.observedAt ?? o.fetchedAt,
     source,
-    incomplete: price === null,
+    // The same rule as the Compare table and the engine: a missing price or delivery.
+    incomplete: offerIncomplete(o),
     excluded: o.excluded,
     possibleVariantMatch: o.match !== 'exact',
   };
@@ -48,7 +49,8 @@ export function caseDataClient(payload: CasePayload, transport: Transport, reloa
     async evidence(id) {
       const offer = payload.offers.find((o) => o.id === id);
       if (offer === undefined) return null;
-      return { id, kind: 'observed', label: offer.title ?? offer.seller, source: offerRecord(offer).source, observedAt: offerRecord(offer).observedAt };
+      const kind = offer.sourceEndpoint === OWNER_ENTERED_SOURCE ? 'owner_entered' : 'observed';
+      return { id, kind, label: offer.title ?? offer.seller, source: offerRecord(offer).source, observedAt: offerRecord(offer).observedAt };
     },
     async caseOptions(caseId) {
       if (!sameCase(caseId)) return [];

@@ -91,6 +91,11 @@ const snakeId =(value: string): string => value.toLowerCase().replace(/[^a-z0-9]
  * No budget is stored for the case. The core then leaves every remaining amount unknown
  * (`EngineInput.envelope` is null); the page only uses this to say why.
  */
+/** An offer cannot be ranked while its price or delivery is missing (the engine's rule). */
+export function offerIncomplete(o: Pick<CasePayload['offers'][number], 'price' | 'delivery'>): boolean {
+  return [o.price, o.delivery].some((m) => m.value === null);
+}
+
 export function budgetMissing(data: CasePayload): boolean {
   return data.envelope === null;
 }

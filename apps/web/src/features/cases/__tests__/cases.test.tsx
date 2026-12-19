@@ -174,6 +174,26 @@ describe('Generated case screen', () => {
     expect(screen.queryByText('Standard view')).toBeNull();
   });
 
+  it('generated blocks wear the kit: compact tiles, state words, the source of each price', async () => {
+    const client: DataClient = {
+      ...dataClient(),
+      async scenarios() {
+        return [{ id: 'replace', label: 'Replace', state: 'fits_tight' }, { id: 'repair', label: 'Repair', state: 'incomplete' }];
+      },
+    };
+    const { container } = render(
+      <GeneratedCaseScreen status="success" title="Buy now or wait" program={BUY_OR_WAIT_PROGRAM} library={GROUP_RUNTIME_LIBRARIES.buy_or_wait} dataClient={client} />,
+    );
+    expect(await screen.findByText('Fits, tight')).toBeTruthy();
+    expect(screen.getByText('Incomplete')).toBeTruthy();
+    expect(await screen.findByText('listing')).toBeTruthy();
+    expect(container.querySelector('main[data-generated]')).not.toBeNull();
+    const offer = container.querySelector('[data-offer-id="offer-1"]');
+    expect(offer?.className).toContain('lo-card');
+    expect(offer?.getAttribute('data-size')).toBe('compact');
+    expect(offer?.getAttribute('style')).toBeNull();
+  });
+
 
   it('forwards an open_evidence action from a source button', async () => {
     const onOpenEvidence = vi.fn();
