@@ -5,6 +5,8 @@ import { MonidClient } from '../client.js';
 // Real-path suite (test:live). Skips cleanly without MONID_API_KEY; never prints the key.
 
 const KEY = process.env['MONID_API_KEY'] ?? null;
+// Live runs happen only under `pnpm test:live` (LIVE=1), never in the default run.
+const LIVE = process.env['LIVE'] === '1';
 
 const nodeHttpClient: HttpClient = {
   async request(req: HttpRequest) {
@@ -23,7 +25,7 @@ const nodeHttpClient: HttpClient = {
   },
 };
 
-describe.skipIf(KEY === null)('monid live', () => {
+describe.skipIf(KEY === null || !LIVE)('monid live', () => {
   it('wallet balance is readable (free)', async () => {
     const client = new MonidClient(nodeHttpClient, 'https://api.monid.ai', async () => KEY);
     const balance = await client.walletBalance();

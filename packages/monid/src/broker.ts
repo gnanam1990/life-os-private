@@ -15,7 +15,27 @@ export const ALLOWED_FIELDS: Record<LookupKind, readonly string[]> = {
 };
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
-const PROVIDER = 'shop';
+
+// Endpoint entries are `provider/path`. Defaults are the names and prices read
+// from the tools pages on 19 December 2026 (sponsor docs digest); kinds with no
+// confirmed endpoint stay empty until the composition root supplies one.
+export const DEFAULT_ENDPOINTS: Record<LookupKind, readonly string[]> = {
+  price: ['anyapi/amazon.search', 'serpapi/amazon/search', 'litescrape/amazon/search'],
+  shopping: ['anyapi/google_shopping.search', 'serpapi/google/shopping', 'litescrape/google/shopping'],
+  repair_shops: [],
+  trip_flights: [],
+  trip_hotels: [],
+  reviews: ['scrapecreators/reddit/search', 'scrapecreators/reddit/post-comments', 'anyapi/amazon.reviews'],
+  sold_listings: ['anyapi/ebay.sold_listings', 'anyapi/ebay.sold_listings_thin', 'serpapi/ebay/search'],
+  product_detail: ['anyapi/amazon.product', 'serpapi/amazon/product', 'litescrape/amazon/product'],
+  product_offers: ['anyapi/amazon.offers'],
+};
+
+function splitEndpoint(entry: string): { provider: string; path: string } | null {
+  const slash = entry.indexOf('/');
+  if (slash <= 0 || slash === entry.length - 1) return null;
+  return { provider: entry.slice(0, slash), path: entry.slice(slash + 1) };
+}
 
 export interface BrokerDeps {
   clock: () => Date;
@@ -80,9 +100,14 @@ export class LookupBrokerImpl implements LookupBroker {
       return { ...cached.result, fromCache: true };
     }
 
-    const ladder = this.deps.endpoints?.[req.kind] ?? ['search'];
+    const ladder = this.deps.endpoints?.[req.kind] ?? DEFAULT_ENDPOINTS[req.kind];
     let lastStatus: LookupResult['status'] = 'no_result';
-    for (const endpoint of ladder) {
+    for (const entry of ladder) {
+      const endpoint = splitEndpoint(entry);
+      if (!endpoint) {
+        lastStatus = 'failed';
+        continue;
+      }
       const outcome = await this.runEndpoint(req, endpoint);
       if (outcome.result.status === 'ok') {
         this.cache.set(key, { result: outcome.result, storedAtMs: this.deps.clock().getTime() });
@@ -105,18 +130,21 @@ export class LookupBrokerImpl implements LookupBroker {
       caseId?: string;
       idempotencyKey: string;
     },
-    endpoint: string,
+    endpoint: { provider: string; path: string },
   ): Promise<{ result: LookupResult }> {
     const started = this.deps.clock().getTime();
     const runInput: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.fields)) runInput[k] = String(v);
+    // Each endpoint is a distinct request and gets its own idempotency key; a
+    // rate-limit retry of the same endpoint keeps it.
+    const endpointKey = `${req.idempotencyKey}:${endpoint.provider}/${endpoint.path}`;
 
     let response = await this.client.run({
-      provider: PROVIDER,
-      endpoint,
+      provider: endpoint.provider,
+      endpoint: endpoint.path,
       input: { body: runInput },
       maxCost: req.maxCostUsd,
-      idempotencyKey: req.idempotencyKey,
+      idempotencyKey: endpointKey,
       tag: req.kind,
     });
 
@@ -127,11 +155,11 @@ export class LookupBrokerImpl implements LookupBroker {
       const waitSeconds = response.error.retryAfterSeconds;
       await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
       response = await this.client.run({
-        provider: PROVIDER,
-        endpoint,
+        provider: endpoint.provider,
+        endpoint: endpoint.path,
         input: { body: runInput },
         maxCost: req.maxCostUsd,
-        idempotencyKey: req.idempotencyKey,
+        idempotencyKey: endpointKey,
         tag: req.kind,
       });
     }
@@ -141,7 +169,7 @@ export class LookupBrokerImpl implements LookupBroker {
         retryAfterSeconds: response.error.retryAfterSeconds ?? undefined,
       });
       if (mapped !== 'not_set_up') {
-        await this.writeReceiptRow(req, endpoint, started, mapped, null, 'unknown');
+        await this.writeReceiptRow(req, endpoint, started, mapped, null);
       }
       return { result };
     }
@@ -150,7 +178,7 @@ export class LookupBrokerImpl implements LookupBroker {
     const status = mapRun(run);
     const receiptId = `call_${ulid(this.deps.clock().getTime())}`;
     if (status !== 'not_set_up') {
-      await this.writeReceiptRow(req, endpoint, started, status, run.costUsd, receiptId, run.runId);
+      await this.writeReceiptRow(req, endpoint, started, status, run.costUsd, run.runId);
     }
     const items = extractItems(run.output);
     const result: LookupResult = {
@@ -158,7 +186,7 @@ export class LookupBrokerImpl implements LookupBroker {
       items,
       observedAt: this.deps.clock().toISOString(),
       fromCache: false,
-      endpointUsed: endpoint,
+      endpointUsed: `${endpoint.provider}/${endpoint.path}`,
       receiptId,
     };
     return { result };
@@ -166,21 +194,20 @@ export class LookupBrokerImpl implements LookupBroker {
 
   private async writeReceiptRow(
     req: { kind: LookupKind; fields: Readonly<Record<string, string | number>>; vaultId: string; caseId?: string },
-    endpoint: string,
+    endpoint: { provider: string; path: string },
     startedMs: number,
     status: OutboundCall['status'],
     billedCostUsd: number | null,
-    receiptId: string,
     runId?: string,
   ): Promise<void> {
     const sent = Object.keys(req.fields).filter((f) => ALLOWED_FIELDS[req.kind].includes(f));
     const notSent = Object.keys(req.fields).filter((f) => !ALLOWED_FIELDS[req.kind].includes(f));
     await this.deps.writeReceipt({
-      id: receiptId,
+      id: `call_${ulid(this.deps.clock().getTime())}`,
       caseId: req.caseId ?? null,
       destination: 'monid',
-      provider: PROVIDER,
-      endpoint,
+      provider: endpoint.provider,
+      endpoint: endpoint.path,
       fieldsSent: sent,
       notSent,
       at: this.deps.clock().toISOString(),

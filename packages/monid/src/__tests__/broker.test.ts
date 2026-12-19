@@ -117,7 +117,7 @@ afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-function harness(key: string | null = 'monid_live_test', endpoints = { price: ['search'] }) {
+function harness(key: string | null = 'monid_live_test', endpoints = { price: ['shop/search'] }) {
   script = { runsCreated: [], runStates: {}, rateLimitOnce: false };
   const receipts: OutboundCall[] = [];
   const client = new MonidClient(nodeHttpClient, baseUrl, async () => key, {
@@ -163,17 +163,18 @@ describe('T13 async run', () => {
     });
     expect(result.status).toBe('ok');
     expect(result.items).toHaveLength(1);
-    expect(result.endpointUsed).toBe('search');
+    expect(result.endpointUsed).toBe('shop/search');
     expect(receipts).toHaveLength(1);
     expect(receipts[0]?.destination).toBe('monid');
     expect(receipts[0]?.billedCostUsd).toBe(0.001);
-    expect(script.runsCreated[0]?.idempotencyKey).toBe('k2');
+    // Each endpoint is a distinct request with its own idempotency key.
+    expect(script.runsCreated[0]?.idempotencyKey).toBe('k2:shop/search');
   });
 });
 
 describe('T14 provider 404', () => {
   it('maps to no_result and tries the next endpoint', async () => {
-    const { broker } = harness('monid_live_test', { price: ['search-empty', 'search'] });
+    const { broker } = harness('monid_live_test', { price: ['shop/search-empty', 'shop/search'] });
     const result = await broker.run({
       kind: 'price',
       fields: { query: 'washer X200' },
@@ -182,7 +183,7 @@ describe('T14 provider 404', () => {
       idempotencyKey: 'k3',
     });
     expect(result.status).toBe('ok');
-    expect(result.endpointUsed).toBe('search');
+    expect(result.endpointUsed).toBe('shop/search');
     expect(script.runsCreated).toHaveLength(2);
   });
 });
