@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { createParser, Renderer } from '@openuidev/react-lang';
+import { useMemo, useState, type ReactNode } from 'react';
+import { createParser, Renderer, type ActionEvent } from '@openuidev/react-lang';
 import { DataClientContext, type DataClient } from '@lifeos/openui-lib';
 
 export interface CaseResultItem {
@@ -31,22 +31,53 @@ interface GeneratedCaseScreenProps {
   dataClient?: DataClient;
   correction?: CorrectionProps;
   fallbackReason?: 'invalid_twice' | 'unavailable';
+  onOpenEvidence?: (sourceId: string) => void;
 }
 
 export function dependentResultIds(fieldId: string, results: readonly CaseResultItem[]): string[] {
   return results.filter((result) => result.dependsOn.includes(fieldId)).map((result) => result.id);
 }
 
-function StandardView({ reason }: { reason: 'invalid_twice' | 'unavailable' | undefined }) {
+function StandardView({
+  reason,
+  title,
+  correction,
+}: {
+  reason: 'invalid_twice' | 'unavailable' | undefined;
+  title: string;
+  correction: CorrectionProps | undefined;
+}) {
   return (
     <main>
       <h1>Standard view</h1>
+      <h2>{title}</h2>
       <p>{reason === 'invalid_twice' ? 'The reply could not be used.' : 'The generated view is unavailable.'}</p>
+      {correction !== undefined && correction.results.length > 0 ? (
+        <section aria-label="Case results">
+          <ul>
+            {correction.results.map((result) => (
+              <li key={result.id}>{`${result.label}: ${result.text}`}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }
 
-function GeneratedProgram({ program, library, dataClient }: { program: string; library: unknown; dataClient: DataClient }) {
+function GeneratedProgram({
+  program,
+  library,
+  dataClient,
+  renderFallback,
+  onOpenEvidence,
+}: {
+  program: string;
+  library: unknown;
+  dataClient: DataClient;
+  renderFallback: (reason: 'invalid_twice') => ReactNode;
+  onOpenEvidence: ((sourceId: string) => void) | undefined;
+}) {
   const parse = useMemo(() => {
     const runtimeLibrary = library as { toJSONSchema?: () => unknown };
     if (typeof runtimeLibrary.toJSONSchema !== 'function') return null;
@@ -58,10 +89,13 @@ function GeneratedProgram({ program, library, dataClient }: { program: string; l
     return result;
   }, [program, library]);
 
-  if (parse === null) return <StandardView reason="invalid_twice" />;
+  if (parse === null) return <>{renderFallback('invalid_twice')}</>;
+  const handleAction = (event: ActionEvent) => {
+    if (event.type === 'open_evidence' && typeof event.params['sourceId'] === 'string') onOpenEvidence?.(event.params['sourceId']);
+  };
   return (
     <DataClientContext.Provider value={dataClient}>
-      <Renderer library={library as never} response={program} onAction={() => undefined} />
+      <Renderer library={library as never} response={program} onAction={handleAction} />
     </DataClientContext.Provider>
   );
 }
@@ -112,7 +146,11 @@ export function GeneratedCaseScreen({
   dataClient,
   correction,
   fallbackReason,
+  onOpenEvidence,
 }: GeneratedCaseScreenProps) {
+  const renderFallback = (reason: 'invalid_twice' | 'unavailable' | undefined) => (
+    <StandardView reason={reason} title={title} correction={correction} />
+  );
   if (status === 'empty') {
     return (
       <main>
@@ -129,12 +167,18 @@ export function GeneratedCaseScreen({
       </main>
     );
   }
-  if (status === 'error') return <StandardView reason={fallbackReason} />;
-  if (program === undefined || library === undefined || dataClient === undefined) return <StandardView reason="unavailable" />;
+  if (status === 'error') return renderFallback(fallbackReason);
+  if (program === undefined || library === undefined || dataClient === undefined) return renderFallback('unavailable');
 
   return (
     <div>
-      <GeneratedProgram program={program} library={library} dataClient={dataClient} />
+      <GeneratedProgram
+        program={program}
+        library={library}
+        dataClient={dataClient}
+        renderFallback={renderFallback}
+        onOpenEvidence={onOpenEvidence}
+      />
       {correction !== undefined && <CorrectionPanel correction={correction} />}
     </div>
   );
