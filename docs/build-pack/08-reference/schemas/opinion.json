@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/opinion.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "caseId": {
+      "type": "string",
+      "pattern": "^case_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "mirror",
+        "advisor",
+        "challenger"
+      ]
+    },
+    "stance": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 3
+    },
+    "evidenceIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ev_[0-9A-HJKMNP-TV-Z]{26}$"
+      }
+    },
+    "abstained": {
+      "type": "boolean"
+    },
+    "comparableCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    }
+  },
+  "required": [
+    "caseId",
+    "kind",
+    "stance",
+    "reasons",
+    "evidenceIds",
+    "abstained",
+    "comparableCount",
+    "vaultId"
+  ],
+  "title": "Opinion",
+  "description": "One of three opinions. Each is built from its own inputs. Keyed by caseId and kind."
+}

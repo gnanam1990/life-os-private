@@ -1,0 +1,22 @@
+{
+  "id": "act_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "level": "external_commitment",
+  "kind": "draft_message",
+  "state": "prepared",
+  "proposalHash": "ba2fe478ea16fbc80e7a38e2144de0b51f7b71bc1e0e7f53fcc474b1fa3cdfda",
+  "target": "example-recipient",
+  "authorisedFields": [
+    "subject",
+    "body"
+  ],
+  "expiresAt": "2030-03-08T23:59:59Z",
+  "idempotencyKey": "idem-example-0001",
+  "providerRef": null,
+  "evidenceIds": [],
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

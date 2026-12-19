@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "data": {
+    "example": "payload"
+  },
+  "error": null,
+  "meta": {
+    "revision": 1,
+    "replayed": false
+  }
+}

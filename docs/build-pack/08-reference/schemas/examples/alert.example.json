@@ -1,0 +1,13 @@
+{
+  "id": "alert_01J00000000000000000000001",
+  "monitorId": "mon_01J00000000000000000000001",
+  "fingerprint": "example-fingerprint",
+  "raisedAt": "2030-03-01T09:05:00Z",
+  "text": "Example alert text with no amount or name",
+  "state": "open",
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

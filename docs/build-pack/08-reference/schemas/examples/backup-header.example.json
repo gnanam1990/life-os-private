@@ -1,0 +1,16 @@
+{
+  "magic": "LIFEOSBK",
+  "version": 1,
+  "vaultId": "vault_01J00000000000000000000001",
+  "createdAt": "2030-03-01T09:00:00Z",
+  "kdf": {
+    "algorithm": "example-kdf",
+    "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+    "params": {
+      "iterations": 1,
+      "memoryKib": 1,
+      "parallelism": 1
+    }
+  },
+  "nonce": "AAAAAAAAAAAAAAAA"
+}

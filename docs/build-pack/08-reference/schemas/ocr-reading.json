@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/ocr-reading.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/ocrField"
+        },
+        "modelNumber": {
+          "$ref": "#/$defs/ocrField"
+        },
+        "purchaseDate": {
+          "$ref": "#/$defs/ocrField"
+        },
+        "amountPaid": {
+          "$ref": "#/$defs/ocrField"
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "fields"
+  ],
+  "title": "OcrReading",
+  "description": "What POST /read of workers/ocr returns (02-TDD.md section 11). A field the worker could not read is absent.",
+  "$defs": {
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "page",
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    "ocrField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "perChar": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "required": [
+        "text",
+        "region",
+        "confidence",
+        "perChar"
+      ]
+    }
+  }
+}

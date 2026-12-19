@@ -1,0 +1,48 @@
+import tseslint from 'typescript-eslint';
+
+const isomorphicPackages = [
+  'contracts',
+  'core',
+  'monid',
+  'importers',
+  'monitors',
+  'app-core',
+  'connector-sdk',
+  'model',
+];
+const isomorphicFiles = isomorphicPackages.map((p) => `packages/${p}/src/**/*.ts`);
+
+const nodeBuiltinRestriction = {
+  patterns: [
+    {
+      group: ['node:*', 'fs', 'path', 'os', 'crypto', 'net', 'http', 'https', 'child_process', 'worker_threads', 'stream', 'util', 'buffer', 'events', 'url', 'zlib', 'sqlite'],
+      message: 'Isomorphic packages must not import Node built-ins. Use Web Crypto, Uint8Array and injected ports.',
+    },
+  ],
+};
+
+export default tseslint.config(
+  {
+    ignores: ['**/dist/**', '**/node_modules/**', 'docs/**', 'e2e/**', 'fixtures/**', 'workers/**'],
+  },
+  ...tseslint.configs.recommended,
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.mjs'],
+    rules: {
+      'no-console': 'error',
+    },
+  },
+  {
+    files: ['tools/**/*.mjs', 'tools/**/*.ts', 'apps/service/**/*.ts'],
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
+    files: [...isomorphicFiles, 'packages/openui-lib/src/server.ts', 'packages/store/src/**/*.ts'],
+    ignores: ['packages/store/src/drivers/**'],
+    rules: {
+      'no-restricted-imports': ['error', nodeBuiltinRestriction],
+    },
+  },
+);

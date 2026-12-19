@@ -1,0 +1,18 @@
+{
+  "OPENAI_BASE_URL": "https://example.com/v1",
+  "OPENAI_MODEL": "example-model",
+  "LOCAL_MODEL_BASE_URL": "http://127.0.0.1:18081/v1",
+  "LOCAL_MODEL_NAME": "example-local-model",
+  "MONID_MAX_COST": 0.25,
+  "APP_MARKET": "US",
+  "APP_CURRENCY": "USD",
+  "MIRROR_MIN_COMPARABLE": 3,
+  "TIGHT_MARGIN_MINOR": 10000,
+  "SERVICE_AUTOSTART": true,
+  "OCR_WORKER_URL": "http://127.0.0.1:8765",
+  "DATA_DIR": "example-data-dir",
+  "SERVICE_PORT": 18080,
+  "ALLOWED_ORIGINS": [
+    "http://127.0.0.1:5173"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/source.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^src_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "statement_csv",
+        "statement_pdf",
+        "receipt",
+        "invoice",
+        "eml",
+        "ics",
+        "register"
+      ]
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "importedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "classification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "masked": {
+      "type": "boolean"
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^ws_[0-9A-HJKMNP-TV-Z]{26}$"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "digest",
+    "issuer",
+    "importedAt",
+    "classification",
+    "masked",
+    "vaultId",
+    "workspaceId"
+  ],
+  "title": "Source",
+  "description": "An imported file. The same digest is stored once."
+}

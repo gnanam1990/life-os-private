@@ -1,0 +1,27 @@
+{
+  "id": "watch_01J00000000000000000000001",
+  "caseId": "case_01J00000000000000000000001",
+  "subject": {
+    "modelNumber": "X100-EXAMPLE",
+    "market": "US",
+    "condition": "new"
+  },
+  "target": {
+    "amountMinor": 70000,
+    "currency": "USD"
+  },
+  "everyHours": 12,
+  "limits": {
+    "callsPerDay": 4,
+    "totalSpendUsd": 1.0,
+    "endDate": "2030-04-01"
+  },
+  "state": "active",
+  "nextAttemptAt": "2030-03-01T09:05:00Z",
+  "lastCheckedAt": "2030-03-01T09:00:00Z",
+  "alertFingerprint": null,
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

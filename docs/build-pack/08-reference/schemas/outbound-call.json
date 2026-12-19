@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/outbound-call.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^call_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "caseId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^case_[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "destination": {
+      "type": "string",
+      "enum": [
+        "monid",
+        "model",
+        "map_tiles"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "endpoint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fieldsSent": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "notSent": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "latencyMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "billedCostUsd": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "no_result",
+        "blocked_cap",
+        "above_cost_cap",
+        "not_set_up",
+        "credit_used_up",
+        "timeout_stale",
+        "rate_limited",
+        "endpoint_retired",
+        "failed"
+      ]
+    },
+    "vaultId": {
+      "type": "string",
+      "pattern": "^vault_[0-9A-HJKMNP-TV-Z]{26}$"
+    }
+  },
+  "required": [
+    "id",
+    "caseId",
+    "destination",
+    "provider",
+    "endpoint",
+    "fieldsSent",
+    "notSent",
+    "at",
+    "latencyMs",
+    "billedCostUsd",
+    "runId",
+    "status",
+    "vaultId"
+  ],
+  "title": "OutboundCall",
+  "description": "One outside call, written by code at call time. Never edited."
+}

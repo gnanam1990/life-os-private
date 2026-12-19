@@ -1,0 +1,18 @@
+{
+  "id": "obs_01J00000000000000000000001",
+  "watchId": "watch_01J00000000000000000000001",
+  "price": {
+    "amountMinor": 64000,
+    "currency": "USD"
+  },
+  "delivered": {
+    "amountMinor": 70000,
+    "currency": "USD"
+  },
+  "inStock": true,
+  "observedAt": "2030-03-01T09:00:00Z",
+  "sourceEndpoint": "example-provider/example.search",
+  "costUsd": 0.01,
+  "runId": "run-example-0001",
+  "vaultId": "vault_01J00000000000000000000001"
+}

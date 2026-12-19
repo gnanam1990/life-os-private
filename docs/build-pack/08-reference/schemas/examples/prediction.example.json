@@ -1,0 +1,13 @@
+{
+  "id": "pred_01J00000000000000000000001",
+  "episodeId": "ep_01J00000000000000000000001",
+  "commitHash": "01e0d42f1ebb6ab13a24fd42421b48278e23a2b13e21619ea3594811bb37122c",
+  "sealedAt": "2030-03-01T09:00:00Z",
+  "revealedAt": null,
+  "status": "sealed",
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "src_01J00000000000000000000001",
+  "kind": "statement_csv",
+  "digest": "1fa6d2048f8ab60e2d4a3154d46c66337ba7ee4decaac6654c908ac4228c22ff",
+  "issuer": "Example Issuer",
+  "importedAt": "2030-03-01T09:00:00Z",
+  "classification": "financial",
+  "masked": true,
+  "vaultId": "vault_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001"
+}

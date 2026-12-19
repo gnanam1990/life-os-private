@@ -1,0 +1,7 @@
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Example message",
+  "fields": {
+    "amount": "Example field message"
+  }
+}

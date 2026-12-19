@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/case-description.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^case_[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "repair_or_replace",
+            "buy_or_wait",
+            "renew_or_cancel",
+            "recover_money",
+            "book_or_hold",
+            "resolve_conflict",
+            "review_judgement"
+          ]
+        },
+        "market": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "asset": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "brand": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "brand",
+            "model"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "market",
+        "asset"
+      ]
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "fits",
+              "fits_tight",
+              "shortfall",
+              "incomplete",
+              "stale"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      }
+    },
+    "rule_of_thumb": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "watch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^watch_[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "stopped",
+            "capped",
+            "target_met"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "state"
+      ]
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^offer_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "possible"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "owner_entered",
+              "estimated",
+              "missing",
+              "stale"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "match",
+          "label"
+        ]
+      }
+    },
+    "shops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^shop_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          "rating_band": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "required": [
+          "id",
+          "rating_band"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ev_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "owner_quote",
+              "listing",
+              "review_theme",
+              "sold_listing",
+              "statement_row",
+              "message",
+              "manual"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "pattern": "^[^$\u20ac\u00a3\u20b9\u00a5]*$"
+          },
+          "untrusted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "untrusted"
+        ]
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "locked": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "mirror": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
+    "advisor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stance": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      },
+      "required": [
+        "stance"
+      ]
+    },
+    "challenger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stance": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      },
+      "required": [
+        "stance"
+      ]
+    }
+  },
+  "required": [
+    "case",
+    "options",
+    "offers",
+    "shops",
+    "evidence",
+    "missing",
+    "locked",
+    "mirror",
+    "advisor",
+    "challenger"
+  ],
+  "title": "CaseDescription",
+  "description": "The only thing a model receives (02-TDD.md section 7.4). Strict: unknown keys fail, and no key holds an amount. This schema has no numeric type anywhere. rule_of_thumb and watch are optional because a case may have neither."
+}

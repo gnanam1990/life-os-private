@@ -1,0 +1,16 @@
+{
+  "id": "case_01J00000000000000000000001",
+  "workspaceId": "ws_01J00000000000000000000001",
+  "template": "repair_or_replace",
+  "state": "open",
+  "objective": "Keep the example trip unchanged while an example appliance is repaired or replaced",
+  "currency": "USD",
+  "lockedItemIds": [
+    "comp_01J00000000000000000000001"
+  ],
+  "missing": [],
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

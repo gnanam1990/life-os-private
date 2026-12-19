@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.life-os.example/settings.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "OPENAI_BASE_URL": {
+      "type": "string",
+      "minLength": 1
+    },
+    "OPENAI_MODEL": {
+      "type": "string",
+      "minLength": 1
+    },
+    "LOCAL_MODEL_BASE_URL": {
+      "type": "string",
+      "minLength": 1
+    },
+    "LOCAL_MODEL_NAME": {
+      "type": "string",
+      "minLength": 1
+    },
+    "MONID_MAX_COST": {
+      "type": "number",
+      "minimum": 0
+    },
+    "APP_MARKET": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "APP_CURRENCY": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "MIRROR_MIN_COMPARABLE": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "TIGHT_MARGIN_MINOR": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "SERVICE_AUTOSTART": {
+      "type": "boolean"
+    },
+    "OCR_WORKER_URL": {
+      "type": "string",
+      "minLength": 1
+    },
+    "DATA_DIR": {
+      "type": "string",
+      "minLength": 1
+    },
+    "SERVICE_PORT": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ALLOWED_ORIGINS": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [],
+  "title": "Settings",
+  "description": "Settings of 02-TDD.md section 12 only. No secret (MONID_API_KEY, OPENAI_API_KEY, LOCAL_MODEL_API_KEY) and no fixed value (DO_NOT_TRACK) belongs here. The model route defaults named for GET /v1/settings are to confirm in M09."
+}

@@ -1,0 +1,15 @@
+{
+  "caseId": "case_01J00000000000000000000001",
+  "amount": {
+    "amountMinor": 300000,
+    "currency": "USD"
+  },
+  "tightMargin": {
+    "amountMinor": 10000,
+    "currency": "USD"
+  },
+  "vaultId": "vault_01J00000000000000000000001",
+  "revision": 1,
+  "createdAt": "2030-03-01T09:00:00Z",
+  "updatedAt": "2030-03-01T09:00:00Z"
+}

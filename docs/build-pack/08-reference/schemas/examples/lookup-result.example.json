@@ -1,0 +1,12 @@
+{
+  "status": "ok",
+  "items": [
+    {
+      "title": "Example Appliance Model X100"
+    }
+  ],
+  "observedAt": "2030-03-01T09:00:00Z",
+  "fromCache": false,
+  "endpointUsed": "example-provider/example.search",
+  "receiptId": "call_01J00000000000000000000001"
+}
