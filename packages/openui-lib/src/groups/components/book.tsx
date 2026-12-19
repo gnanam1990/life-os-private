@@ -72,6 +72,12 @@ export const ItineraryBoard = defineComponent({
   },
 });
 
+
+function refundEndText(refundEndDate: string): string {
+  const today = new Date().toISOString().slice(0, 10);
+  return `${refundEndDate < today ? 'Refund ended' : 'Refund ends'} on ${refundEndDate}`;
+}
+
 export const RefundTerms = defineComponent({
   name: 'RefundTerms',
   props: RefundTermsProps,
@@ -86,7 +92,7 @@ export const RefundTerms = defineComponent({
           return (
             <div>
               <p>{data.terms}</p>
-              {data.refundEndDate !== null ? <p>Refund ended on {data.refundEndDate}</p> : null}
+              {data.refundEndDate !== null ? <p>{refundEndText(data.refundEndDate)}</p> : null}
               {data.sourceId !== null ? (
                 <button type="button" data-evidence-id={data.sourceId} onClick={() => openEvidence(data.sourceId ?? '')}>Open source</button>
               ) : null}
