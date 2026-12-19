@@ -46,3 +46,11 @@ Run `pnpm verify` on the final commit of the branch and paste the summary block 
 - The macOS and Linux platform jobs of the old workflow (`packages/platform-desktop` on each OS). Run `pnpm verify` on those machines when a change touches platform code.
 - Signed release builds. `node tools/release/dry-run.mjs` builds what the available secrets allow (see `docs/RELEASING.md`).
 - Live journeys that need an owner key: `pnpm test:live`, run by the owner.
+
+## Mobile builds (not part of `pnpm verify`)
+
+The Android and iOS shells are built on demand, not on every verify, because they need the native toolchains.
+
+- Capacitor CLI 9 needs Node 24. Keep Node 22 for the repo and point `CAP_NODE` at a Node 24 binary; `apps/mobile/scripts/cap.mjs` uses it for every `cap` command.
+- Android: set `JAVA_HOME` to a JDK 21 and `ANDROID_HOME` to the Android SDK, then run `pnpm --filter @lifeos/app-mobile build:android` (it builds `:app:assembleDebug`; a bare `assembleDebug` also tries to package the background-runner plugin as an AAR, which AGP rejects because the plugin bundles a local .aar). `scripts/gradle.mjs` runs `gradlew.bat` on Windows and `./gradlew` elsewhere and returns Gradle's exit code. The debug APK lands in `apps/mobile/android/app/build/outputs/apk/debug/`.
+- iOS: `pnpm --filter @lifeos/app-mobile build:ios` needs macOS with Xcode.

@@ -43,13 +43,17 @@ async function tryBundle(entry) {
   }
 }
 
+// esbuild cold-starts per bundle; under a full parallel test run that can pass
+// vitest's 5 s default without anything being wrong.
+const BUNDLE_TIMEOUT_MS = 30_000;
+
 it('a planted node:fs import fails the check', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'iso-test-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'src'), { recursive: true });
   writeFileSync(join(dir, 'src/entry.ts'), "import { readFileSync } from 'node:fs';\nexport const x = readFileSync;\n");
   expect(await tryBundle(join(dir, 'src/entry.ts'))).toBe(false);
-});
+}, BUNDLE_TIMEOUT_MS);
 
 it('a clean entry passes the check', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'iso-test-'));
@@ -57,4 +61,4 @@ it('a clean entry passes the check', async () => {
   mkdirSync(join(dir, 'src'), { recursive: true });
   writeFileSync(join(dir, 'src/entry.ts'), 'export const x = new Uint8Array(4);\n');
   expect(await tryBundle(join(dir, 'src/entry.ts'))).toBe(true);
-});
+}, BUNDLE_TIMEOUT_MS);
