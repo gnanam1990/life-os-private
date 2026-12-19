@@ -42,6 +42,20 @@ describe('Family workspace', () => {
     expect(screen.getByText('Only received money raises the available figure.')).toBeTruthy();
   });
 
+  it('unverified received money does not raise available funds', () => {
+    const data: FamilyData = {
+      ...baseData,
+      contributions: [
+        baseData.contributions[0]!,
+        { ...baseData.contributions[1]!, received: money(300000), verified: false },
+      ],
+    };
+    render(<FamilyWorkspace state="ready" data={data} />);
+    expect(screen.getByTestId('received-total').textContent).toContain('5000.00 INR');
+    expect(screen.getByTestId('available-funds').textContent).toContain('2000.00 INR');
+    expect(screen.getByTestId('available-funds').textContent).not.toContain('5000.00 INR');
+  });
+
   it('shows needs against wants and the shopping shortlist', () => {
     render(<FamilyWorkspace state="ready" data={baseData} />);
     expect(screen.getByRole('heading', { name: 'Needs against wants' })).toBeTruthy();

@@ -149,10 +149,11 @@ function ContributionRows({ data }: { data: FamilyData }) {
   );
 }
 
-function ContributionPlanCard({ data, promised, received, canAct, onAddContribution, onAddFee }: {
+function ContributionPlanCard({ data, promised, received, available, canAct, onAddContribution, onAddFee }: {
   data: FamilyData;
   promised: Money | null;
   received: Money | null;
+  available: Money | null;
   canAct: boolean;
   onAddContribution?: ((person: string, promisedMinor: number) => void) | undefined;
   onAddFee?: ((name: string, amountMinor: number) => void) | undefined;
@@ -161,8 +162,9 @@ function ContributionPlanCard({ data, promised, received, canAct, onAddContribut
     <WorkspaceCard title="Contribution plan">
       <p data-testid="promised-total">Promised total: {totalOrHidden(data.viewer.canSeeAmounts, promised)}</p>
       <p data-testid="received-total">Received total: {totalOrHidden(data.viewer.canSeeAmounts, received)}</p>
-      <p data-testid="available-funds">Available: {totalOrHidden(data.viewer.canSeeAmounts, received)}</p>
+      <p data-testid="available-funds">Available: {totalOrHidden(data.viewer.canSeeAmounts, available)}</p>
       <p className="lo-ws-muted">Only received money raises the available figure.</p>
+      <p className="lo-ws-muted">Unverified received money stays out of the available figure.</p>
       <div className="lo-ws-table-wrap">
         <table className="lo-ws-table">
           <thead><tr><th scope="col">Person</th><th scope="col">Promised</th><th scope="col">Received</th><th scope="col">Verified</th></tr></thead>
@@ -248,6 +250,7 @@ export function FamilyWorkspace({
   const currency = data?.contributions[0]?.promised.currency ?? data?.needs[0]?.amount.currency ?? 'INR';
   const promised = sumMoney(data?.contributions.map((contribution) => contribution.promised) ?? [], currency);
   const received = sumMoney(data?.contributions.flatMap((contribution) => contribution.received === null ? [] : [contribution.received]) ?? [], currency);
+  const available = sumMoney(data?.contributions.flatMap((contribution) => contribution.received === null || !contribution.verified ? [] : [contribution.received]) ?? [], currency);
   const canAct = data !== undefined && !data.viewer.isChild;
 
   return (
@@ -258,7 +261,7 @@ export function FamilyWorkspace({
           {data.viewer.isChild ? <p className="lo-ws-warning">A child profile has no financial control and no outside action.</p> : null}
           <div className="lo-ws-grid">
             <NeedsWantsCard data={data} canAct={canAct} onAddGoal={onAddGoal} />
-            <ContributionPlanCard data={data} promised={promised} received={received} canAct={canAct} onAddContribution={onAddContribution} onAddFee={onAddFee} />
+            <ContributionPlanCard data={data} promised={promised} received={received} available={available} canAct={canAct} onAddContribution={onAddContribution} onAddFee={onAddFee} />
             <VisibilityCard data={data} canAct={canAct} onImportBusyTimes={onImportBusyTimes} onSetVisibility={onSetVisibility} />
             <ShortlistCard data={data} canAct={canAct} onAddWishlistEntry={onAddWishlistEntry} />
           </div>
