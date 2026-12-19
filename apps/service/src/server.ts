@@ -58,7 +58,10 @@ export function createServiceApp(options: ServiceOptions): Hono {
     }
     const auth = c.req.header('authorization');
     if (c.req.path !== '/v1/health' && auth !== `Bearer ${options.sessionToken}`) {
-      return c.json({ success: false, data: null, error: { code: 'SCOPE_DENIED', message: 'bad session token', fields: {} }, meta: {} }, 401);
+      // CORS headers travel with the rejection, or a browser client cannot even
+      // see that authentication failed.
+      const headers = origin !== undefined ? { 'access-control-allow-origin': origin } : undefined;
+      return c.json({ success: false, data: null, error: { code: 'SCOPE_DENIED', message: 'bad session token', fields: {} }, meta: {} }, 401, headers);
     }
     await next();
     if (origin !== undefined) c.res.headers.set('access-control-allow-origin', origin);
@@ -69,19 +72,23 @@ export function createServiceApp(options: ServiceOptions): Hono {
   app.all('/v1/*', async (c) => {
     const vaultId = c.req.header('x-vault-id') ?? '';
     const actorId = c.req.header('x-actor-id') ?? '';
-    const requestId = c.req.header('x-request-id') ?? '';
     const expectedRevisionHeader = c.req.header('x-expected-revision');
-    // A write without a request id is refused: an empty id would collapse the
-    // replay table and silently drop later writes.
-    const isWrite = c.req.method === 'POST' || c.req.method === 'PATCH' || c.req.method === 'PUT';
-    if (isWrite && requestId.length === 0) {
-      return c.json({ success: false, data: null, error: { code: 'VALIDATION_FAILED', message: 'x-request-id is required on writes', fields: {} }, meta: {} }, 422);
-    }
     let body: unknown;
     try {
       body = c.req.method === 'GET' || c.req.method === 'DELETE' ? undefined : await c.req.json();
     } catch {
       body = undefined;
+    }
+    // A write without a request id is refused: an empty id would collapse the
+    // replay table and silently drop later writes. The id may arrive in the
+    // header or the body. Previews persist under their own content key and are
+    // exempt.
+    const bodyRequestId = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)['requestId'] : undefined;
+    const requestId = c.req.header('x-request-id') ?? (typeof bodyRequestId === 'string' ? bodyRequestId : '');
+    const isWrite = c.req.method === 'POST' || c.req.method === 'PATCH' || c.req.method === 'PUT';
+    const isPreview = c.req.path.endsWith('/preview');
+    if (isWrite && !isPreview && requestId.length === 0) {
+      return c.json({ success: false, data: null, error: { code: 'VALIDATION_FAILED', message: 'x-request-id is required on writes', fields: {} }, meta: {} }, 422);
     }
     const envelope = await core.handle({
       method: c.req.method,

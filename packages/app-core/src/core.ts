@@ -22,7 +22,7 @@ import {
   TripComponentSchema,
   EnvelopeSchema,
 } from '@lifeos/contracts';
-import { openVault, Repository, type OpenedVault } from '@lifeos/store';
+import { openVault, Repository, sha256Hex, type OpenedVault } from '@lifeos/store';
 import { ulid } from '@lifeos/monid';
 import { offersFromListings } from './offers.js';
 import { buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
@@ -90,7 +90,11 @@ const MIGRATIONS: never[] = [];
 export function createLifeOs(ports: Ports): LifeOs {
   const vaults = new Map<string, Promise<VaultRepos | null>>();
 
+  // Vault ids become file paths: only simple ids may provision a database.
+  const VAULT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
   async function reposFor(vaultId: string): Promise<VaultRepos | null> {
+    if (!VAULT_ID.test(vaultId)) return null;
     const existing = vaults.get(vaultId);
     if (existing) return existing;
     const pending: Promise<VaultRepos | null> = (async () => {
@@ -304,19 +308,30 @@ export function createLifeOs(ports: Ports): LifeOs {
     const input = await engineInputFor(repos, found);
     const scenarios = buildScenarios(input);
     const stamp = nowIso();
-    const out = scenarios.map((s, i) => ({
-      id: `scn_${ulid(ports.clock.now().getTime() + i)}`,
-      caseId: found.id,
-      optionId: s.optionId,
-      removedComponentIds: s.removedComponentIds,
-      remaining: s.remaining,
-      state: s.state,
-      withdrawnReason: s.withdrawnReason,
-      vaultId: found.vaultId,
-      revision: 1,
-      createdAt: stamp,
-      updatedAt: stamp,
-    }));
+    // Scenario rows persist under a content key: a repeat preview replays the
+    // same rows and a reopened case still shows its comparison.
+    const contentKey = (await sha256Hex(new TextEncoder().encode(JSON.stringify(input)))).slice(0, 16);
+    const out = [];
+    for (const [i, s] of scenarios.entries()) {
+      const candidate = {
+        id: `scn_${ulid(ports.clock.now().getTime() + i)}`,
+        caseId: found.id,
+        optionId: s.optionId,
+        removedComponentIds: s.removedComponentIds,
+        remaining: s.remaining,
+        state: s.state,
+        withdrawnReason: s.withdrawnReason,
+        vaultId: found.vaultId,
+        revision: 1,
+        createdAt: stamp,
+        updatedAt: stamp,
+      };
+      const parsed = ScenarioSchema.safeParse(candidate);
+      if (!parsed.success) return fail('VALIDATION_FAILED', 'scenario failed validation');
+      const written = await repos.scenarios.create(parsed.data, { requestId: `preview:${found.id}:${contentKey}:${i}` });
+      if (!written.ok) return fail('INTERNAL', 'scenario write failed');
+      out.push(written.value);
+    }
     return ok(out);
   }
 
@@ -411,11 +426,14 @@ export function createLifeOs(ports: Ports): LifeOs {
       runId: `run_${ulid(ports.clock.now().getTime())}`,
       now: nowIso(),
     });
+    const stored = [];
     for (const [i, offer] of offers.entries()) {
+      // A retry replays the original rows; return those, not the new candidate ids.
       const written = await repos.offers.create(offer, { requestId: `${req.context.requestId}:offer:${i}` });
       if (!written.ok) return fail('INTERNAL', 'offer write failed');
+      stored.push(written.value);
     }
-    return ok({ offers, receiptIds });
+    return ok({ offers: stored, receiptIds });
   }
 
   async function screen(req: CoreRequest, id: string): Promise<ApiEnvelope> {

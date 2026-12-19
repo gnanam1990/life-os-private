@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Ports, SecretName } from '@lifeos/contracts';
@@ -20,23 +20,37 @@ const secrets = new Map<string, string>();
 const monidKey = process.env['MONID_API_KEY'];
 if (monidKey !== undefined) secrets.set('MONID_API_KEY', monidKey);
 
+// Vault keys persist per vault in the data directory (mode 0600), so a restart
+// reopens existing databases instead of locking them behind a fresh key.
+const keyFile = (vaultId: string) => join(dataDir, `vault-${vaultId}.key`);
+
 const ports: Ports = {
   clock: { now: () => new Date(), timezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone },
   dbFactory: new NodeDbFactory(dataDir),
   keyProvider: {
     async getVaultKey(vaultId: string) {
       const existing = keys.get(vaultId);
-      return existing
-        ? { ok: true as const, value: existing }
-        : { ok: false as const, error: 'NOT_FOUND' as const };
+      if (existing) return { ok: true as const, value: existing };
+      try {
+        const raw = await readFile(keyFile(vaultId));
+        if (raw.length !== 32) throw new Error('bad key length');
+        const key = new Uint8Array(raw);
+        keys.set(vaultId, key);
+        return { ok: true as const, value: key };
+      } catch {
+        return { ok: false as const, error: 'NOT_FOUND' as const };
+      }
     },
     async createVaultKey(vaultId: string) {
-      const key = randomBytes(32);
+      const key = new Uint8Array(randomBytes(32));
       keys.set(vaultId, key);
+      await mkdir(dataDir, { recursive: true });
+      await writeFile(keyFile(vaultId), key, { mode: 0o600 });
       return key;
     },
     async deleteVaultKey(vaultId: string) {
       keys.delete(vaultId);
+      await rm(keyFile(vaultId), { force: true });
     },
   },
   secretStore: {
