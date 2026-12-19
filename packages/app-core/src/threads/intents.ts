@@ -1,5 +1,5 @@
 import type { Action, Case, ChoiceIntent, ErrorCode, OutboundCall, Thread, ThreadIntent, Workspace } from '@lifeos/contracts';
-import { caseTemplateFor, choiceIntents, type CopyTableKey } from '@lifeos/core';
+import { caseFigures, caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
 import type { ThreadStore } from '@lifeos/store';
 import { errorCodeOf, type RequestContext, type ThreadDeps } from './deps.js';
 import type { RetryData, ReplyWriter } from './writer.js';
@@ -110,15 +110,18 @@ const openCase: Handler = async (h) => {
   const currency = settings.success ? (settings.data as Record<string, unknown>)['APP_CURRENCY'] : undefined;
   if (typeof currency !== 'string') {
     await h.writer.line('case_currency_missing');
+    // The market and currency form, inline: once saved, Try again opens the case.
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'preferences_form', ref: { kind: 'workspace', id: h.workspace.id } });
     await failWith(h, 'open_case', 'NOT_SET_UP');
     return;
   }
-  const template = caseTemplateFor(h.text, h.workspace.template);
+  const objective = h.sourceIds.length > 0 ? await objectiveFor(h) : h.text.trim().slice(0, 500);
+  const template = caseTemplateFor(objective, h.workspace.template);
   const created = await h.deps.call(
     { ...sub(h, 'case'), workspaceId: h.workspace.id },
     'POST',
     '/v1/cases',
-    { template, objective: h.text.trim().slice(0, 500), currency },
+    { template, objective, currency },
   );
   if (!created.success) {
     await h.writer.line('case_not_opened');
@@ -143,7 +146,24 @@ const openCase: Handler = async (h) => {
   await opening(h, 'case_opened', { case: theCase.id });
   await h.writer.add({ kind: 'card', template: 'summary', cardType: 'case_summary', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
   await board(h, theCase);
+  await figureForms(h, theCase);
 };
+
+/**
+ * Figures the owner gave in the message that opened the case ("repair quote 4500, new one 32000")
+ * come back as form cards filled in from that message. Nothing is stored until the owner saves.
+ */
+async function figureForms(h: HandlerContext, theCase: Case): Promise<void> {
+  const figures = caseFigures(h.text);
+  if (figures.repair === null && figures.replace === null) return;
+  await h.writer.line('figures_to_confirm');
+  if (figures.repair !== null) {
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'quote_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
+  }
+  if (figures.replace !== null) {
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'offer_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
+  }
+}
 
 const openCaseFromAttachment: Handler = async (h) => {
   const readings = [];
@@ -165,7 +185,30 @@ const openCaseFromAttachment: Handler = async (h) => {
   for (const doc of readings.slice(0, MAX_ITEM_CARDS)) {
     await h.writer.add({ kind: 'card', template: 'form', cardType: 'capture', ref: { kind: 'document_reading', id: doc.id } });
   }
+  if (h.theCase !== null) return;
+  // No case yet (D-document-without-case): a question about the file is answered from its
+  // reading, as the voice question does, and one click opens a case from the file.
+  if (isDocumentQuestion(h.text)) await answerFromDocuments(h);
+  await h.writer.add({ kind: 'choices', options: [{ intent: 'open_case', refs: {}, label: 'intent_open_case_from_attachment' }] });
 };
+
+/** Next to an attached file, a question ("When did I buy this?") is about that file. */
+function isDocumentQuestion(text: string): boolean {
+  if (/\b(when|what|which|who|how much)\b[^.!]*\?\s*$/i.test(text)) return true;
+  return resolveIntentByRules({ text, slots: [], hasAttachments: false, threadHasCase: false }).ranked.includes('question_about_document');
+}
+
+/** The case objective for a case opened from a file: the owner's words, unless they only ask about the file. */
+async function objectiveFor(h: HandlerContext): Promise<string> {
+  const words = h.text.trim();
+  if (words.length > 0 && !isDocumentQuestion(words)) return words.slice(0, 500);
+  for (const sourceId of h.sourceIds) {
+    const fields = (await h.deps.documentForSource(h.thread.vaultId, sourceId))?.reading.fields;
+    const named = [fields?.brand?.text, fields?.modelNumber?.text].filter((t): t is string => t !== undefined && t.trim().length > 0).join(' ');
+    if (named.length > 0) return named.slice(0, 500);
+  }
+  return words.length > 0 ? words.slice(0, 500) : 'Case from an invoice';
+}
 
 function formHandler(key: CopyTableKey, cardType: CopyTableKey): Handler {
   return async (h) => {
@@ -278,7 +321,8 @@ const draftMessage: Handler = async (h) => {
   await h.writer.add({ kind: 'card', template: 'form', cardType: 'draft_form', ref });
 };
 
-const questionAboutDocument: Handler = async (h) => {
+/** The voice-question path: the answer card cites the stored reading it came from. */
+async function answerFromDocuments(h: HandlerContext): Promise<void> {
   const res = await h.deps.call(sub(h, 'question'), 'POST', '/v1/voice/questions', { transcript: h.text.slice(0, 500) });
   const documentId = res.success ? (res.data as { documentId?: unknown }).documentId : undefined;
   if (typeof documentId !== 'string') {
@@ -287,7 +331,9 @@ const questionAboutDocument: Handler = async (h) => {
   }
   await opening(h, 'document_answer_shown');
   await h.writer.add({ kind: 'card', template: 'summary', cardType: 'document_answer', ref: { kind: 'document_reading', id: documentId } });
-};
+}
+
+const questionAboutDocument: Handler = answerFromDocuments;
 
 const help: Handler = async (h) => {
   await opening(h, 'help');

@@ -37,6 +37,31 @@ OpenAI `json_schema` response format.
 Prompt processing ran at about 450 to 480 tokens/s on short prompts. The OpenUI
 system prompt plus the case is 1,861 tokens.
 
+### Boards on real cases (`apps/service/src/__tests__/screen-live.test.ts`)
+
+The probe above uses one fixed case description. The live test instead creates
+12 real cases of six kinds through the core routes and asks the screen route
+for a board, so the case description, stances and IDs are the ones the app
+computes:
+
+```
+$env:LIVE='1'; $env:SCREEN_MODEL_BASE_URL='http://127.0.0.1:11434'
+$env:SCREEN_MODEL='gemma4:e4b'; $env:OPENAI_REASONING_EFFORT='none'
+npx vitest run apps/service/src/__tests__/screen-live.test.ts --coverage.enabled=false
+```
+
+| Model | Before (19 Dec, main b4659e7) | After |
+|---|---|---|
+| `gemma4:e4b` | 0/12 | 35/36 over three runs; the miss was a 15 s cold-load timeout |
+| `lifeos-screen` | not run | 11/12; the miss was the cold-load timeout |
+
+Before, every board fell back: the code computed stance words (`abstain`,
+`watch`, `ask_missing_item_1`) that the library's Opinion enum refused, while
+the validator demanded exactly those words; templates without a calculation
+were refused as not set up; and the desktop and phone hosts never ran the
+case pipeline. See D-display-stances. Warm the model before a demo (the
+setup script does this) so the first board does not hit the timeout.
+
 ## Two problems found, and the fixes
 
 1. **Gemma 4 thinks by default.** Through `/v1/chat/completions` it spent

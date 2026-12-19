@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Thread, Workspace } from '@lifeos/contracts';
 import { THREAD_HEARTBEAT_MS } from '@lifeos/contracts';
-import { apiGet } from '../../api.js';
+import { apiGet, apiPost } from '../../api.js';
 import type { Transport } from '../../transport.js';
 import { threadClient, type ThreadPatch } from './thread-client.js';
 
 // The conversation list for the sidebar: active and archived threads, workspace names and
 // unread counts. Refreshed on demand (after a send, rename, pin) and on the heartbeat interval
 // so unread dots from the scheduler appear without a reload.
+
+const CHECK_IN_INTERVAL_MS = 15 * 60_000;
 
 export type ThreadsLoad = { state: 'loading' } | { state: 'ready' } | { state: 'error'; code: string; message: string };
 
@@ -59,6 +61,23 @@ export function useThreads(transport: Transport): UseThreads {
     const timer = setInterval(reload, THREAD_HEARTBEAT_MS * 2);
     return () => clearInterval(timer);
   }, [reload]);
+
+  // Due check-ins post into their case threads while the app is open: once at start, then on
+  // an interval. The core posts each one once, so a repeat run posts nothing.
+  useEffect(() => {
+    let live = true;
+    const run = (): void => {
+      void apiPost<{ posted?: unknown }>(transport, '/v1/check-ins/run', undefined).then((res) => {
+        if (live && res.ok && typeof res.data.posted === 'number' && res.data.posted > 0) reload();
+      });
+    };
+    run();
+    const timer = setInterval(run, CHECK_IN_INTERVAL_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [transport, reload]);
 
   const update = useCallback<UseThreads['update']>(
     async (thread, patch) => {

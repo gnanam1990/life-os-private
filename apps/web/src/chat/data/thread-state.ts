@@ -88,6 +88,29 @@ function applyEvent(messages: readonly Message[], event: ThreadEvent): readonly 
   });
 }
 
+/** The case a part points at: a case card, a generated board, or a code line naming a case. */
+function caseOfPart(part: MessagePart): string | null {
+  if (part.kind === 'openui') return part.caseId;
+  if (part.kind === 'card' && part.ref.kind === 'case') return part.ref.id;
+  if (part.kind === 'line' && 'refs' in part && part.refs !== undefined) {
+    const ref = (part.refs as Record<string, unknown>)['case'];
+    return typeof ref === 'string' ? ref : null;
+  }
+  return null;
+}
+
+// The core binds a thread to the case its reply opened; the stream carries the parts, not the
+// thread row, so the first part naming a case binds it here until the next snapshot read.
+function bindOpenedCase(thread: Thread | null, frames: readonly ThreadStreamFrame[]): Thread | null {
+  if (thread === null || thread.caseId !== null) return thread;
+  for (const frame of frames) {
+    if (frame.type !== 'event' || !('part' in frame.event.payload)) continue;
+    const caseId = caseOfPart(frame.event.payload.part as MessagePart);
+    if (caseId !== null) return { ...thread, caseId };
+  }
+  return thread;
+}
+
 export function threadReducer(state: ThreadState, action: ThreadAction): ThreadState {
   switch (action.type) {
     case 'loaded': {
@@ -121,7 +144,8 @@ export function threadReducer(state: ThreadState, action: ThreadAction): ThreadS
         cursor = frame.event.cursor;
       }
       if (action.cursor !== undefined) cursor = action.cursor;
-      return { ...state, messages, cursor, applied, needsReload, pending: dropReconciled(state.pending, messages) };
+      const thread = bindOpenedCase(state.thread, action.frames);
+      return { ...state, thread, messages, cursor, applied, needsReload, pending: dropReconciled(state.pending, messages) };
     }
     case 'send':
       return { ...state, pending: [...state.pending, action.pending] };

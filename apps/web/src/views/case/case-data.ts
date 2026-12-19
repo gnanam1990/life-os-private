@@ -1,6 +1,6 @@
 import type { Case, Decision, Envelope, Money, Offer, Quote, TripComponent, Watch } from '@lifeos/contracts';
 import { engineInputFromRecords } from '@lifeos/app-core/engine-input';
-import type { EngineInput } from '@lifeos/core';
+import { buildPurchaseScenarios, buildScenarios, type EngineInput, type ScenarioOutput } from '@lifeos/core';
 import type { Transport } from '../../transport.js';
 
 // The GET /v1/cases/{id} payload: the case and every owner-entered input, so
@@ -65,3 +65,27 @@ export function todayIso(): string {
 }
 
 export const CALCULATED_TEMPLATES = new Set(['repair_or_replace', 'buy_or_wait']);
+
+const snakeId = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'item';
+
+/** The calculated scenarios of a case, computed in the page; empty for a template without a calculation. */
+export function caseScenarios(data: CasePayload): readonly ScenarioOutput[] {
+  if (!CALCULATED_TEMPLATES.has(data.case.template)) return [];
+  const input = engineInputFor(data);
+  return data.case.template === 'buy_or_wait' ? buildPurchaseScenarios(input) : buildScenarios(input);
+}
+
+/** The option IDs of a case: its calculated scenarios and the alternatives its template names. */
+export function caseOptionIds(data: CasePayload): string[] {
+  const template = data.case.template;
+  const alternatives = template.includes('_or_') ? template.split('_or_') : [];
+  return [...new Set([...caseScenarios(data).map((s) => s.optionId), ...alternatives].map(snakeId))];
+}
+
+/**
+ * The record IDs a generated board for this case may name, as the server's case pipeline
+ * allowed them: the case, its offers and watches, and its options.
+ */
+export function boardIds(data: CasePayload): Set<string> {
+  return new Set([data.case.id, ...data.offers.map((o) => o.id), ...data.watches.map((w) => w.id), ...caseOptionIds(data)]);
+}

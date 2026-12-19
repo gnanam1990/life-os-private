@@ -2,13 +2,14 @@ import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useMemo
 import { ArrowUpIcon, CameraIcon, FileArrowUpIcon, MicrophoneIcon, PaperclipIcon, StopIcon } from '@phosphor-icons/react';
 import type { Workspace } from '@lifeos/contracts';
 import { cn } from '../../components/ui/cn.js';
-import { DropdownMenu, type MenuEntry } from '../../components/ui/dropdown-menu.js';
+import type { MenuEntry } from '../../components/ui/dropdown-menu.js';
+import { DropdownMenu } from '../../components/ui/dropdown-menu-lazy.js';
 import { IconButton } from '../../components/ui/icon-button.js';
-import { Sheet } from '../../components/ui/sheet.js';
+import { LazySheet } from '../../components/ui/sheet-lazy.js';
 import { describeFailure } from '../../api.js';
-import { VoiceQuestion } from '../../features/voice/index.js';
+import { speechConfigured } from '../../features/voice/speech-config.js';
+import { Lazy, lazyNamed } from '../../lazy-route.js';
 import type { Transport } from '../../transport.js';
-import { speechConfigured, speechRecognizer } from '../../views/tool-views.js';
 import { maskSlots } from '@lifeos/core';
 import { COMPOSER_HINT, COMPOSER_HINT_SHORT, COMPOSER_LABEL, ROUTE_CAPTIONS } from '../copy.js';
 import { useWidthClass } from '../use-media.js';
@@ -28,6 +29,9 @@ export interface ComposerHandle {
   focus(): void;
   openFilePicker(): void;
 }
+
+// The voice flow loads when the owner first opens it.
+const ComposerVoice = lazyNamed(() => import('../../features/voice/composer-voice.js'), 'ComposerVoice');
 
 // text_with_preview: the text that Send hands to the hosted "Read a message" call is shown first.
 const PREVIEW_LINE = 'Send shows the hosted model this text:';
@@ -354,9 +358,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           </p>
         ) : null}
       </div>
-      <Sheet open={voiceOpen} onOpenChange={setVoiceOpen} title="Ask about a document" description="One spoken question about your newest invoice. The answer cites where on the page it came from.">
-        {voiceOpen ? <VoiceQuestion transport={transport} recognizer={speechRecognizer()} /> : null}
-      </Sheet>
+      <LazySheet open={voiceOpen} onOpenChange={setVoiceOpen} title="Ask about a document" description="One spoken question about your newest invoice. The answer cites where on the page it came from.">
+        {voiceOpen ? (
+          <Lazy fallback={<p className="text-body text-ink-2">Loading</p>}>
+            <ComposerVoice transport={transport} />
+          </Lazy>
+        ) : null}
+      </LazySheet>
     </div>
   );
 });

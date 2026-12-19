@@ -1,4 +1,9 @@
-import { subscribeHttp, type StreamErrorCode } from '@lifeos/app-core/sse';
+import type { StreamErrorCode } from '@lifeos/app-core/sse';
+
+// The stream reader checks every frame against the contracts schema, which brings zod. It loads
+// with the first subscription, not with the first paint (tools/check-bundle.mjs holds the budget).
+let streamModule: Promise<typeof import('@lifeos/app-core/sse')> | null = null;
+const loadStream = () => (streamModule ??= import('@lifeos/app-core/sse'));
 
 // Transport port: how the shell reaches the app core. The browser shell uses
 // HttpTransport; the desktop and mobile shells add their own in M14/M20.
@@ -98,7 +103,22 @@ export class HttpTransport implements Transport {
    */
   subscribe(path: string, cursor: string | null, onEvent: (e: unknown) => void, onError?: (code: StreamErrorCode) => void): () => void {
     const { 'content-type': _json, ...headers } = this.headers(false);
-    return subscribeHttp({ baseUrl: this.baseUrl, path, cursor, headers, onFrame: onEvent, ...(onError === undefined ? {} : { onError }) });
+    let stop: (() => void) | null = null;
+    let closed = false;
+    loadStream().then(
+      ({ subscribeHttp }) => {
+        if (closed) return;
+        stop = subscribeHttp({ baseUrl: this.baseUrl, path, cursor, headers, onFrame: onEvent, ...(onError === undefined ? {} : { onError }) });
+      },
+      // The reader could not load (offline after an update): say so, as for a dropped stream.
+      () => {
+        if (!closed) onError?.('SOURCE_UNAVAILABLE');
+      },
+    );
+    return () => {
+      closed = true;
+      stop?.();
+    };
   }
 
   /** Confirm the listener is the Life OS service before a key is ever sent. */

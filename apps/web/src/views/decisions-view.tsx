@@ -1,18 +1,32 @@
 import { useState } from 'react';
 import type { Decision } from '@lifeos/contracts';
 import { DecisionsScreen, type DecisionRecordView } from '../features/decisions/decisions-screen.js';
-import { MemoryScreen } from '../features/memory/memory-screen.js';
-import { ScorecardScreen } from '../features/evaluation/scorecard-screen.js';
+import { Loading, Skeleton } from '../components/ui/feedback.js';
+import { Lazy, lazyNamed } from '../lazy-route.js';
 import { apiGet, apiPatch, hasList, apiPost, describeFailure, withRevision } from '../api.js';
 import { DECISION_TABS, routeHref, type DecisionTab } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
 import { outcomeKind } from './case/outcome-tab.js';
-import { LoadFailure } from './nav-views.js';
+import { LoadFailure } from './load-failure.js';
 
 type ListedDecision = Decision & { title: string; firstChoice: string | null; expectedOutcome: string | null };
 
 const TAB_LABELS: Record<DecisionTab, string> = { records: 'Decision records', memory: 'Memory', scorecard: 'Scorecard' };
+
+// Memory (which checks episodes against the contract schemas) and the Scorecard load when their
+// tab is shown.
+const MemoryScreen = lazyNamed(() => import('../features/memory/memory-screen.js'), 'MemoryScreen');
+const ScorecardScreen = lazyNamed(() => import('../features/evaluation/scorecard-screen.js'), 'ScorecardScreen');
+
+function TabSkeleton({ label }: { label: string }) {
+  return (
+    <Loading label={label}>
+      <Skeleton className="h-24 rounded-card" />
+      <Skeleton className="h-24 rounded-card" />
+    </Loading>
+  );
+}
 
 export function toRecordView(d: ListedDecision): DecisionRecordView {
   return {
@@ -78,8 +92,16 @@ export function DecisionsView({ transport, tab }: { transport: Transport; tab: D
         </ul>
       </nav>
       {tab === 'records' ? <Records transport={transport} /> : null}
-      {tab === 'memory' ? <MemoryScreen transport={transport} /> : null}
-      {tab === 'scorecard' ? <ScorecardScreen transport={transport} /> : null}
+      {tab === 'memory' ? (
+        <Lazy fallback={<TabSkeleton label="Loading memory" />}>
+          <MemoryScreen transport={transport} />
+        </Lazy>
+      ) : null}
+      {tab === 'scorecard' ? (
+        <Lazy fallback={<TabSkeleton label="Loading the scorecard" />}>
+          <ScorecardScreen transport={transport} />
+        </Lazy>
+      ) : null}
     </div>
   );
 }

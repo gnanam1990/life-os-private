@@ -82,6 +82,14 @@ export class DraftingClient implements DraftWriter {
     this.promptRevision = opts.promptRevision ?? 'm28-drafts-r1';
   }
 
+  /** The configured endpoints, without keys, for the preview that names where the text goes. */
+  endpoints(): { hosted?: { baseUrl: string; model: string }; local?: { baseUrl: string; model: string } } {
+    const pick = (c: DraftEndpointConfig | undefined) => (c !== undefined && isValidDraftBaseUrl(c.baseUrl) ? { baseUrl: c.baseUrl, model: c.model } : undefined);
+    const hosted = pick(this.opts.hosted);
+    const local = pick(this.opts.local);
+    return { ...(hosted !== undefined ? { hosted } : {}), ...(local !== undefined ? { local } : {}) };
+  }
+
   private endpointFor(route: 'text_with_preview' | 'local'): EndpointSelection | null {
     const config = route === 'local' ? this.opts.local : this.opts.hosted;
     if (config === undefined || !isValidDraftBaseUrl(config.baseUrl)) return null;

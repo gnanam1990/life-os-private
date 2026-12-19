@@ -1,9 +1,6 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Drawer } from 'vaul';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BooksIcon, GearSixIcon, ListIcon, MagnifyingGlassIcon, PlusCircleIcon, SidebarSimpleIcon } from '@phosphor-icons/react';
 import { cn } from '../components/ui/cn.js';
-import { Toaster } from '../components/ui/toast.js';
-import { TooltipProvider } from '../components/ui/tooltip.js';
 import { Masked } from '../components/ui/masked.js';
 import { Banner } from '../components/app-shell/page-parts.js';
 import { TopBarControls } from '../components/app-shell/top-bar.js';
@@ -13,13 +10,13 @@ import { useRecoveryLock } from '../features/recovery/recovery-shell.js';
 import { go, type Route } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
-import { CaseRoute } from './case-route.js';
+import { Lazy, lazyNamed } from '../lazy-route.js';
 import { useThreads } from './data/use-threads.js';
 import { LEGACY_BODY } from './legacy-body.js';
 import { LIBRARY, Sidebar } from './sidebar/sidebar.js';
 import type { CaseStateName } from './sidebar/thread-row.js';
 import { NewChat } from './thread/new-chat.js';
-import { ThreadRoute } from './thread/thread-route.js';
+import { ThreadSkeleton } from './thread/thread-skeleton.js';
 import { useOnline } from './use-media.js';
 
 // The chat frame (CHAT-UI 1.1): sidebar (240 at wide, the 80 rail at medium, a drawer on phone),
@@ -30,6 +27,12 @@ import { useOnline } from './use-media.js';
 const SKIP_LINK_CLASS =
   'sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-pill focus:bg-card focus:px-4 focus:py-2 focus:text-body focus:text-ink focus:shadow-float';
 const COLLAPSE_KEY = 'lifeos.chat.sidebarCollapsed';
+const CaseRoute = lazyNamed(() => import('./case-route.js'), 'CaseRoute');
+// A conversation's code loads with the first one opened; the skeleton holds its exact layout.
+const ThreadRoute = lazyNamed(() => import('./thread/thread-route.js'), 'ThreadRoute');
+const ShellDrawer = lazyNamed(() => import('./shell-drawer.js'), 'ShellDrawer');
+// Toasts are rare; their code (sonner) loads after the first paint.
+const Toaster = lazyNamed(() => import('../components/ui/toast.js'), 'Toaster');
 
 const PAGE_TITLES: Record<string, string> = {
   ...Object.fromEntries(LIBRARY.map((l) => [l.id, l.label])),
@@ -73,6 +76,9 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
   const lock = useRecoveryLock();
   const online = useOnline();
   const [drawer, setDrawer] = useState<null | 'list' | 'search'>(null);
+  // The drawer's code loads on first use and then stays mounted so it can animate closed.
+  const [drawerUsed, setDrawerUsed] = useState(false);
+  if (drawer !== null && !drawerUsed) setDrawerUsed(true);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [loadedTitle, setLoadedTitle] = useState<{ id: string; title: string } | null>(null);
   const cases = useLoad(() => apiGet<{ cases: { id: string; state: CaseStateName }[] }>(transport, '/v1/cases'), `cases-${threads.threads.length}`);
@@ -94,6 +100,13 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
       return !c;
     });
   };
+
+  // A workspace made on another page (Workspaces, setup) must be in the list when the owner comes
+  // back to New conversation, or the message box stays disabled until a full reload.
+  const reloadThreads = threads.reload;
+  useEffect(() => {
+    if (route.name === 'new') reloadThreads();
+  }, [route.name, reloadThreads]);
 
   const disabledReason = lock.locked ? 'Locked' : !online ? 'Offline. Saved data can still be read.' : null;
   const threadTitle = route.name === 'thread' ? (threads.threads.find((t) => t.id === route.id)?.title ?? (loadedTitle?.id === route.id ? loadedTitle.title : null)) : null;
@@ -126,19 +139,29 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
   if (route.name === 'new') {
     content = <NewChat transport={transport} workspaces={threads.workspaces} workspacesLoaded={threads.load.state !== 'loading'} create={threads.create} disabledReason={disabledReason} />;
   } else if (route.name === 'thread') {
-    content = <ThreadRoute key={route.id} transport={transport} threadId={route.id} board={route.board} workspaces={threads.workspaces} disabledReason={disabledReason} onLoaded={onLoaded} />;
+    content = (
+      <Lazy fallback={<ThreadSkeleton />}>
+        <ThreadRoute key={route.id} transport={transport} threadId={route.id} board={route.board} workspaces={threads.workspaces} disabledReason={disabledReason} onLoaded={onLoaded} />
+      </Lazy>
+    );
   } else {
     content = (
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className={cn('mx-auto w-full max-w-content px-4 pt-6 pb-10 md:px-6 xl:px-8 xl:pt-8', LEGACY_BODY)}>
-          {route.name === 'case' ? <CaseRoute transport={transport} id={route.id} tab={route.tab} /> : page(route)}
+          {route.name === 'case' ? (
+            <Lazy>
+              <CaseRoute transport={transport} id={route.id} tab={route.tab} />
+            </Lazy>
+          ) : (
+            page(route)
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <TooltipProvider>
+    <>
       <div className="flex h-dvh overflow-hidden bg-page text-ink" data-testid="chat-shell">
         <a href="#main" className={SKIP_LINK_CLASS}>
           Skip to content
@@ -217,17 +240,17 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
             {content}
           </main>
         </div>
-        <Drawer.Root open={drawer !== null} onOpenChange={(o) => setDrawer(o ? (drawer ?? 'list') : null)} direction="left">
-          <Drawer.Portal>
-            <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40 dark:bg-page/70" />
-            <Drawer.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 flex w-[min(85%,320px)] flex-col border-r border-line bg-page shadow-float outline-none md:w-70">
-              <Drawer.Title className="sr-only">Conversations</Drawer.Title>
+        {drawerUsed ? (
+          <Lazy fallback={null}>
+            <ShellDrawer open={drawer !== null} onOpenChange={(o) => setDrawer(o ? (drawer ?? 'list') : null)}>
               {drawer !== null ? sidebar(true) : null}
-            </Drawer.Content>
-          </Drawer.Portal>
-        </Drawer.Root>
-        <Toaster />
+            </ShellDrawer>
+          </Lazy>
+        ) : null}
+        <Lazy fallback={null}>
+          <Toaster />
+        </Lazy>
       </div>
-    </TooltipProvider>
+    </>
   );
 }

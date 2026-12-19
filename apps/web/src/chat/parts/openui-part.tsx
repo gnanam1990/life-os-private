@@ -1,6 +1,8 @@
-import { Component, type ReactNode } from 'react';
+import { Component, useMemo, type ReactNode } from 'react';
 import { Renderer, type ActionEvent } from '@openuidev/react-lang';
-import { library } from '@lifeos/openui-lib';
+import { DataClientContext, library } from '@lifeos/openui-lib';
+import type { Transport } from '../../transport.js';
+import { caseDataClient } from './case-data-client.js';
 import { filterStatements, validateProgram } from '@lifeos/openui-lib/server';
 import { BoardCard, CardSkeleton } from '../../components/ui/card-templates.js';
 import { Chip } from '../../components/ui/chip.js';
@@ -8,6 +10,7 @@ import { FALLBACK_REASONS, lookup } from '../copy.js';
 import { useOptionalThreadContext } from '../thread-context.js';
 import type { OpenUiPart } from '../types.js';
 import { CompareBoard } from '../cards/case-cards.js';
+import { boardIds, type CasePayload } from '../../views/case/case-data.js';
 
 // A generated block (CHAT-UI 3.5): a program from the existing screen pipeline, re-validated
 // here with the same validator, rendered in a T3 board. Anything that fails, or a fallback
@@ -64,16 +67,24 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
 
   if (part.fallback !== undefined) return standard(lookup(FALLBACK_REASONS, part.fallback));
   const program = filterStatements(part.program ?? '');
-  const allowed = new Set(payload?.offers.map((o) => o.id) ?? []);
+  const allowed = payload !== null ? boardIds(payload) : new Set<string>();
   const verdict = validateProgram(program, allowed, {});
-  if (!verdict.ok) return standard(lookup(FALLBACK_REASONS, 'invalid_twice'));
+  if (!verdict.ok || payload === null || ctx === null) return standard(lookup(FALLBACK_REASONS, 'invalid_twice'));
   return (
-    <BoardCard title="Compare offers" onOpenBoard={ctx !== null && ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
+    <BoardCard title="Compare offers" onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
       <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'invalid_twice')} />}>
-        <div data-density="thread" className="max-h-96 overflow-hidden">
-          <Renderer library={library} response={program} onAction={onAction} />
-        </div>
+        <CaseData payload={payload} transport={ctx.transport} reload={ctx.casePayload?.reload ?? (() => {})}>
+          <div data-density="thread" className="max-h-96 overflow-hidden">
+            <Renderer library={library} response={program} onAction={onAction} />
+          </div>
+        </CaseData>
       </RenderGuard>
     </BoardCard>
   );
+}
+
+// The generated components load their figures from the stored case, never from the program.
+function CaseData({ payload, transport, reload, children }: { payload: CasePayload; transport: Transport; reload: () => void; children: ReactNode }) {
+  const client = useMemo(() => caseDataClient(payload, transport, reload), [payload, transport, reload]);
+  return <DataClientContext.Provider value={client}>{children}</DataClientContext.Provider>;
 }

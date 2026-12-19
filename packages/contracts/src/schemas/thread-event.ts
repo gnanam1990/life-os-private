@@ -59,8 +59,4 @@ export const ThreadStreamFrameSchema = z.discriminatedUnion('type', [
 ]);
 export type ThreadStreamFrame = z.infer<typeof ThreadStreamFrameSchema>;
 
-export const THREAD_SSE_EVENT_NAME = 'thread' as const;
-// A host without Transport.subscribe polls GET /v1/threads/{id}/events at this interval while a
-// reply runs.
-export const THREAD_EVENT_POLL_MS = 1000;
-export const THREAD_HEARTBEAT_MS = 15000;
+// THREAD_SSE_EVENT_NAME, THREAD_EVENT_POLL_MS and THREAD_HEARTBEAT_MS live in thread-timing.ts.

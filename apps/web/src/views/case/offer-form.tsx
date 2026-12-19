@@ -2,12 +2,16 @@ import type { FormEvent } from 'react';
 import { apiPost } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
+import { PrefillNote, prefillAmount, type PrefillProps } from './case-inputs.js';
 
 // A figure the owner found themselves: labelled owner-entered, ranked like
 // any other offer, and always available whether or not a lookup key exists.
-export function OfferForm({ transport, data, reload }: CaseTabProps) {
+export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
+  // In a chat card the price may start from the owner's message ("new one 32000").
+  const offer = prefill?.offer ?? null;
+  const fromMessage = offer !== null ? { amount: offer, date: null, offer: null } : null;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const formEl = event.currentTarget;
@@ -37,6 +41,7 @@ export function OfferForm({ transport, data, reload }: CaseTabProps) {
   return (
     <form id="enter-offer" aria-label="Enter an offer" onSubmit={submit}>
       <h2>Enter an offer</h2>
+      <PrefillNote prefill={fromMessage} currency={currency} />
       <label>
         Item <input name="title" required />
       </label>
@@ -44,7 +49,7 @@ export function OfferForm({ transport, data, reload }: CaseTabProps) {
         Store <input name="seller" required />
       </label>
       <label>
-        Price ({currency}) <input name="price" inputMode="decimal" required />
+        Price ({currency}) <input name="price" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
       </label>
       <label>
         Delivery ({currency}) <input name="delivery" inputMode="decimal" />

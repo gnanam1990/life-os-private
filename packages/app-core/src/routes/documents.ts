@@ -1,4 +1,5 @@
-import { OcrReadingSchema, type ApiEnvelope, type DraftWriter, type OcrClient, type OcrReading, type Workspace } from '@lifeos/contracts';
+import { OcrReadingSchema, type ApiEnvelope, type DraftWriter, type OcrClient, type Workspace } from '@lifeos/contracts';
+import { documentFieldFor } from '@lifeos/core';
 import type { Repository } from '@lifeos/store';
 import { z } from 'zod';
 import type { CoreRequest, ErrorCode } from '../core.js';
@@ -78,13 +79,13 @@ export async function importFile(req: CoreRequest, deps: DocumentDeps): Promise<
   return ok({ documentId: written.value.id, sourceId: `src_${written.value.id.slice('doc_'.length)}`, reading: written.value.reading });
 }
 
-type FieldName = keyof OcrReading['fields'];
-const FIELD_RULES: readonly { field: FieldName; label: string; pattern: RegExp }[] = [
-  { field: 'modelNumber', label: 'Model number', pattern: /\bmodel\b/i },
-  { field: 'amountPaid', label: 'Amount paid', pattern: /\b(paid|pay|cost|price|how much|amount)\b/i },
-  { field: 'purchaseDate', label: 'Purchase date', pattern: /\b(when|date|bought|buy|purchased?)\b/i },
-  { field: 'brand', label: 'Brand', pattern: /\b(brand|make|manufacturer)\b/i },
-];
+/** GET /v1/documents/{id}: one stored reading (fields, regions, when it was read), for its cards. */
+export async function getDocument(req: CoreRequest, deps: DocumentDeps, id: string): Promise<ApiEnvelope> {
+  if (!/^doc_[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) return fail('NOT_FOUND', 'no such document');
+  const doc = await deps.documents.findById(req.context.vaultId, id);
+  if (doc === null) return fail('NOT_FOUND', 'no such document');
+  return ok({ id: doc.id, caseId: doc.caseId, mime: doc.mime, reading: doc.reading, createdAt: doc.createdAt, revision: doc.revision });
+}
 
 /** POST /v1/voice/questions: answer one confirmed question from a stored reading. */
 export async function answerQuestion(req: CoreRequest, deps: DocumentDeps): Promise<ApiEnvelope> {
@@ -92,8 +93,8 @@ export async function answerQuestion(req: CoreRequest, deps: DocumentDeps): Prom
   if (typeof transcript !== 'string' || transcript.trim().length === 0 || transcript.length > 500) {
     return fail('VALIDATION_FAILED', 'transcript is required');
   }
-  const rule = FIELD_RULES.find((r) => r.pattern.test(transcript));
-  if (rule === undefined) return fail('NOT_FOUND', 'Ask about the model number, the brand, the purchase date or the amount paid.');
+  const rule = documentFieldFor(transcript);
+  if (rule === null) return fail('NOT_FOUND', 'Ask about the model number, the brand, the purchase date or the amount paid.');
   const docs = (await deps.documents.findAll(req.context.vaultId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   for (const doc of docs) {
     const field = doc.reading.fields[rule.field];

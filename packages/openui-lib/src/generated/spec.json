@@ -10,7 +10,7 @@
       "description": "Three fixed columns headed Mirror, Advisor and Challenger, one column on a phone."
     },
     "Opinion": {
-      "signature": "Opinion(stance: \"repair\" | \"replace\" | \"wait\" | \"question\" | \"insufficient_history\", reasons: string[], evidenceIds: string[])",
+      "signature": "Opinion(stance: \"repair\" | \"replace\" | \"buy\" | \"wait\" | \"watch\" | \"question\" | \"abstain\" | \"insufficient_history\", reasons: string[], evidenceIds: string[])",
       "description": "One opinion: its stance, at most three short reason labels, and the evidence it rests on."
     },
     "EvidenceChip": {
@@ -205,8 +205,11 @@
             "enum": [
               "repair",
               "replace",
+              "buy",
               "wait",
+              "watch",
               "question",
+              "abstain",
               "insufficient_history"
             ]
           },

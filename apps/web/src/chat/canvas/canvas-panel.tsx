@@ -14,9 +14,9 @@ import { Masked } from '../../components/ui/masked.js';
 import { Sheet } from '../../components/ui/sheet.js';
 import { TabPanel, Tabs } from '../../components/ui/tabs.js';
 import { CardFailed, CardSkeleton } from '../../components/ui/card-templates.js';
-import { TAB_VIEWS } from '../../views/case/case-page.js';
+import { CaseTabView } from '../../views/case/case-page.js';
 import { CardView } from '../cards/card-view.js';
-import { CaseStateChip } from '../cards/case-cards.js';
+import { CaseStateChip } from '../cards/case-state.js';
 import { CardBoundary } from '../cards/card-view.js';
 import { LEGACY_BODY } from '../legacy-body.js';
 import { useThreadContext } from '../thread-context.js';
@@ -114,20 +114,17 @@ function CanvasBody({ tab, onTab }: { tab: CaseTab; onTab: (t: CaseTab) => void 
         items={CASE_TABS.map((t) => ({ value: t, label: CANVAS_TAB_LABELS[t] }))}
         className="[&>[role=tablist]]:max-w-full [&>[role=tablist]]:overflow-x-auto [&>[role=tablist]]:[scrollbar-width:none]"
       >
-        {CASE_TABS.map((t) => {
-          const View = TAB_VIEWS[t];
-          return (
-            <TabPanel key={t} value={t}>
-              {t === tab ? (
-                <CardBoundary>
-                  <div className={LEGACY_BODY}>
-                    <View transport={transport} data={data} reload={casePayload.reload} />
-                  </div>
-                </CardBoundary>
-              ) : null}
-            </TabPanel>
-          );
-        })}
+        {CASE_TABS.map((t) => (
+          <TabPanel key={t} value={t}>
+            {t === tab ? (
+              <CardBoundary>
+                <div className={LEGACY_BODY}>
+                  <CaseTabView tab={t} transport={transport} data={data} reload={casePayload.reload} />
+                </div>
+              </CardBoundary>
+            ) : null}
+          </TabPanel>
+        ))}
       </Tabs>
     </div>
   );

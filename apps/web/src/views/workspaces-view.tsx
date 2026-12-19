@@ -3,7 +3,9 @@ import { apiGet, hasList, type ApiResult } from '../api.js';
 import { routeHref } from '../router.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
-import { LoadFailure } from './nav-views.js';
+import { Skeleton } from '../components/ui/feedback.js';
+import { Lazy } from '../lazy-route.js';
+import { LoadFailure } from './load-failure.js';
 import { workspaceTemplateScreen } from './workspace-screens.js';
 
 interface WorkspacesData {
@@ -70,7 +72,7 @@ export function WorkspacePage({ transport, id }: { transport: Transport; id: str
           ))}
         </ul>
       )}
-      {workspaceTemplateScreen(ws, new Date().toISOString())}
+      <Lazy fallback={<Skeleton className="h-40 rounded-card" />}>{workspaceTemplateScreen(ws, new Date().toISOString())}</Lazy>
     </article>
   );
 }

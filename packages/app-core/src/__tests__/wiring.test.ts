@@ -206,6 +206,11 @@ describe('invoice files and voice questions', () => {
     expect((answer.data as { source: { region: unknown } }).source.region).toEqual(REGION);
     const none = await call(core, 'POST', '/v1/voice/questions', { transcript: 'When did I buy it?' });
     expect(none.error?.code).toBe('NOT_FOUND');
+    const documentId = (res.data as { documentId: string }).documentId;
+    const stored = await call(core, 'GET', `/v1/documents/${documentId}`);
+    expect(stored.data).toMatchObject({ id: documentId, caseId: null, reading: { fields: { modelNumber: { text: 'GL-T292RPZY', region: REGION } } } });
+    expect((await call(core, 'GET', `/v1/documents/doc_${'9'.repeat(26)}`)).error?.code).toBe('NOT_FOUND');
+    expect((await call(core, 'GET', '/v1/documents/nope')).error?.code).toBe('NOT_FOUND');
   });
 });
 
@@ -224,6 +229,13 @@ describe('POST /v1/drafts', () => {
     const core = await freshCore({ draftWriter: writer });
     expect((await call(core, 'POST', '/v1/drafts', body)).data).toEqual({ text: 'Draft text' });
     expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local' })).error?.code).toBe('MODEL_ROUTE_NONE');
+  });
+
+  it('GET /v1/drafts/endpoints names where drafts may go, and nothing without a writer', async () => {
+    const endpoints = { local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } };
+    const writer: DraftWriter = { draft: async () => ({ ok: false, error: 'NOT_SET_UP' }), endpoints: () => endpoints };
+    expect((await call(await freshCore({ draftWriter: writer }), 'GET', '/v1/drafts/endpoints')).data).toEqual(endpoints);
+    expect((await call(await freshCore(), 'GET', '/v1/drafts/endpoints')).data).toEqual({});
   });
 });
 

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ArchiveIcon, ArrowCounterClockwiseIcon, BinocularsIcon, ChatCircleIcon, CheckCircleIcon, DotsThreeIcon, FoldersIcon, HourglassMediumIcon, PencilSimpleIcon, PushPinIcon, PushPinSlashIcon, type Icon } from '@phosphor-icons/react';
 import type { Thread } from '@lifeos/contracts';
 import { cn } from '../../components/ui/cn.js';
-import { DropdownMenu, type MenuEntry } from '../../components/ui/dropdown-menu.js';
+import type { MenuEntry } from '../../components/ui/dropdown-menu.js';
+import { DropdownMenu } from '../../components/ui/dropdown-menu-lazy.js';
 import { Masked } from '../../components/ui/masked.js';
 
 // One conversation row (CHAT-UI 1.2.6): state icon, masked title, unread dot, and an overflow

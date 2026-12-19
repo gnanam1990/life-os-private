@@ -1,15 +1,11 @@
-import type { ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import { apiGet, describeFailure, hasList } from '../../api.js';
+import { CardSkeleton } from '../../components/ui/card-templates.js';
+import { Lazy, lazyNamed } from '../../lazy-route.js';
 import { CASE_TABS, routeHref, type CaseTab } from '../../router.js';
 import type { Transport } from '../../transport.js';
 import { useLoad } from '../../use-load.js';
 import type { CasePayload, CaseTabProps } from './case-data.js';
-import { CaptureTab } from './capture-tab.js';
-import { CompareTab } from './compare-tab.js';
-import { DecideTab } from './decide-tab.js';
-import { OpinionsTab, PlanTab } from './judgement-tabs.js';
-import { OutcomeTab } from './outcome-tab.js';
-import { ReceiptTab } from './receipt-tab.js';
 
 export const TAB_LABELS: Record<CaseTab, string> = {
   capture: 'Capture',
@@ -21,15 +17,27 @@ export const TAB_LABELS: Record<CaseTab, string> = {
   outcome: 'Outcome',
 };
 
-export const TAB_VIEWS: Record<CaseTab, (props: CaseTabProps) => ReactNode> = {
-  capture: CaptureTab,
-  compare: CompareTab,
-  plan: PlanTab,
-  opinions: OpinionsTab,
-  decide: DecideTab,
-  receipt: ReceiptTab,
-  outcome: OutcomeTab,
+// Each tab is its own chunk (Compare brings the OpenUI renderer, Decide the draft studio); a tab
+// loads when it is shown, behind <CaseTabView>'s board skeleton.
+export const TAB_VIEWS: Record<CaseTab, ComponentType<CaseTabProps>> = {
+  capture: lazyNamed(() => import('./capture-tab.js'), 'CaptureTab'),
+  compare: lazyNamed(() => import('./compare-tab.js'), 'CompareTab'),
+  plan: lazyNamed(() => import('./judgement-tabs.js'), 'PlanTab'),
+  opinions: lazyNamed(() => import('./judgement-tabs.js'), 'OpinionsTab'),
+  decide: lazyNamed(() => import('./decide-tab.js'), 'DecideTab'),
+  receipt: lazyNamed(() => import('./receipt-tab.js'), 'ReceiptTab'),
+  outcome: lazyNamed(() => import('./outcome-tab.js'), 'OutcomeTab'),
 };
+
+/** One case tab, with a board skeleton while its code loads. */
+export function CaseTabView({ tab, ...props }: CaseTabProps & { tab: CaseTab }) {
+  const View = TAB_VIEWS[tab];
+  return (
+    <Lazy fallback={<CardSkeleton template="board" />}>
+      <View {...props} />
+    </Lazy>
+  );
+}
 
 export function CasePage({ transport, id, tab }: { transport: Transport; id: string; tab: CaseTab }) {
   const loaded = useLoad(() => apiGet<CasePayload>(transport, `/v1/cases/${id}`, (d) => hasList('offers')(d) && hasList('tripComponents')(d) && hasList('documents')(d)), id);
@@ -43,7 +51,6 @@ export function CasePage({ transport, id, tab }: { transport: Transport; id: str
     );
   }
   const data = loaded.data;
-  const View = TAB_VIEWS[tab];
   return (
     <article aria-label="Case" className="lo-case">
       <header>
@@ -66,7 +73,7 @@ export function CasePage({ transport, id, tab }: { transport: Transport; id: str
           ))}
         </ul>
       </nav>
-      <View transport={transport} data={data} reload={loaded.reload} />
+      <CaseTabView tab={tab} transport={transport} data={data} reload={loaded.reload} />
     </article>
   );
 }
