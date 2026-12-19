@@ -52,11 +52,33 @@ export function supersededFacts(episode: Episode): string[] {
   return [`First choice “${episode.firstChoice}” superseded by final choice “${episode.finalChoice}” — ${reason}`];
 }
 
-export function reviewIsDue(reviewDate: string | null | undefined, nowIso: string): boolean {
+function zonedDateParts(epochMs: number, timeZone: string): { year: number; month: number; day: number } | null {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(epochMs));
+  const values = new Map(parts.map((part) => [part.type, part.value]));
+  const year = Number(values.get('year'));
+  const month = Number(values.get('month'));
+  const day = Number(values.get('day'));
+  if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) return null;
+  return { year, month, day };
+}
+
+export function reviewIsDue(reviewDate: string | null | undefined, nowIso: string, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone): boolean {
   if (reviewDate === null || reviewDate === undefined) return false;
-  const reviewTime = Date.parse(reviewDate);
   const nowTime = Date.parse(nowIso);
-  if (Number.isNaN(reviewTime) || Number.isNaN(nowTime)) return false;
+  if (Number.isNaN(nowTime)) return false;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(reviewDate);
+  if (dateOnly !== null) {
+    const nowParts = zonedDateParts(nowTime, timeZone);
+    if (nowParts === null) return false;
+    const reviewYear = Number(dateOnly[1]);
+    const reviewMonth = Number(dateOnly[2]);
+    const reviewDay = Number(dateOnly[3]);
+    if (nowParts.year !== reviewYear) return nowParts.year > reviewYear;
+    if (nowParts.month !== reviewMonth) return nowParts.month > reviewMonth;
+    return nowParts.day >= reviewDay;
+  }
+  const reviewTime = Date.parse(reviewDate);
+  if (Number.isNaN(reviewTime)) return false;
   return reviewTime <= nowTime;
 }
 
