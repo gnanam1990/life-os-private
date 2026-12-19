@@ -45,4 +45,10 @@ export default tseslint.config(
       'no-restricted-imports': ['error', nodeBuiltinRestriction],
     },
   },
+  {
+    files: ['**/__tests__/**/*.ts', '**/*.test.ts', '**/*.test.mjs'],
+    rules: {
+      'no-restricted-imports': 'off',
+    },
+  },
 );
