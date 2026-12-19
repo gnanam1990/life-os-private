@@ -1,0 +1,6 @@
+# Life OS message reader, untrained fallback (packages/model/src/read-message.ts, LOCAL_READER_MODEL).
+# setup-models.ps1 uses this only when the trained lifeos-read file is missing.
+# Create: ollama create lifeos-read -f tools/local-model/ollama/lifeos-read.Modelfile
+FROM gemma4:e4b
+PARAMETER num_ctx 8192
+PARAMETER temperature 0

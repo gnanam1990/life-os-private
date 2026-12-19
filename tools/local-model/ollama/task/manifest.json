@@ -1,0 +1,25 @@
+{
+  "base": "Qwen/Qwen3.5-4B",
+  "quant": "Q4_K_M",
+  "template": "qwen35.Modelfile.in",
+  "models": {
+    "lifeos-read": {
+      "file": "q4-reader2-Q4_K_M.gguf",
+      "sha256": "65c3ac508a7bd7b0408a79baaf068b7635f527c86f4b4f39fd0f0a8adc9fcc05",
+      "adapter": "q4-reader2",
+      "fallback": { "pull": "gemma4:e4b", "modelfile": "lifeos-read.Modelfile" }
+    },
+    "lifeos-screen": {
+      "file": "q4-screen-Q4_K_M.gguf",
+      "sha256": "f4dab2e5077d33a50353e05272aedbfd719da3ce52d5e350878e9115a0b5edeb",
+      "adapter": "q4-screen",
+      "fallback": { "pull": "gemma4:12b", "modelfile": "lifeos-screen.Modelfile" }
+    },
+    "lifeos-draft": {
+      "file": "q4-draft-Q4_K_M.gguf",
+      "sha256": "ed66d6393498cc4fff51aa7f07e46a3cdafdf6586e431450ef944001c947fea0",
+      "adapter": "q4-draft",
+      "fallback": { "pull": "gemma4:12b", "modelfile": "lifeos-draft.Modelfile" }
+    }
+  }
+}

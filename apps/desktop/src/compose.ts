@@ -11,7 +11,7 @@ import type { OutboundCall, Ports, SecretName } from '@lifeos/contracts';
 import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
-import { createScreenGenerator } from '@lifeos/model';
+import { createScreenGenerator, modelNamesFromEnv } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
@@ -20,7 +20,9 @@ import { secretStoreFor, detectSecretService, type SecretStore } from '@lifeos/p
 
 const MONID_BASE_URL = 'https://api.monid.ai';
 const MODEL_BASE_URL = process.env['LIFEOS_MODEL_BASE_URL'] ?? 'https://api.openai.com';
-const MODEL_NAME = process.env['LIFEOS_MODEL'] ?? 'gpt-4o-mini';
+// Hosted agents use LIFEOS_MODEL; the local route gives each agent its own model (lifeos-draft,
+// lifeos-read) unless LOCAL_MODEL / LOCAL_READER_MODEL name one (@lifeos/model model-names).
+const MODELS = modelNamesFromEnv(process.env, process.env['LIFEOS_MODEL']?.trim() || 'gpt-4o-mini');
 const OCR_WORKER_URL = 'http://127.0.0.1:8791';
 const LOCAL_MODEL_BASE_URL = process.env['LOCAL_MODEL_BASE_URL'];
 // Local reasoning models (Ollama) answer promptly only with reasoning off;
@@ -158,21 +160,21 @@ export function composeDesktop(dataDir: string, keyStore?: SecretStore | null): 
     secretStore: secrets,
     httpClient: httpClient(),
     // Boards run app-core's case pipeline on this generator, as on the service host.
-    screenGenerator: createScreenGenerator({ httpClient: httpClient(), secretStore: secrets, baseUrl: MODEL_BASE_URL, model: MODEL_NAME, ...EFFORT }),
+    screenGenerator: createScreenGenerator({ httpClient: httpClient(), secretStore: secrets, baseUrl: MODEL_BASE_URL, model: MODELS.screen, ...EFFORT }),
     lookupBroker: broker,
     ocrClient: ocr,
     draftWriter: new DraftingClient({
       httpClient: httpClient(),
       secretStore: secrets,
-      hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME, ...EFFORT },
-      ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...EFFORT } } : {}),
+      hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.draft, ...EFFORT },
+      ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: MODELS.localDraft, ...EFFORT } } : {}),
     }),
     // The chat thread's "Read a message" call: same endpoints as drafts (D-read-message).
     messageReader: new MessageReaderClient({
       httpClient: httpClient(),
       secretStore: secrets,
-      hosted: { baseUrl: MODEL_BASE_URL, model: MODEL_NAME, ...EFFORT },
-      ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...EFFORT } } : {}),
+      hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.reader, ...EFFORT },
+      ...(LOCAL_MODEL_BASE_URL !== undefined ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: MODELS.localReader, ...EFFORT } } : {}),
     }),
   };
 

@@ -1,0 +1,10 @@
+# One Life OS agent model: Gemma 4 E4B with that agent's LoRA adapter merged in, quantized
+# (tools/local-model/task: daytona/remote/merge_hf.py, then llama.cpp convert and quantize).
+# setup-models.ps1 fills in __GGUF__. Ollama recognises the Gemma 4 architecture and applies its
+# built-in Gemma 4 chat renderer, the template the adapters were trained on; the app sends
+# reasoning_effort none, so no thinking block is produced.
+FROM "__GGUF__"
+# The screen prompt is about 1,900 tokens and a retry roughly doubles it; Ollama's default
+# context on a 12 GB GPU is 4,096 tokens.
+PARAMETER num_ctx 8192
+PARAMETER temperature 0

@@ -6,7 +6,7 @@ import type { OutboundCall, Ports, SecretName } from '@lifeos/contracts';
 import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
-import { createScreenGenerator } from '@lifeos/model';
+import { createScreenGenerator, modelNamesFromEnv } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
@@ -143,7 +143,8 @@ const writeReceipt = async (call: OutboundCall): Promise<void> => {
 };
 
 const MODEL_BASE_URL = process.env['OPENAI_BASE_URL'] ?? 'http://127.0.0.1:11434';
-const MODEL_NAME = process.env['OPENAI_MODEL'] ?? 'lifeos-screen';
+// One model per agent (see @lifeos/model model-names): OPENAI_MODEL, when set, is used by all.
+const MODELS = modelNamesFromEnv(process.env, process.env['OPENAI_MODEL']);
 // Set to 'none' for a local thinking model (Gemma 4 on Ollama); see docs/LOCAL-MODELS.md.
 const REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const;
 const reasoningSetting = process.env['OPENAI_REASONING_EFFORT'];
@@ -163,7 +164,7 @@ ports.screenGenerator = createScreenGenerator({
   httpClient: ports.httpClient,
   secretStore: ports.secretStore,
   baseUrl: MODEL_BASE_URL,
-  model: MODEL_NAME,
+  model: MODELS.screen,
   ...(MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {}),
 });
 ports.lookupBroker = broker;
@@ -175,9 +176,9 @@ const draftEffort = MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MO
 ports.draftWriter = new DraftingClient({
   httpClient: ports.httpClient,
   secretStore: ports.secretStore,
-  hosted: { baseUrl: MODEL_BASE_URL, model: process.env['OPENAI_DRAFT_MODEL'] ?? MODEL_NAME, ...draftEffort },
+  hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.draft, ...draftEffort },
   ...(LOCAL_MODEL_BASE_URL !== undefined
-    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...draftEffort } }
+    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: MODELS.localDraft, ...draftEffort } }
     : {}),
 });
 
@@ -186,9 +187,9 @@ ports.draftWriter = new DraftingClient({
 ports.messageReader = new MessageReaderClient({
   httpClient: ports.httpClient,
   secretStore: ports.secretStore,
-  hosted: { baseUrl: MODEL_BASE_URL, model: MODEL_NAME, ...draftEffort },
+  hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.reader, ...draftEffort },
   ...(LOCAL_MODEL_BASE_URL !== undefined
-    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: process.env['LOCAL_MODEL'] ?? MODEL_NAME, ...draftEffort } }
+    ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: MODELS.localReader, ...draftEffort } }
     : {}),
 });
 
