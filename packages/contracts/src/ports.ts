@@ -1,0 +1,196 @@
+import type { CaseDescription } from './schemas/case-description.js';
+import type { LookupResult } from './schemas/lookup-result.js';
+import type { OcrReading } from './schemas/ocr-reading.js';
+
+export type Result<T, E extends string> =
+  | { ok: true; value: T }
+  | { ok: false; error: E; detail?: string };
+
+export interface Clock {
+  now(): Date;
+  timezone(): string;
+}
+
+export type SqlValue = string | number | Uint8Array | null;
+
+export interface Db {
+  query<T>(sql: string, params?: readonly SqlValue[]): Promise<readonly T[]>;
+  execute(sql: string, params?: readonly SqlValue[]): Promise<{ rowsAffected: number }>;
+  transaction<T>(work: (tx: Db) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
+}
+
+export interface DbFactory {
+  open(name: string, key: Uint8Array): Promise<Result<Db, 'WRONG_KEY' | 'UNAVAILABLE'>>;
+}
+
+export interface KeyProvider {
+  getVaultKey(vaultId: string): Promise<Result<Uint8Array, 'NOT_FOUND' | 'LOCKED'>>;
+  createVaultKey(vaultId: string): Promise<Uint8Array>;
+  deleteVaultKey(vaultId: string): Promise<void>;
+}
+
+export type SecretName = 'MONID_API_KEY' | 'OPENAI_API_KEY' | 'LOCAL_MODEL_API_KEY';
+
+export interface SecretStore {
+  has(name: SecretName): Promise<boolean>;
+  get(name: SecretName): Promise<string | null>;
+  set(name: SecretName, value: string): Promise<void>;
+  delete(name: SecretName): Promise<void>;
+}
+
+export interface HttpRequest {
+  method: 'GET' | 'POST';
+  url: string;
+  headers: Record<string, string>;
+  body?: string;
+  timeoutMs: number;
+}
+
+export interface HttpResponse {
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+}
+
+export interface HttpClient {
+  request(req: HttpRequest): Promise<Result<HttpResponse, 'TIMEOUT' | 'NETWORK'>>;
+}
+
+export interface Notifier {
+  notify(note: { id: string; title: string; body: string; route: string }): Promise<void>;
+}
+
+export interface BackgroundTrigger {
+  start(onTick: () => Promise<void>): Promise<void>;
+  stop(): Promise<void>;
+  capabilities(): { minIntervalMinutes: number; runsWhenAppClosed: boolean };
+}
+
+export interface FileStore {
+  put(vaultId: string, bytes: Uint8Array): Promise<{ digest: string }>;
+  get(vaultId: string, digest: string): Promise<Result<Uint8Array, 'NOT_FOUND'>>;
+  delete(vaultId: string, digest: string): Promise<void>;
+}
+
+export interface Transcript {
+  text: string;
+  segments: readonly { text: string; confidence: number }[];
+}
+
+export interface OcrClient {
+  read(file: Uint8Array, mime: string): Promise<Result<OcrReading, 'NOT_SET_UP' | 'TIMEOUT' | 'UNREADABLE'>>;
+}
+
+export interface SpeechClient {
+  transcribe(audio: Uint8Array, mime: string): Promise<Result<Transcript, 'NOT_SET_UP' | 'TIMEOUT' | 'UNREADABLE'>>;
+}
+
+export type OpinionKind = 'mirror' | 'advisor' | 'challenger';
+
+export type ComponentGroup = string;
+
+export type ModelRoute = 'states_only' | 'text_with_preview' | 'local' | 'none';
+
+export type FallbackReason =
+  | 'generator_unavailable'
+  | 'not_set_up'
+  | 'endpoint_unreachable'
+  | 'invalid_twice'
+  | 'route_none';
+
+export interface ScreenMeta {
+  model: string;
+  promptRevision: string;
+  retries: number;
+  ms: number;
+}
+
+export interface ScreenGenerator {
+  generate(input: {
+    caseDescription: CaseDescription;
+    group: ComponentGroup;
+    allowedIds: readonly string[];
+    expectedStances: Readonly<Record<OpinionKind, string>>;
+    route: ModelRoute;
+  }): Promise<{ fallback: false; program: string; meta: ScreenMeta } | { fallback: true; reason: FallbackReason }>;
+}
+
+export type DraftPurpose = 'reply' | 'reminder' | 'notice';
+
+export interface DraftWriter {
+  draft(input: {
+    purpose: DraftPurpose;
+    previewedText: string;
+    previewHash: string;
+    route: ModelRoute;
+  }): Promise<Result<{ text: string }, 'NOT_SET_UP' | 'ROUTE_DENIED' | 'PREVIEW_MISMATCH' | 'UNAVAILABLE'>>;
+}
+
+export type LookupKind =
+  | 'price'
+  | 'shopping'
+  | 'repair_shops'
+  | 'trip_flights'
+  | 'trip_hotels'
+  | 'reviews'
+  | 'sold_listings'
+  | 'product_detail'
+  | 'product_offers';
+
+export interface LookupBroker {
+  run(req: {
+    kind: LookupKind;
+    fields: Readonly<Record<string, string | number>>;
+    maxCostUsd: number;
+    vaultId: string;
+    caseId?: string;
+    idempotencyKey: string;
+  }): Promise<LookupResult>;
+}
+
+export interface RequestContext {
+  actorId: string;
+  vaultId: string;
+  workspaceId?: string;
+  requestId: string;
+  expectedRevision?: number;
+}
+
+export interface ApiRequest {
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  path: string;
+  body?: unknown;
+  context: RequestContext;
+}
+
+export interface CaseEvent {
+  cursor: string;
+  caseId: string;
+  kind: string;
+  at: string;
+  payload: Record<string, unknown>;
+}
+
+export type { ApiEnvelope as ApiResponse } from './schemas/api-envelope.js';
+
+export interface Transport {
+  send(req: ApiRequest): Promise<import('./schemas/api-envelope.js').ApiEnvelope>;
+  subscribe(path: string, cursor: string | null, onEvent: (e: CaseEvent) => void): () => void;
+}
+
+export interface Ports {
+  clock: Clock;
+  dbFactory: DbFactory;
+  keyProvider: KeyProvider;
+  secretStore: SecretStore;
+  httpClient: HttpClient;
+  notifier?: Notifier;
+  backgroundTrigger?: BackgroundTrigger;
+  fileStore?: FileStore;
+  ocrClient?: OcrClient;
+  speechClient?: SpeechClient;
+  screenGenerator?: ScreenGenerator;
+  draftWriter?: DraftWriter;
+  lookupBroker?: LookupBroker;
+}
