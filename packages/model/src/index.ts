@@ -69,6 +69,11 @@ export interface ModelClientOptions {
   timeoutMs?: number;
   promptRevision?: string;
   keyName?: 'OPENAI_API_KEY' | 'LOCAL_MODEL_API_KEY';
+  // Sent as `reasoning_effort` only when set. Local thinking models (Gemma 4
+  // on Ollama) think by default and spend the whole timeout and context on
+  // hidden reasoning; 'none' turns that off. Leave unset for hosted models
+  // that reject the field.
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
   onReceipt?: (row: ReceiptRow) => void;
   onLog?: (line: LogLine) => void;
 }
@@ -152,10 +157,12 @@ export class ModelClient {
   > {
     const key = await this.opts.secretStore.get(this.opts.keyName ?? 'OPENAI_API_KEY');
     if (key === null) return { ok: false };
+    const effort = this.opts.reasoningEffort;
     const body = JSON.stringify({
       model: this.opts.model,
       messages,
       temperature: 0,
+      ...(effort !== undefined ? { reasoning_effort: effort } : {}),
     });
     if (AMOUNT_SCAN.test(body)) {
       // The assembled request must never carry amounts; refuse rather than send.
@@ -183,7 +190,13 @@ export class ModelClient {
     // were previously unrecorded).
     this.receipt({
       endpoint: `${endpointBase(this.opts.baseUrl)}/chat/completions`,
-      fieldsSent: ['model', 'messages.role', 'messages.content', 'temperature'],
+      fieldsSent: [
+        'model',
+        'messages.role',
+        'messages.content',
+        'temperature',
+        ...(effort !== undefined ? ['reasoning_effort'] : []),
+      ],
       notSent: ['amounts', 'names', 'invoice images', 'calendar'],
       latencyMs,
       status: usable ? 'ok' : 'failed',

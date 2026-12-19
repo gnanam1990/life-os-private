@@ -1,0 +1,8 @@
+# Training environment for 4-bit QLoRA on a 12 GB GPU (WSL2 Ubuntu, CUDA).
+# Unsloth pulls matching torch, transformers, trl, peft, bitsandbytes and xformers.
+# The exact resolved versions are written to ~/lifeos-train/requirements.lock.txt by setup-wsl.sh.
+unsloth
+unsloth_zoo
+datasets
+pyyaml
+pytest

@@ -1,0 +1,10 @@
+# Life OS screen and case-description model (OpenUI programs, M06 ModelClient).
+# Create: ollama create lifeos-screen -f tools/local-model/ollama/lifeos-screen.Modelfile
+# The app must send reasoning_effort "none" (OPENAI_REASONING_EFFORT=none):
+# Gemma 4 thinks by default and Ollama has no Modelfile switch for it.
+FROM gemma4:12b
+# The OpenUI system prompt is about 1,900 tokens; a validation retry roughly
+# doubles it. Ollama's default context on a 12 GB GPU is 4,096 tokens, which
+# truncates the retry silently.
+PARAMETER num_ctx 8192
+PARAMETER temperature 0

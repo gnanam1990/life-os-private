@@ -55,3 +55,4 @@ Known gaps (not fixed, recorded honestly):
 - The service's `main.ts` builds two cores over the same data directory.
 - The Python speech-worker tests were not re-run in this takeover, because pytest is not installed on this PC.
 - Owner steps unchanged: HUMAN-11 (phone), HUMAN-12 (draft route), HUMAN-13 (speech measurement), plus the M18 submission steps.
+- Local model kit (feat/local-model-kit): Ollama models lifeos-screen and lifeos-draft (gemma4:12b, num_ctx 8192) plus gemma4:e4b and qwen3-embedding:0.6b; ModelClient gains an opt-in reasoningEffort (OPENAI_REASONING_EFFORT=none) because Gemma 4 thinks by default; tools/local-model holds the M31-aware dataset exporter, 4-bit QLoRA trainer, GGUF merge and Ollama import, and held-out evaluation. Smoke run passed end to end; no owner adapter trained yet.

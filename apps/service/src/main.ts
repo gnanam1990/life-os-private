@@ -145,6 +145,10 @@ const writeReceipt = async (call: OutboundCall): Promise<void> => {
 
 const MODEL_BASE_URL = process.env['OPENAI_BASE_URL'] ?? 'http://127.0.0.1:11434';
 const MODEL_NAME = process.env['OPENAI_MODEL'] ?? 'lifeos-screen';
+// Set to 'none' for a local thinking model (Gemma 4 on Ollama); see docs/LOCAL-MODELS.md.
+const REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const;
+const reasoningSetting = process.env['OPENAI_REASONING_EFFORT'];
+const MODEL_REASONING_EFFORT = REASONING_EFFORTS.find((effort) => effort === reasoningSetting);
 const MONID_BASE_URL = process.env['MONID_BASE_URL'] ?? 'https://api.monid.dev';
 const OCR_WORKER_URL = process.env['OCR_WORKER_URL'] ?? 'http://127.0.0.1:8791';
 
@@ -158,6 +162,7 @@ const makeScreenGenerator = (): NonNullable<Ports['screenGenerator']> => ({
       baseUrl: MODEL_BASE_URL,
       model: MODEL_NAME,
       secretStore: ports.secretStore,
+      ...(MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {}),
       onLog: (line) => {
         meta = { model: line.model, promptRevision: line.promptRevision, retries: line.retries, ms: line.ms };
       },

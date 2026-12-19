@@ -1,0 +1,21 @@
+{
+  "case": {
+    "id": "case_11111111111111111111111111",
+    "type": "repair_or_replace",
+    "market": "IN",
+    "asset": { "kind": "washer", "brand": "brandx", "model": "w100" }
+  },
+  "options": [
+    { "id": "repair", "state": "fits" },
+    { "id": "replace", "state": "shortfall" }
+  ],
+  "watch": { "id": "watch_22222222222222222222222222", "state": "active" },
+  "offers": [{ "id": "offer_33333333333333333333333333", "source": "monid", "match": "exact", "label": "observed" }],
+  "shops": [{ "id": "shop_44444444444444444444444444", "rating_band": "high" }],
+  "evidence": [{ "id": "ev_55555555555555555555555555", "kind": "invoice", "text": "invoice for the washer", "untrusted": false }],
+  "missing": [],
+  "locked": [],
+  "mirror": { "status": "ready" },
+  "advisor": { "stance": "repair" },
+  "challenger": { "stance": "wait" }
+}

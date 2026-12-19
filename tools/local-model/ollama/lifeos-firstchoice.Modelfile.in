@@ -1,0 +1,7 @@
+# Life OS first-choice model (M31). Written by tools/local-model/train/import-ollama.ps1:
+# __MODEL__ becomes the absolute path of <run>/model-q4_k_m.gguf, which is
+# gemma4:e4b with the trained LoRA merged in (Ollama 0.40 no longer loads
+# ADAPTER layers). Ollama picks the gemma4 chat renderer from the weights.
+FROM __MODEL__
+PARAMETER num_ctx 4096
+PARAMETER temperature 0
