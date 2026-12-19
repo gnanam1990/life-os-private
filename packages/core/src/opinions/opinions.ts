@@ -26,16 +26,20 @@ export function advisorStance(
   const viable = scenarios.filter(
     (s) => s.optionId !== 'wait' && s.state !== 'incomplete' && s.state !== 'stale',
   );
-  const droppedIncomplete = scenarios.length - viable.length;
   const withoutLocked = viable.filter(
     (s) => !s.removedComponentIds.some((id) => lockedComponentIds.includes(id)),
   );
   if (withoutLocked.length === 0) {
     const reasons: string[] = [];
-    if (droppedIncomplete > 0) reasons.push('some options are incomplete or stale');
+    const dropped = scenarios.filter(
+      (s) => s.optionId !== 'wait' && (s.state === 'incomplete' || s.state === 'stale'),
+    );
+    for (const s of dropped) reasons.push(`${s.optionId} is ${s.state}`);
     if (viable.length > 0) reasons.push('every remaining option touches a locked item');
-    if (viable.length === 0 && droppedIncomplete === 0) reasons.push('no options exist');
-    return { stance: 'wait', reasons, abstained: false };
+    if (viable.length === 0 && dropped.length === 0) reasons.push('no options exist');
+    // A wait caused by missing or stale evidence is an abstention: the advisor
+    // does not recommend waiting, it declines because it cannot compare.
+    return { stance: 'wait', reasons, abstained: dropped.length > 0 && viable.length === 0 };
   }
   const fitsUnchanged = withoutLocked.filter(
     (s) => (s.state === 'fits' || s.state === 'fits_tight') && s.removedComponentIds.length === 0,

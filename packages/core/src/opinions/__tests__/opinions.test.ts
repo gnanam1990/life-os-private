@@ -53,7 +53,11 @@ describe('advisor', () => {
     const onlyStale = buildScenarios(input);
     const result = advisorStance(onlyStale, []);
     expect(result.stance).toBe('wait');
-    expect(result.reasons.join(' ')).toContain('incomplete or stale');
+    expect(result.reasons.join(' ')).toContain('stale');
+    // with repair missing and replacement stale there is nothing to compare:
+    // the wait is an abstention, not a recommendation
+    expect(result.abstained).toBe(true);
+    expect(result.reasons.some((r) => r.startsWith('replace is'))).toBe(true);
   });
 
   it('options touching locked items are removed', () => {
