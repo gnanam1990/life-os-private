@@ -12,7 +12,7 @@ const root = process.cwd();
 const ocrToken = randomBytes(16).toString('hex');
 const ocrDir = join(root, 'workers', 'ocr');
 const venvPython = join(ocrDir, '.venv', 'bin', 'python3');
-const dataDir = join(homedir(), '.lifeos');
+const dataDir = process.env['DATA_DIR'] ?? join(homedir(), '.lifeos');
 
 const children = [];
 function start(name, cmd, args, env = {}, cwd = root) {
