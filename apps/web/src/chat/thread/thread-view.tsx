@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownIcon } from '@phosphor-icons/react';
 import type { Message, Workspace } from '@lifeos/contracts';
 import { Button } from '../../components/ui/button.js';
+import { routeHref } from '../../router.js';
 import { StatusCard } from '../../components/ui/card-templates.js';
 import type { Transport } from '../../transport.js';
 import { Composer, type ComposerHandle } from '../composer/composer.js';
@@ -33,6 +34,37 @@ function DateDivider({ iso }: { iso: string }) {
   return (
     <div role="separator" aria-label={longDate(iso)} className="flex justify-center pt-4">
       <span className="text-caption text-ink-3">{longDate(iso)}</span>
+    </div>
+  );
+}
+
+/**
+ * Each browser or profile keeps its own vault, so a conversation link opened elsewhere reaches a
+ * vault that does not hold it: say so and offer a new conversation (retrying cannot help).
+ */
+export function ThreadLoadError({ code, onRetry }: { code: string; onRetry: () => void }) {
+  const missing = code === 'NOT_FOUND';
+  return (
+    <div className="mx-auto w-full max-w-180 p-6">
+      <StatusCard
+        kind="error"
+        sentence={
+          missing
+            ? 'This conversation is not in the vault this window has open. It may have been archived, or it was started in another browser or profile, which keeps its own vault.'
+            : lookup(ERRORS, code)
+        }
+        action={
+          missing ? (
+            <Button size="sm" asChild>
+              <a href={routeHref({ name: 'new' })}>Start a new conversation</a>
+            </Button>
+          ) : (
+            <Button size="sm" onClick={onRetry}>
+              Try again
+            </Button>
+          )
+        }
+      />
     </div>
   );
 }
@@ -76,19 +108,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   // Cards paint at their full height on the first frame: the thread waits for the card registry.
   if (hasCards && !cardsReady) return <ThreadSkeleton />;
   if (load.state === 'error' && data.thread === null) {
-    return (
-      <div className="mx-auto w-full max-w-180 p-6">
-        <StatusCard
-          kind="error"
-          sentence={load.code === 'NOT_FOUND' ? 'This conversation is not there. It may have been archived in another window, or it was never saved.' : lookup(ERRORS, load.code)}
-          action={
-            <Button size="sm" onClick={thread.reload}>
-              Try again
-            </Button>
-          }
-        />
-      </div>
-    );
+    return <ThreadLoadError code={load.code} onRetry={thread.reload} />;
   }
 
   const rows: readonly Message[] = data.messages;
