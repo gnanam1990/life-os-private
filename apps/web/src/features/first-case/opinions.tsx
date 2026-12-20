@@ -24,7 +24,7 @@ function sentence(text: string): string {
 function Column({ name, opinion }: { name: string; opinion: OpinionInput }) {
   const quiet = opinion.status === 'no_history' || opinion.stance === undefined;
   const tag = opinion.status === 'no_history' ? 'I need more comparable decisions' : opinion.stance !== undefined ? STANCE_TAGS[opinion.stance] : 'Not enough evidence';
-  const reasons = opinion.status === 'no_history' ? [] : (opinion.reasons ?? []).slice(0, 3);
+  const reasons = (opinion.reasons ?? []).slice(0, 3);
   return (
     <section aria-label={name} className="m-0 flex min-w-0 flex-col gap-3 rounded-input border border-line bg-card p-4">
       <h2 className="m-0 text-card-title text-ink">{name}</h2>

@@ -451,3 +451,54 @@ describe('statement import and ledger allocations', () => {
     expect(res.error?.code).toBe('VALIDATION_FAILED');
   });
 });
+
+describe('Mirror over the owner\'s past decisions (QA 0.1.0)', () => {
+  const usd = (amountMinor: number) => ({ amountMinor, currency: 'USD' });
+  type Core = ReturnType<typeof createLifeOs>;
+  async function pastCase(core: Core, choice: string, outcome: string | null): Promise<string> {
+    const caseId = await createCase(core);
+    expect((await core.handle(req({ method: 'PUT', path: `/v1/cases/${caseId}/envelope`, body: { amount: usd(400000), tightMargin: usd(0) } }))).success).toBe(true);
+    expect((await core.handle(req({ method: 'PUT', path: `/v1/cases/${caseId}/quote`, body: { amount: usd(65000), includes: ['drain pump'], validUntil: '2027-03-01' } }))).success).toBe(true);
+    expect((await core.handle(req({ method: 'POST', path: `/v1/cases/${caseId}/decision`, body: { choice, reason: 'made-up reason', checkInDate: '2027-01-19', isException: false } }))).success).toBe(true);
+    if (outcome !== null) {
+      const res = await core.handle(req({ method: 'POST', path: `/v1/cases/${caseId}/outcome`, body: { outcome, outcomeDate: '2027-01-19' }, context: { expectedRevision: 1 } }));
+      expect(res.success).toBe(true);
+    }
+    return caseId;
+  }
+  async function mirrorOf(core: Core, caseId: string) {
+    const res = await core.handle(req({ method: 'GET', path: `/v1/cases/${caseId}` }));
+    const opinions = (res.data as { opinions: { kind: string; stance: string; abstained: boolean; comparableCount: number }[] }).opinions;
+    return opinions.find((o) => o.kind === 'mirror');
+  }
+
+  it('abstains with too few confirmed decisions, then uses the real ones and says how many', async () => {
+    const { core, dir } = await newCore();
+    await pastCase(core, 'repair', 'Verified');
+    await pastCase(core, 'repair', null);
+    const open = await createCase(core);
+    await core.handle(req({ method: 'PUT', path: `/v1/cases/${open}/envelope`, body: { amount: usd(400000), tightMargin: usd(0) } }));
+    await core.handle(req({ method: 'PUT', path: `/v1/cases/${open}/quote`, body: { amount: usd(70000), includes: [], validUntil: '2027-03-01' } }));
+    expect(await mirrorOf(core, open)).toMatchObject({ abstained: true, stance: 'abstain', comparableCount: 1 });
+
+    await pastCase(core, 'repair', 'Owner-reported: fixed');
+    await pastCase(core, 'replace', 'Verified');
+    expect(await mirrorOf(core, open)).toMatchObject({ abstained: false, stance: 'repair', comparableCount: 3 });
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('honours the owner\'s MIRROR_MIN_COMPARABLE setting', async () => {
+    const { core, dir } = await newCore();
+    await pastCase(core, 'wait', 'Verified');
+    const open = await createCase(core);
+    await core.handle(req({ method: 'PUT', path: `/v1/cases/${open}/envelope`, body: { amount: usd(400000), tightMargin: usd(0) } }));
+    await core.handle(req({ method: 'PUT', path: `/v1/cases/${open}/quote`, body: { amount: usd(70000), includes: [], validUntil: '2027-03-01' } }));
+    expect(await mirrorOf(core, open)).toMatchObject({ abstained: true });
+    expect((await core.handle(req({ method: 'PATCH', path: '/v1/settings', body: { MIRROR_MIN_COMPARABLE: 1 } }))).success).toBe(true);
+    expect(await mirrorOf(core, open)).toMatchObject({ abstained: false, stance: 'wait', comparableCount: 1 });
+    await core.dispose();
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+

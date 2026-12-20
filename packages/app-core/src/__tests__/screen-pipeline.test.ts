@@ -32,8 +32,9 @@ const scenario = (optionId: string, state = 'fits') => ({
   updatedAt: NOW,
 });
 
-function casePayload(template: string, missing: string[] = ['repair quote']) {
+function casePayload(template: string, missing: string[] = ['repair quote'], opinions: unknown[] = []) {
   return {
+    opinions,
     case: { id: CASE, workspaceId: WS, template, objective: 'washing machine drum broken', missing, lockedItemIds: [] },
     offers: [{ id: 'offer_01ARZ3NDEKTSV4RRFFQ69G5FAV', sourceEndpoint: 'search-products', match: 'exact', price: { label: 'observed' } }],
     watches: [],
@@ -46,6 +47,7 @@ interface FakeOptions {
   settings?: Record<string, unknown>;
   preview?: ApiEnvelope;
   route?: string;
+  opinions?: unknown[];
 }
 
 function fakeHandle(o: FakeOptions = {}) {
@@ -53,7 +55,7 @@ function fakeHandle(o: FakeOptions = {}) {
     if (req.path === '/v1/settings') return envelope(o.settings ?? { APP_MARKET: 'IN', MIRROR_MIN_COMPARABLE: 2 });
     if (req.path === '/v1/workspaces') return envelope([{ id: WS, modelRoute: o.route ?? 'states_only' }]);
     if (req.path.endsWith('/preview')) return o.preview ?? envelope([scenario('replace_now'), scenario('repair')]);
-    return envelope(casePayload(o.template ?? 'repair_or_replace', o.missing));
+    return envelope(casePayload(o.template ?? 'repair_or_replace', o.missing, o.opinions));
   };
 }
 
@@ -99,6 +101,15 @@ describe('runScreenPipeline', () => {
     const seen = gen.seen?.caseDescription as CaseDescription;
     expect([seen.mirror.status, seen.advisor.stance, seen.challenger.stance]).toEqual(['insufficient_history', 'abstain', 'question']);
     for (const word of Object.values(gen.seen?.expectedStances ?? {})) expect(OPINION_STANCES).toContain(word);
+  });
+
+  it('uses the Mirror the case payload computed from past decisions, not an empty history (QA 0.1.0)', async () => {
+    const gen = recordingGenerator({ program: 'x' });
+    const mirror = { kind: 'mirror', stance: 'repair', reasons: ['3 comparable confirmed decisions'], evidenceIds: [], abstained: false, comparableCount: 3 };
+    await runScreenPipeline(fakeHandle({ opinions: [mirror] }), gen, req, CASE);
+    expect(gen.seen?.expectedStances?.mirror).toBe('repair');
+    const seen = gen.seen?.caseDescription as CaseDescription;
+    expect(seen.mirror.status).toBe('repair');
   });
 
   it('describes a template without a calculation by its alternatives, all incomplete', async () => {

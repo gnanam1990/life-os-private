@@ -1,4 +1,4 @@
-import type { Case, Decision, Envelope, Money, Offer, Quote, TripComponent, Watch } from '@lifeos/contracts';
+import type { Case, Decision, Envelope, Money, Offer, Opinion, Quote, TripComponent, Watch } from '@lifeos/contracts';
 import { engineInputFromRecords } from '@lifeos/app-core/engine-input';
 import { buildPurchaseScenarios, buildScenarios, type EngineInput, type ScenarioOutput } from '@lifeos/core';
 import type { Transport } from '../../transport.js';
@@ -28,6 +28,8 @@ export interface CasePayload {
   decision: Decision | null;
   watches: Watch[];
   documents: CaseDocument[];
+  /** Opinions the service computed; the Mirror comes from the owner's confirmed past decisions. */
+  opinions?: Opinion[];
 }
 
 export interface CaseTabProps {

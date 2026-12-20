@@ -1,6 +1,7 @@
-import type { ApiEnvelope, Scenario, ScreenGenerator, Watch, Workspace } from '@lifeos/contracts';
-import { advisorStance, buildCaseDescription, challengerStance, deepScanForLeaks, displayStances, mirrorStance } from '@lifeos/core';
+import type { ApiEnvelope, Opinion, Scenario, ScreenGenerator, Watch, Workspace } from '@lifeos/contracts';
+import { advisorStance, buildCaseDescription, challengerStance, deepScanForLeaks, displayStances, mirrorStance, type MirrorResult } from '@lifeos/core';
 import type { CoreRequest } from '../core.js';
+import { DEFAULT_MIRROR_MIN } from '../mirror.js';
 
 // The case-description pipeline behind POST /v1/cases/{id}/screen and every board in a thread
 // (TDD 8.4, CHAT-UI 3.5). It turns a case's stored state into the only payload a model may see
@@ -14,6 +15,7 @@ interface CasePayload {
   case: { id: string; workspaceId: string; template: string; missing: string[]; lockedItemIds: string[] };
   offers: readonly { id: string; sourceEndpoint: string; match: 'exact' | 'possible'; price: { label: 'observed' | 'owner_entered' | 'estimated' | 'missing' | 'stale' } }[];
   watches: readonly Pick<Watch, 'id' | 'state'>[];
+  opinions?: readonly Pick<Opinion, 'kind' | 'stance' | 'abstained' | 'comparableCount'>[];
 }
 
 const DESCRIBED_TYPES = ['repair_or_replace', 'buy_or_wait', 'renew_or_cancel', 'recover_money', 'book_or_hold', 'resolve_conflict', 'review_judgement'] as const;
@@ -77,7 +79,7 @@ export async function runScreenPipeline(
   const settings = settingsRes.data as Record<string, unknown>;
   const market = typeof settings['APP_MARKET'] === 'string' ? (settings['APP_MARKET'] as string) : null;
   if (market === null) return fail('NOT_SET_UP', 'APP_MARKET is not set in settings');
-  const mirrorMin = typeof settings['MIRROR_MIN_COMPARABLE'] === 'number' ? (settings['MIRROR_MIN_COMPARABLE'] as number) : 1;
+  const mirrorMin = typeof settings['MIRROR_MIN_COMPARABLE'] === 'number' ? (settings['MIRROR_MIN_COMPARABLE'] as number) : DEFAULT_MIRROR_MIN;
 
   const caseRes = await call(handle, req, 'GET', `/v1/cases/${caseId}`);
   if (!caseRes.success) return fail('NOT_FOUND', 'no such case');
@@ -96,7 +98,12 @@ export async function runScreenPipeline(
   // tokens; the real labels stay in the vault for the UI.
   const missingTokens = theCase.missing.map((_, i) => `missing_item_${i + 1}`);
   const challenger = challengerStance({ missing: missingTokens, expiringTerms: [], conflictingEvidence: [], ruleOfThumbGap: false });
-  const mirror = mirrorStance([], { type: theCase.template, urgencyBand: 'unknown', priceToBudgetBand: 'unknown' }, mirrorMin);
+  // The case payload carries the Mirror computed from the owner's confirmed past decisions
+  // (app-core mirror.ts). A payload without one is treated as no history.
+  const stored = (payload.opinions ?? []).find((o) => o.kind === 'mirror');
+  const mirror: MirrorResult = stored !== undefined
+    ? { status: stored.abstained ? 'insufficient_history' : 'ok', stance: stored.stance, comparableCount: stored.comparableCount, abstained: stored.abstained }
+    : mirrorStance([], { type: theCase.template, urgencyBand: 'none', priceToBudgetBand: 'unknown' }, mirrorMin);
   const stances = displayStances({ mirror, advisor, challenger });
   const watch = payload.watches.find((w) => w.state === 'active') ?? payload.watches[0];
 
