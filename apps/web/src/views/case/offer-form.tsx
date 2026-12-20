@@ -17,7 +17,7 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
   // ("Washing machine stopped spinning ... new one 32000").
   const offer = prefill?.offer ?? null;
   const item = prefill?.item ?? null;
-  const fromMessage = offer !== null || item !== null ? { amount: offer, date: null, offer: null, item } : null;
+  const fromMessage = offer !== null || item !== null ? { amount: offer, date: null, offer: null, item, budget: null } : null;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const formEl = event.currentTarget;

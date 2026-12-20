@@ -113,6 +113,6 @@ describe('the Challenger with an offer whose delivery fee is missing', () => {
     const withoutDelivery = { ...payload, quote, offers: [{ ...offer, delivery: { value: null, label: 'missing' } }] } as unknown as CasePayload;
     const { challenger } = opinionsFor(withoutDelivery, '2026-12-20T10:00:00.000Z');
     expect(challenger.stance).toBe('question');
-    expect(challenger.reasons.join(' ')).toMatch(/delivery/);
+    expect((challenger.reasons ?? []).join(' ')).toMatch(/delivery/);
   });
 });
