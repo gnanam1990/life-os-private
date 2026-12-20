@@ -146,10 +146,10 @@ function main(): void {
   if (ocrPlan.kind === 'ready') {
     const token = randomBytes(32).toString('hex');
     process.env['LIFEOS_OCR_TOKEN'] = token;
-    const reader = superviseOcrWorker(ocrPlan, { spawn, token, env: process.env, log: (line) => console.warn(line) });
+    const reader = superviseOcrWorker(ocrPlan, { spawn, token, env: process.env, log: (line) => process.stderr.write(`${line}\n`) });
     app.on('will-quit', () => reader.stop());
   } else {
-    console.warn(`[ocr] ${ocrPlan.fix}`);
+    process.stderr.write(`[ocr] ${ocrPlan.fix}\n`);
   }
 
   let composed: ReturnType<typeof composeDesktop> | null = null;

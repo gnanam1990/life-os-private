@@ -57,7 +57,7 @@ function DecisionDetail({
   const privateDisplay = usePrivateDisplay();
   const title = caseTitle(decision.title);
   const row = (label: string, value: ReactNode, testId?: string) => (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1">
       <dt className={fieldLabel}>{label}</dt>
       <dd className="text-body text-ink" data-testid={testId}>{value}</dd>
     </div>
@@ -76,7 +76,7 @@ function DecisionDetail({
         <p>What happened? Record the outcome.</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label className={fieldLabel} htmlFor={`outcome-${decision.id}`}>Outcome for <Masked>{title}</Masked></label>
           <select
             id={`outcome-${decision.id}`}
@@ -95,7 +95,7 @@ function DecisionDetail({
             <option value="Unknown">Unknown</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label className={fieldLabel} htmlFor={`review-date-${decision.id}`}>Review date</label>
           <input
             id={`review-date-${decision.id}`}
