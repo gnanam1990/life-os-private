@@ -35,12 +35,13 @@ function workerDirs(input: OcrWorkerPlanInput): string[] {
   return dirs;
 }
 
+/** "Run <venv step>, then <pip step>"; on macOS first how to get Python 3.12, as its own sentence. */
 function setupCommands(venv: string, dir: string, platform: NodeJS.Platform): string {
   const pip = platform === 'win32' ? join(venv, 'Scripts', 'pip') : join(venv, 'bin', 'pip');
   const make = platform === 'win32' ? `py -3.12 -m venv "${venv}"` : `python3.12 -m venv "${venv}"`;
   const steps = `${make}, then "${pip}" install -r "${join(dir, 'requirements.txt')}"`;
   // Stock macOS ships no python3.12: say how to get it before the venv step.
-  return platform === 'darwin' ? `Get Python 3.12 first (brew install python@3.12, or the installer from python.org). Then run ${steps}` : steps;
+  return platform === 'darwin' ? `Get Python 3.12 first (brew install python@3.12, or the installer from python.org). Then run ${steps}` : `Run ${steps}`;
 }
 
 export function planOcrWorker(input: OcrWorkerPlanInput): OcrWorkerPlan {
@@ -55,7 +56,7 @@ export function planOcrWorker(input: OcrWorkerPlanInput): OcrWorkerPlan {
     return {
       kind: 'missing',
       reason: 'no_python',
-      fix: `Invoice reading needs Python 3.12 and its reader packages. Run ${setupCommands(userVenv, dir, input.platform)}, then restart Life OS. Typed entry works meanwhile.`,
+      fix: `Invoice reading needs Python 3.12 and its reader packages. ${setupCommands(userVenv, dir, input.platform)}, then restart Life OS. Typed entry works meanwhile.`,
     };
   }
   return { kind: 'ready', python, args: [...ENTRY], cwd: dir };

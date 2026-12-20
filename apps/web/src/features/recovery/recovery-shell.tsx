@@ -23,6 +23,11 @@ export function useRecoveryLock(): RecoveryLockState {
   return useRequiredRecoveryLock();
 }
 
+/** True while the app is locked; false outside a RecoveryShell (a screen tested on its own). */
+export function useIsLocked(): boolean {
+  return useContext(RecoveryLockContext)?.locked ?? false;
+}
+
 function lockSucceeded(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { locked?: unknown }).locked === true;
 }

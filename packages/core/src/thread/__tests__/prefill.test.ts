@@ -27,7 +27,7 @@ describe('formPrefill', () => {
     // 03/04/2027 could be March or April: the owner types it in the form.
     expect(formPrefill('valid until 03/04/2027', TODAY).date).toBeNull();
     expect(formPrefill('valid until 31 February 2027', TODAY).date).toBeNull();
-    expect(formPrefill('add a repair quote', TODAY)).toEqual({ amount: null, date: null, offer: null, budget: null, item: null });
+    expect(formPrefill('add a repair quote', TODAY)).toEqual({ amount: null, date: null, offer: null, budget: null, item: null, vendor: null, issued: null, includes: null });
     // A model number is not an amount.
     expect(formPrefill('model WM14N200 needs a quote', TODAY).amount).toBeNull();
   });
@@ -87,5 +87,61 @@ describe('itemOf', () => {
     expect(itemOf('add a repair quote')).toBeNull();
     expect(itemOf('should I buy it now')).toBeNull();
     expect(itemOf('')).toBeNull();
+  });
+});
+// Acceptance run of 0.1.0: a typed invoice for a repair put its total in "Price of a new one",
+// named the item "Invoice" and lost the store. An invoice, bill or quote for a repair is the
+// repair figure, with the vendor, the work and the invoice date kept for the quote form.
+describe('a typed invoice, bill or quote for a repair', () => {
+  const INVOICE = 'Invoice from Sample Appliance Service dated 20 December 2026: drain pump replacement, total 6500 INR.';
+
+  it('is the repair figure, never the price of a new one', () => {
+    expect(caseFigures(INVOICE)).toEqual({ repair: { value: '6500', currency: 'INR' }, replace: null, budget: null });
+    expect(formPrefill(INVOICE, TODAY)).toMatchObject({
+      amount: { value: '6500', currency: 'INR' },
+      offer: null,
+      item: null,
+      vendor: 'Sample Appliance Service',
+      issued: '2026-12-20',
+      includes: 'drain pump replacement',
+      // The invoice date is not the day a quote stops holding.
+      date: null,
+    });
+  });
+
+  it('reads other phrasings of the same paper', () => {
+    expect(formPrefill('Quote from City Repairs: compressor replacement 4,200 INR, valid until 15 January 2027', TODAY)).toMatchObject({
+      amount: { value: '4200', currency: 'INR' },
+      offer: null,
+      vendor: 'City Repairs',
+      date: '2027-01-15',
+      includes: 'compressor replacement',
+    });
+    expect(formPrefill('Bill from Kumar Electricals for motor rewinding, amount ₹3,800', TODAY)).toMatchObject({
+      amount: { value: '3800', currency: 'INR' },
+      offer: null,
+      vendor: 'Kumar Electricals',
+    });
+    expect(formPrefill('Invoice: door seal replaced, total €180, from FixIt GmbH', TODAY)).toMatchObject({
+      amount: { value: '180', currency: 'EUR' },
+      offer: null,
+      vendor: 'FixIt GmbH',
+    });
+    expect(caseFigures('Repair invoice 2500 for replacing the heating element').replace).toBeNull();
+    expect(caseFigures('Repair invoice 2500 for replacing the heating element').repair).toEqual({ value: '2500', currency: null });
+  });
+
+  it('still tells a new one apart when the owner names both', () => {
+    expect(caseFigures('Quote from City Repairs 4500. A new one costs 32000.')).toEqual({
+      repair: { value: '4500', currency: null },
+      replace: { value: '32000', currency: null },
+      budget: null,
+    });
+  });
+
+  it('is not an item, and an ordinary message names no vendor', () => {
+    expect(itemOf(INVOICE)).toBeNull();
+    expect(itemOf('Quotation from City Repairs for the fridge')).toBeNull();
+    expect(formPrefill('Washing machine stopped spinning. Repair quote 4500, new one 32000', TODAY)).toMatchObject({ vendor: null, issued: null, includes: null });
   });
 });

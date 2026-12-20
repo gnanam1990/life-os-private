@@ -173,6 +173,19 @@ describe('decisions, watches, plans and vaults read models', () => {
     expect(plans.days.some((d) => d.date === '2027-01-20' && d.items.some((i) => i.startsWith('Check-in')))).toBe(true);
   });
 
+  it('names a case by its short title in Plans and Decisions, never the whole message with its amounts (acceptance 0.1.0)', async () => {
+    const core = await freshCore();
+    const res = await call(core, 'POST', '/v1/cases', { template: 'repair_or_replace', objective: 'Our washing machine stopped draining. The repair shop quoted 6500 to replace the drain pump.', currency: 'INR' });
+    const id = (res.data as { caseId: string }).caseId;
+    await call(core, 'POST', `/v1/cases/${id}/decision`, { choice: 'repair', reason: 'cheaper', checkInDate: '2027-01-20', isException: false });
+    const plans = (await call(core, 'GET', '/v1/plans')).data as { days: { date: string; items: string[] }[] };
+    const items = plans.days.flatMap((d) => d.items);
+    expect(items).toContain('Check-in: Our washing machine stopped draining');
+    expect(items.join(' ')).not.toContain('6500');
+    const list = (await call(core, 'GET', '/v1/decisions')).data as { decisions: { title: string }[] };
+    expect(list.decisions[0]?.title).toBe('Our washing machine stopped draining');
+  });
+
   it('lists watches with their observations and spend, and summarises the vault', async () => {
     const core = await freshCore();
     const id = await openCase(core);

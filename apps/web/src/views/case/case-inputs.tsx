@@ -35,6 +35,19 @@ export function PrefillNote({ prefill, currency }: { prefill: FormPrefill | null
   );
 }
 
+/** The shop and date a typed invoice or quote names: the quote has no field for them, so they are said. */
+function PaperNote({ prefill }: { prefill: FormPrefill | null | undefined }) {
+  const vendor = prefill?.vendor ?? null;
+  const issued = prefill?.issued ?? null;
+  if (vendor === null && issued === null) return null;
+  return (
+    <p>
+      {vendor !== null ? <>From <Masked>{vendor}</Masked></> : 'Your invoice'}
+      {issued !== null ? `, dated ${typedDay(issued)}` : ''}.
+    </p>
+  );
+}
+
 export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
@@ -106,11 +119,12 @@ export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & P
       <h2>Repair quote</h2>
       {data.quote !== null ? <p>Stored: <Masked>{displayMoney(data.quote.amount)}</Masked>{data.quote.validUntil !== null ? `, valid until ${typedDay(data.quote.validUntil)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
       <PrefillNote prefill={prefill} currency={currency} />
+      <PaperNote prefill={prefill} />
       <label>
         Quote ({currency}) <PrivateInput name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
       </label>
       <label>
-        Includes (comma separated) <input name="includes" />
+        Includes (comma separated) <input name="includes" defaultValue={prefill?.includes ?? undefined} />
       </label>
       <label>
         Valid until <input name="validUntil" type="date" required defaultValue={startDate} aria-describedby={validHelpId} />

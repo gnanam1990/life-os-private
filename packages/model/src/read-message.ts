@@ -144,7 +144,7 @@ export class MessageReaderClient implements MessageReader {
       this.opts.onLog?.({ model: selection.config.model, promptRevision: this.opts.promptRevision ?? 'read-message-r1', passed, retries: 0, ms: latencyMs });
     if (!res.ok || res.value.status !== 200) {
       done(false);
-      return { status: 'failed', endpoint, latencyMs };
+      return { status: 'failed', endpoint, latencyMs, model: selection.config.model };
     }
     let parsed: unknown = null;
     try {
@@ -158,7 +158,7 @@ export class MessageReaderClient implements MessageReader {
     const output = raw === null ? null : normalizeReaderOutput(raw, new Set(input.slots.map((s) => s.token)));
     const usable = output !== null && ReadMessageOutputSchema.safeParse(output).success;
     done(usable);
-    if (!usable) return { status: 'failed', endpoint, latencyMs };
-    return { status: 'ok', output, endpoint, latencyMs };
+    if (!usable) return { status: 'failed', endpoint, latencyMs, model: selection.config.model };
+    return { status: 'ok', output, endpoint, latencyMs, model: selection.config.model };
   }
 }

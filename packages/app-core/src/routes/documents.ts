@@ -182,6 +182,7 @@ async function writeDraftReceipt(
     destination: 'model',
     provider: onDevice(endpoint) ? 'local_model' : 'hosted_model',
     endpoint,
+    ...(configured.model !== '' ? { model: configured.model } : {}),
     fieldsSent: ['previewed_text'],
     notSent: ['unmasked identity numbers', 'secrets', 'recipient', 'attachments'],
     at: deps.nowIso(),

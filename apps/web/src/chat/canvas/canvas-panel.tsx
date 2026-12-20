@@ -211,10 +211,12 @@ export function CanvasPanel({
     <>
       {mode === 'overlay' ? (
         // The thread behind the overlay dims; a click on it closes the board (Escape does too).
+        // Both sit inside the conversation area, below the top bar and any banner: fixed to the
+        // window, the panel covered the lock banner's unlock button (acceptance 0.1.0).
         <div
           aria-hidden="true"
           onClick={onClose}
-          className="fixed top-14 right-0 bottom-0 left-0 z-20 animate-fade-in bg-ink/20 motion-reduce:animate-none md:left-20 dark:bg-page/60"
+          className="absolute inset-0 z-20 animate-fade-in bg-ink/20 motion-reduce:animate-none dark:bg-page/60"
         />
       ) : null}
       <section
@@ -224,7 +226,7 @@ export function CanvasPanel({
           'flex min-h-0 flex-col bg-page',
           mode === 'column'
             ? 'relative shrink-0 border-l border-line'
-            : 'fixed top-14 right-0 bottom-0 z-30 w-[min(560px,calc(100%-80px))] animate-slide-in-end border-l border-line shadow-float motion-reduce:animate-none',
+            : 'absolute inset-y-0 right-0 z-30 w-[min(560px,calc(100%-80px))] animate-slide-in-end border-l border-line shadow-float motion-reduce:animate-none',
         )}
       >
         {mode === 'column' ? <ResizeHandle width={width} onWidth={setWidth} /> : null}

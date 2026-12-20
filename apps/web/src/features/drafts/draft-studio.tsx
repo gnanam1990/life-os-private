@@ -16,6 +16,8 @@ import {
   type DraftStudioControl,
 } from './draft-actions.js';
 import { HandoffControls, OwnerFields, PreviewPanel, SetupFields } from './draft-panels.js';
+import { LOCKED_DRAFT_REASON } from './draft-service.js';
+import { useIsLocked } from '../recovery/recovery-shell.js';
 
 export interface DraftStudioProps {
   transport: Transport;
@@ -45,6 +47,8 @@ export function DraftStudio(props: DraftStudioProps) {
   const [status, setStatus] = useState<DraftStatus>(null);
   const [busy, setBusy] = useState(false);
   const [mailPending, setMailPending] = useState(false);
+  // While the panic lock is on nothing is sent: Approve is off before the click, and says why.
+  const locked = useIsLocked();
   // A confirmation belongs to the exact draft that was opened; any edit voids it.
   useEffect(() => setMailPending(false), [draftText, recipient, subject]);
 
@@ -99,6 +103,7 @@ export function DraftStudio(props: DraftStudioProps) {
         <PreviewPanel
           preview={preview}
           busy={busy}
+          lockedReason={locked ? LOCKED_DRAFT_REASON : null}
           approve={() => void approvePreview(control, preview)}
           decline={() => {
             setPreview(null);

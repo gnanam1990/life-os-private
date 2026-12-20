@@ -589,5 +589,13 @@ describe('canvas', () => {
     });
     expect(screen.queryByRole('tablist')).toBeNull();
   });
+
+  it('the overlay sits inside the conversation area, below the lock banner, never over it (acceptance 0.1.0)', async () => {
+    render(<Harness mode="overlay" />);
+    const panel = (await screen.findByRole('heading', { name: 'Repair or replace the dishwasher' })).closest('section') as HTMLElement;
+    // Fixed to the viewport, the panel covered the banner's "I completed device sign-in" button.
+    expect(panel.className).not.toMatch(/\bfixed\b/);
+    expect(panel.className).toMatch(/\babsolute\b/);
+  });
 });
 

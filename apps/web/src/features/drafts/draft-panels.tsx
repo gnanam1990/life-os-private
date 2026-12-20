@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { DraftPreview, TextDraftRoute } from '@lifeos/model/drafts';
 
 const fieldLabel = 'grid gap-1 text-sm font-medium text-ink';
@@ -75,9 +76,13 @@ export function SetupFields(props: {
 export function PreviewPanel(props: {
   preview: DraftPreview;
   busy: boolean;
+  /** Why Approve is off (the panic lock), shown beside it; null when it may be pressed. */
+  lockedReason?: string | null;
   approve: () => void;
   decline: () => void;
 }) {
+  const reasonId = useId();
+  const locked = props.lockedReason !== undefined && props.lockedReason !== null;
   return (
     <section
       aria-label="Model request preview"
@@ -97,13 +102,24 @@ export function PreviewPanel(props: {
       >
         {props.preview.exactText}
       </pre>
-      <div className="flex flex-wrap gap-2">
-        <button className={primaryButton} type="button" disabled={props.busy} onClick={props.approve}>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          className={primaryButton}
+          type="button"
+          disabled={props.busy || locked}
+          aria-describedby={locked ? reasonId : undefined}
+          onClick={props.approve}
+        >
           Approve preview and draft
         </button>
         <button className={secondaryButton} type="button" disabled={props.busy} onClick={props.decline}>
           Decline preview
         </button>
+        {locked ? (
+          <p id={reasonId} className="m-0 text-sm font-medium text-ink">
+            {props.lockedReason}
+          </p>
+        ) : null}
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import type { Case, Observation, Watch } from '@lifeos/contracts';
+import { caseTitle } from '@lifeos/core';
 import { CasesScreen, type CaseListItem } from '../features/cases/cases-screen.js';
 import { PlannerScreen, type PlannerDay } from '../features/planner/planner-screen.js';
 import { Watchlist, type WatchRow } from '../features/first-case/watchlist.js';
@@ -11,9 +12,10 @@ import { LoadFailure } from './load-failure.js';
 export { LoadFailure } from './load-failure.js';
 export { ApprovalsView } from './approvals-view.js';
 
-function toListItem(c: Case, names: ReadonlyMap<string, string>): CaseListItem {
+/** A case row names the case by its short title, never the whole first message (D-case-title). */
+export function toListItem(c: Case, names: ReadonlyMap<string, string>): CaseListItem {
   const name = names.get(c.workspaceId);
-  return { id: c.id, workspaceId: c.workspaceId, ...(name !== undefined ? { workspaceName: name } : {}), role: 'owner', state: c.state === 'watching' ? 'waiting' : c.state, title: c.objective, deadline: null, updatedAt: c.updatedAt };
+  return { id: c.id, workspaceId: c.workspaceId, ...(name !== undefined ? { workspaceName: name } : {}), role: 'owner', state: c.state === 'watching' ? 'waiting' : c.state, title: caseTitle(c.objective), deadline: null, updatedAt: c.updatedAt };
 }
 
 export function CasesView({ transport }: { transport: Transport }) {

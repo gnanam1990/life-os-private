@@ -1,5 +1,6 @@
 import { CircleNotchIcon, FilePdfIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
 import { cn } from '../../components/ui/cn.js';
+import { ImportMessage } from './reader-help.js';
 
 // 64px tiles above the field: an image thumbnail or a PDF icon, a remove button, and the state
 // of the import ("Reading…", or "Could not read this file" with Try again).
@@ -42,14 +43,16 @@ export function AttachmentTiles({ items, onRemove, onRetry }: { items: readonly 
               <XIcon aria-hidden="true" className="size-3.5" />
             </button>
           </span>
-          <span className={cn('flex min-w-0 max-w-48 flex-col text-small', a.state === 'failed' ? 'text-ink' : 'text-ink-2')}>
+          <span className={cn('flex min-w-0 max-w-80 flex-col text-small', a.state === 'failed' ? 'text-ink' : 'text-ink-2')}>
             <span className="truncate text-ink">{a.name}</span>
             {a.state === 'reading' ? <span role="status">Reading…</span> : null}
             {a.state === 'ready' ? <span>Ready</span> : null}
             {a.state === 'failed' ? (
               <span role="alert" className="flex flex-wrap items-center gap-x-2">
                 <WarningIcon aria-hidden="true" className="size-4 text-danger" />
-                {a.message ?? 'Could not read this file.'}
+                <span>
+                  <ImportMessage text={a.message ?? 'Could not read this file.'} />
+                </span>
                 <button type="button" onClick={() => onRetry(a.localId)} className="underline underline-offset-4">
                   Try again
                 </button>

@@ -399,6 +399,7 @@ export function caseRoutes({ ports, options, reposFor, nowIso, newId, moveCaseSt
         destination: 'model',
         provider: onDevice(c.endpoint) ? 'local_model' : 'hosted_model',
         endpoint: c.endpoint,
+        ...(c.model !== undefined && c.model !== '' ? { model: c.model } : {}),
         fieldsSent: [...c.fieldsSent],
         notSent: [...c.notSent],
         at: nowIso(),

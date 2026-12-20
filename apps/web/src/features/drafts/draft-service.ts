@@ -16,11 +16,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Why drafting is refused while the panic lock is on: shown next to the button and on refusal. */
+export const LOCKED_DRAFT_REASON = 'The app is locked. Unlock it to draft.';
+
 /** The service's reason when it refused the draft; the panic lock gets a plain sentence. */
 function refusalFrom(value: unknown): string | null {
   if (!isRecord(value) || value['success'] !== false || !isRecord(value['error'])) return null;
   const { code, message } = value['error'];
-  if (code === 'LOCKED') return 'The app is locked. Unlock it to draft.';
+  if (code === 'LOCKED') return LOCKED_DRAFT_REASON;
   return typeof message === 'string' && message !== '' ? message : null;
 }
 

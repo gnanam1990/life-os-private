@@ -168,7 +168,10 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
 
   return (
     <>
-      <div className="flex h-dvh overflow-hidden bg-page text-ink" data-testid="chat-shell">
+      {/* relative: the frame is the containing block of every absolutely placed descendant (screen
+          reader text included), so none of them makes the page taller than the window and a file
+          attached in the composer cannot scroll the top bar away (acceptance 0.1.0). */}
+      <div className="relative flex h-dvh overflow-hidden bg-page text-ink" data-testid="chat-shell">
         <a href="#main" className={SKIP_LINK_CLASS}>
           Skip to content
         </a>

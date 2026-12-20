@@ -1,4 +1,6 @@
 import type { Case, Workspace } from '@lifeos/contracts';
+import { caseTitle } from '@lifeos/core';
+import { Masked } from '../components/ui/masked.js';
 import { apiGet, hasList, type ApiResult } from '../api.js';
 import { routeHref } from '../router.js';
 import type { Transport } from '../transport.js';
@@ -67,7 +69,7 @@ export function WorkspacePage({ transport, id }: { transport: Transport; id: str
         <ul>
           {cases.map((c) => (
             <li key={c.id}>
-              <a href={routeHref({ name: 'case', id: c.id, tab: 'capture' })}>{c.objective}</a> · {c.state}
+              <a href={routeHref({ name: 'case', id: c.id, tab: 'capture' })}><Masked>{caseTitle(c.objective)}</Masked></a> · {c.state}
             </li>
           ))}
         </ul>
