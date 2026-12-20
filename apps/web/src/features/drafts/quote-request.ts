@@ -13,9 +13,20 @@ function problemSentences(objective: string): string[] {
     .filter((s) => s.length > 0 && !FIGURE.test(s));
 }
 
+// "to replace the drain pump", "repair the door seal": the part after a repair verb, up to
+// the next figure word or punctuation. Only the words of the part are kept, never a number.
+const PART = /\b(?:replace|replacing|repair|repairing|fix|fixing|change|changing)\s+(?:the|a|an|its|my|our)\s+([a-z][a-z\- ]{1,40}?)(?=\s+(?:for|at|costs?|is|was|and)\b|[.,;!?]|$)/gi;
+
+/** Parts named in the case text, for a quote that lists none. */
+function partsInText(objective: string): string[] {
+  const found = [...objective.matchAll(PART)].map((m) => (m[1] ?? '').trim().toLowerCase());
+  return [...new Set(found.filter((p) => p.length > 0 && !FIGURE.test(p)))];
+}
+
 export function quoteRequestSource(objective: string, parts: readonly string[]): string {
   const problem = problemSentences(objective);
-  const items = parts.map((p) => p.trim()).filter((p) => p.length > 0 && !FIGURE.test(p));
+  const listed = parts.map((p) => p.trim()).filter((p) => p.length > 0 && !FIGURE.test(p));
+  const items = listed.length > 0 ? listed : partsInText(objective);
   return [
     'Request a written quote from a repair shop or seller.',
     problem.length > 0 ? `The problem: ${problem.join(' ')}` : null,

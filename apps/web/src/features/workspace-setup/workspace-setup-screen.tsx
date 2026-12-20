@@ -276,6 +276,14 @@ export function WorkspaceSetupScreen({
     setCreateFailed(false);
   };
 
+  const startAgain = (): void => {
+    setDraft({ name: '', template: 'custom' });
+    setPrepared(null);
+    setDecisions({});
+    setRoute('local');
+    setCreated(false);
+  };
+
   const decide = (field: string, decision: GrantDecision): void => {
     setDecisions((current) => ({ ...current, [field]: decision }));
   };
@@ -315,14 +323,18 @@ export function WorkspaceSetupScreen({
             <p role="status" className="m-0">
               Workspace created. It is empty. Nothing is shared.
             </p>
-            <Button variant="primary" asChild>
-              <a href={routeHref({ name: 'new' })}>Start a conversation</a>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" asChild>
+                <a href={routeHref({ name: 'new' })}>Start a conversation</a>
+              </Button>
+              <Button onClick={startAgain}>Set up another workspace</Button>
+            </div>
           </div>
         ) : null}
-        <SetupForm intro={intro} draft={draft} onChange={setDraft} onPrepare={prepare} />
-        {proposal !== null ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={created || draftChanged} onDecision={decide} /> : null}
-        {prepared !== null ? <RouteChoice template={prepared.draft.template} route={route} disabled={created} onChange={setRoute} /> : null}
+        {/* Once created, the form is done: only the confirmation stays, so nothing invites a second create. */}
+        {!created ? <SetupForm intro={intro} draft={draft} onChange={setDraft} onPrepare={prepare} /> : null}
+        {proposal !== null && !created ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={draftChanged} onDecision={decide} /> : null}
+        {prepared !== null && !created ? <RouteChoice template={prepared.draft.template} route={route} disabled={false} onChange={setRoute} /> : null}
         {prepared !== null && !created ? (
           <div className="flex flex-col items-start gap-3">
             {proposal !== null && draftChanged ? <p className="m-0 text-ink-2">The name or template changed. Prepare the proposal again before creating the workspace.</p> : null}

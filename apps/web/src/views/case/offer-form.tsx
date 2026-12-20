@@ -7,7 +7,7 @@ import { PrefillNote, prefillAmount, type PrefillProps } from './case-inputs.js'
 
 // A figure the owner found themselves: labelled owner-entered, ranked like
 // any other offer, and always available whether or not a lookup key exists.
-export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
+export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabProps & PrefillProps & { /** The Compare tab names its form so "Enter a figure" can focus it; a chat card leaves it unnamed. */ formId?: string }) {
   const { busy, error, setError, run } = useWrite(reload);
   const [saved, setSaved] = useState<string | null>(null);
   const urlHelpId = useId();
@@ -54,7 +54,7 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
   };
   return (
     // noValidate: a missing field gets this form's own message, not a browser bubble.
-    <form id="enter-offer" aria-label="Enter an offer" onSubmit={submit} noValidate>
+    <form id={formId} aria-label="Enter an offer" onSubmit={submit} noValidate>
       <h2>Enter an offer</h2>
       <PrefillNote prefill={fromMessage} currency={currency} />
       <label>

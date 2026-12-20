@@ -356,7 +356,7 @@ export function VoiceQuestion({
       setStage('error');
       setErrorText(
         started.error === 'NOT_SET_UP'
-          ? 'Speech is not set up. Open the Asset view to find the same answer.'
+          ? 'Speech is not set up. Type the question below to find the same answer.'
           : 'That was not clear. Speak again.',
       );
       return;
@@ -372,7 +372,7 @@ export function VoiceQuestion({
       setStage('error');
       setErrorText(
         result.error === 'NOT_SET_UP'
-          ? 'Speech is not set up. Open the Asset view to find the same answer.'
+          ? 'Speech is not set up. Type the question below to find the same answer.'
           : 'That was not clear. Speak again.',
       );
       return;

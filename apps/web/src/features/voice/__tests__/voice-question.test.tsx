@@ -201,7 +201,7 @@ describe('voice question screen', () => {
     render(<VoiceQuestion transport={transportWithAnswer()} recognizer={notSetUp} />);
     fireEvent.click(screen.getByRole('button', { name: 'Speak' }));
     expect(
-      await screen.findByText('Speech is not set up. Open the Asset view to find the same answer.'),
+      await screen.findByText('Speech is not set up. Type the question below to find the same answer.'),
     ).toBeTruthy();
     cleanup();
 
