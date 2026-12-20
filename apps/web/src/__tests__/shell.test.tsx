@@ -125,6 +125,15 @@ describe('Receipt', () => {
     expect(screen.getAllByText('envelope').length).toBeGreaterThan(0);
   });
 
+  // QA 0.1.0: a call with no bill (the local model) showed the private-display dots.
+  it('a call with no billed cost says so instead of showing the mask', async () => {
+    const free = { id: 'call_2', destination: 'model', provider: 'local_model', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', fieldsSent: ['masked_text'], notSent: [], at: '2026-12-19T10:00:00Z', latencyMs: 5000, billedCostUsd: null, status: 'ok' };
+    render(<App transport={fakeTransport({ '/v1/receipts': envelope([free]) })} initialView="receipt" />);
+    await screen.findByText('http://127.0.0.1:11434/v1/chat/completions');
+    expect(screen.getByText('Not billed')).toBeTruthy();
+    expect(screen.getByRole('main').textContent).not.toContain('\u2022\u2022\u2022');
+  });
+
   it('private display hides amounts on Receipt (T26)', async () => {
     render(<App transport={fakeTransport()} initialView="receipt" privateDisplay={true} />);
     await screen.findByText('/v1/lookup');
