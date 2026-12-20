@@ -11,6 +11,8 @@ export interface ScreenGeneratorOptions {
   model: string;
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
   timeoutMs?: number;
+  /** False for a model server on this device, which takes no key (ModelClient keyRequired). */
+  keyRequired?: boolean;
   // Each finished generation reports its log line (passed, retries, ms, validator errors).
   onLog?: (line: LogLine) => void;
 }
@@ -26,6 +28,7 @@ export function createScreenGenerator(opts: ScreenGeneratorOptions): ScreenGener
         secretStore: opts.secretStore,
         ...(opts.reasoningEffort !== undefined ? { reasoningEffort: opts.reasoningEffort } : {}),
         ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
+        ...(opts.keyRequired !== undefined ? { keyRequired: opts.keyRequired } : {}),
         onLog: (line) => {
           meta = { model: line.model, promptRevision: line.promptRevision, retries: line.retries, ms: line.ms };
           opts.onLog?.(line);

@@ -34,6 +34,8 @@ export interface DraftEndpointConfig {
   model: string;
   /** Sent as reasoning_effort; 'none' lets local reasoning models (Ollama) answer promptly. */
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  /** False when this endpoint is a model server on this device, which takes no key. */
+  keyRequired?: boolean;
 }
 
 export interface DraftingClientOptions {
@@ -96,7 +98,7 @@ export class DraftingClient implements DraftWriter {
     return {
       config,
       keyName: route === 'local' ? 'LOCAL_MODEL_API_KEY' : 'OPENAI_API_KEY',
-      keyRequired: route !== 'local',
+      keyRequired: route !== 'local' && config.keyRequired !== false,
     };
   }
 

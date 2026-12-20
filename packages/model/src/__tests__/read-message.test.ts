@@ -77,6 +77,14 @@ describe('MessageReaderClient', () => {
     expect(server.auth[0]).toBe('Bearer k');
   });
 
+  it('a hosted endpoint on this device marked keyless reads without a key', async () => {
+    server = new CompletionServer();
+    const base = await server.start();
+    const client = new MessageReaderClient({ httpClient, secretStore: secrets({}), hosted: { baseUrl: base, model: 'lifeos-read', keyRequired: false } });
+    expect((await client.read({ maskedText: 'hello', slots: [], intents: INTENTS, route: 'text_with_preview' })).status).toBe('ok');
+    expect(server.auth[0]).toBeUndefined();
+  });
+
   it('refuses routes without text and missing endpoints', async () => {
     server = new CompletionServer();
     const base = await server.start();

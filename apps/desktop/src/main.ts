@@ -9,6 +9,7 @@ import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, safeStorage, she
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { composeDesktop } from './compose.js';
+import { desktopModelConfig, ollamaAnswers } from './model-config.js';
 import { coreRequestFromIpc } from './ipc-request.js';
 import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
 import { EncryptedFileSecretStore, PosixAutostart, secretStoreFor, type SecretStore } from '@lifeos/platform-desktop/node';
@@ -127,6 +128,13 @@ function main(): void {
   };
 
   let composed: ReturnType<typeof composeDesktop> | null = null;
+  // Local first: ask once whether Ollama answers on this device before the app is composed.
+  const ollama = ollamaAnswers();
+  const compose = async (): Promise<ReturnType<typeof composeDesktop>> => {
+    const answers = await ollama;
+    composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'), keyStore(), desktopModelConfig(process.env, answers));
+    return composed;
+  };
   ipcMain.handle('lifeos:invoke', async (_event, method: unknown, params: unknown) => {
     // The page reaches the composed app-core over this bridge; no network
     // port is opened and the page never sees a credential. Renderer input is
@@ -134,8 +142,7 @@ function main(): void {
     try {
       const request = coreRequestFromIpc(method, params, randomUUID);
       if (request === null) return { ok: false, error: 'MAIN_PROCESS_ERROR' };
-      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'), keyStore());
-      const envelope = await composed.handle(request);
+      const envelope = await (await compose()).handle(request);
       return { ok: true, value: envelope };
     } catch {
       return { ok: false, error: 'MAIN_PROCESS_ERROR' };
@@ -153,9 +160,9 @@ function main(): void {
       if (match === null) return { ok: false, error: 'NOT_FOUND' };
       const vault = typeof vaultId === 'string' && /^vault_[0-9A-HJKMNP-TV-Z]{26}$/.test(vaultId) ? vaultId : '';
       const from = typeof cursor === 'string' && /^\d{1,18}$/.test(cursor) ? cursor : null;
-      composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'), keyStore());
+      const core = await compose();
       const sender = event.sender;
-      const opened = await composed.subscribe({ vaultId: vault, actorId: 'owner' }, match[1] as string, from, (frame) => {
+      const opened = await core.subscribe({ vaultId: vault, actorId: 'owner' }, match[1] as string, from, (frame) => {
         if (!sender.isDestroyed()) sender.send('lifeos:event', streamId, frame);
       });
       if (!opened.ok) return { ok: false, error: opened.error };
