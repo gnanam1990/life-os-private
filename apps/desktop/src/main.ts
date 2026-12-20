@@ -7,7 +7,10 @@ process.env['DO_NOT_TRACK'] = '1';
 
 import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, safeStorage, shell, type WebContents } from 'electron';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { planOcrWorker, superviseOcrWorker } from './ocr-worker.js';
 import { composeDesktop } from './compose.js';
 import { desktopModelConfig, ollamaAnswers } from './model-config.js';
 import { coreRequestFromIpc } from './ipc-request.js';
@@ -129,6 +132,25 @@ function main(): void {
   const openToday = (): void => {
     openWindow();
   };
+
+  // The invoice reader runs beside the app on 127.0.0.1:8791 with a token made for this run,
+  // set before the app is composed so the OCR client carries the same token.
+  const ocrPlan = planOcrWorker({
+    env: process.env,
+    platform: process.platform,
+    resourcesPath: app.isPackaged ? process.resourcesPath : null,
+    appPath: app.getAppPath(),
+    userData: app.getPath('userData'),
+    exists: existsSync,
+  });
+  if (ocrPlan.kind === 'ready') {
+    const token = randomBytes(32).toString('hex');
+    process.env['LIFEOS_OCR_TOKEN'] = token;
+    const reader = superviseOcrWorker(ocrPlan, { spawn, token, env: process.env, log: (line) => console.warn(line) });
+    app.on('will-quit', () => reader.stop());
+  } else {
+    console.warn(`[ocr] ${ocrPlan.fix}`);
+  }
 
   let composed: ReturnType<typeof composeDesktop> | null = null;
   // Local first: ask once whether Ollama answers on this device before the app is composed.

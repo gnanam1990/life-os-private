@@ -55,3 +55,16 @@ pnpm e2e       # the end-to-end journeys against real processes
 ```
 
 Keys go in the app's Connections screen or in `.env.local` — typed by the owner, never committed.
+
+## Invoice reading
+
+The desktop app starts the invoice reader (`workers/ocr`, Python) by itself on 127.0.0.1:8791 and restarts it if it stops. The reader's code ships with the app; its Python environment is made once on your machine. Until it is, an invoice upload says it is not set up and you type the figures instead.
+
+On Windows, with Python 3.12 installed (`py -3.12` works), run once, then restart Life OS:
+
+```powershell
+py -3.12 -m venv "$env:APPDATA\Life OS\ocr-worker\.venv"
+& "$env:APPDATA\Life OS\ocr-worker\.venv\Scripts\pip" install -r "<install folder>\resources\ocr\requirements.txt"
+```
+
+On macOS or Linux use `python3.12 -m venv` and `.venv/bin/pip` with the app's `resources/ocr/requirements.txt`. From a source checkout, the reader also uses `workers/ocr/.venv` (the `pnpm dev` setup). The app's log names the exact paths when the environment is missing.

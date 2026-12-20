@@ -12,6 +12,15 @@ files:
   - resources/mac/*.png
   - package.json
 asar: true
+# The invoice reader's source ships beside the app; its Python environment is made once on the
+# owner's machine (planOcrWorker gives the commands) and is never bundled.
+extraResources:
+  - from: ../../workers/ocr
+    to: ocr
+    filter:
+      - ocr_worker/**
+      - requirements.txt
+      - '!**/__pycache__/**'
 win:
   target: nsis
   icon: build/icon.ico

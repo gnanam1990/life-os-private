@@ -18,7 +18,8 @@ import type { CardPart } from '../types.js';
 import { ReplyTextContext } from '../reply-text.js';
 import { useThreads } from '../data/use-threads.js';
 import { NewChat } from '../thread/new-chat.js';
-import { CASE_ID, casePayload, envelope, id, message, OFFER_ID, ownerMessage, partId, routeTransport, thread, THREAD_ID, workspace, type Call } from './fixtures.js';
+import { CASE_ID, casePayload, envelope, failure, id, message, OFFER_ID, ownerMessage, partId, routeTransport, thread, THREAD_ID, workspace, type Call } from './fixtures.js';
+import { INVOICE_READER_NOT_SET_UP } from '../copy.js';
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -132,6 +133,16 @@ describe('composer', () => {
     expect((imp?.body as { mime: string }).mime).toBe('application/pdf');
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() => expect(onSend).toHaveBeenCalledWith({ text: '', attachments: [{ sourceId: src, mime: 'application/pdf' }] }));
+  });
+
+  it('a photo when the invoice reader is not set up says how to set it up (QA 0.1.0)', async () => {
+    const transport = routeTransport({ 'POST /v1/imports': failure('NOT_SET_UP', 'invoice reading is not set up on this device; type the fields instead') });
+    render(<Composer transport={transport} workspace={workspace()} onSend={async () => true} />);
+    const file = new File(['x'], 'photo.png', { type: 'image/png' });
+    fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), { clipboardData: { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }], files: [file] } });
+    expect(await screen.findByText(INVOICE_READER_NOT_SET_UP)).toBeTruthy();
+    expect(INVOICE_READER_NOT_SET_UP).toMatch(/Python 3\.12/);
+    expect(INVOICE_READER_NOT_SET_UP).toMatch(/restart Life OS/);
   });
 
   it('an import that returns no source id says so and offers Try again', async () => {

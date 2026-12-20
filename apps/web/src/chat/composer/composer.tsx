@@ -11,7 +11,7 @@ import { speechConfigured } from '../../features/voice/speech-config.js';
 import { Lazy, lazyNamed } from '../../lazy-route.js';
 import type { Transport } from '../../transport.js';
 import { maskSlots } from '@lifeos/core';
-import { COMPOSER_HINT, COMPOSER_HINT_SHORT, COMPOSER_LABEL, ROUTE_CAPTIONS } from '../copy.js';
+import { COMPOSER_HINT, COMPOSER_HINT_SHORT, COMPOSER_LABEL, INVOICE_READER_NOT_SET_UP, ROUTE_CAPTIONS } from '../copy.js';
 import { useWidthClass } from '../use-media.js';
 import { sourceIdFrom, threadClient } from '../data/thread-client.js';
 import { AttachmentTiles, type Attachment } from './attachment-tiles.js';
@@ -84,7 +84,7 @@ function useAttachments(transport: Transport) {
       if (payload === undefined) return;
       patch(localId, { state: 'reading' });
       const res = await client.importFile({ mime: payload.mime, contentBase64: payload.contentBase64 }, payload.requestId);
-      if (!res.ok) return patch(localId, { state: 'failed', message: `Could not read this file. ${describeFailure(res)}` });
+      if (!res.ok) return patch(localId, { state: 'failed', message: res.code === 'NOT_SET_UP' ? INVOICE_READER_NOT_SET_UP : `Could not read this file. ${describeFailure(res)}` });
       const sourceId = sourceIdFrom(res.data);
       if (sourceId === null) return patch(localId, { state: 'failed', message: 'The file was read, but no source id came back for the conversation.' });
       patch(localId, { state: 'ready', sourceId });

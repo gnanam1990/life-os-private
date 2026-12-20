@@ -3,6 +3,7 @@ import { Capture, type CaptureReading } from '../../features/first-case/capture.
 import { apiPost, describeFailure } from '../../api.js';
 import { money, toMinor, type CaseDocument, type CaseTabProps } from './case-data.js';
 import { EnvelopeForm, QuoteForm, TripForm } from './case-inputs.js';
+import { INVOICE_READER_NOT_SET_UP } from '../../chat/copy.js';
 
 const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const LOW_CONFIDENCE = 0.6;
@@ -52,7 +53,7 @@ function ImportControls({ transport, data, reload }: CaseTabProps) {
     const res = await apiPost(transport, '/v1/imports', { mime, contentBase64, caseId: data.case.id });
     setBusy(false);
     if (!res.ok) {
-      setStatus(res.code === 'NOT_SET_UP' ? 'Invoice reading is not set up on this device. Type the figures below instead.' : describeFailure(res));
+      setStatus(res.code === 'NOT_SET_UP' ? INVOICE_READER_NOT_SET_UP : describeFailure(res));
       return;
     }
     setStatus('Invoice read. Check the fields below.');
