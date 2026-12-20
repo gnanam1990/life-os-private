@@ -100,6 +100,8 @@ export function caseRoutes({ ports, options, reposFor, nowIso, newId, moveCaseSt
       {
         case: found,
         workspaceName: workspace?.name ?? null,
+        // The draft studio starts on this route, as the thread's draft card does.
+        workspaceRoute: workspace?.modelRoute ?? null,
         offers,
         shops: [],
         scenarios,

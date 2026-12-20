@@ -398,3 +398,13 @@ describe('DraftingClient.endpoints', () => {
     expect(client.endpoints()).toEqual({ local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } });
   });
 });
+
+describe('preview endpoint name', () => {
+  it('calls an endpoint on this device a local model on either route, and a remote one hosted', async () => {
+    const onDevice = { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' };
+    const hosted = await createDraftPreview({ text: 'Please quote.', route: 'text_with_preview', endpoints: { hosted: onDevice } });
+    expect(hosted.ok && hosted.value.endpointName).toBe('local model · http://127.0.0.1:11434/v1/chat/completions · lifeos-draft');
+    const remote = await createDraftPreview({ text: 'Please quote.', route: 'text_with_preview', endpoints: { hosted: { baseUrl: 'https://api.example.test', model: 'm' } } });
+    expect(remote.ok && remote.value.endpointName).toMatch(/^hosted model · /);
+  });
+});

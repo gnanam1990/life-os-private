@@ -42,7 +42,7 @@ function Decided({ transport, data }: CaseTabProps) {
       <button type="button" aria-expanded={drafting} onClick={() => setDrafting((d) => !d)}>
         Create a draft quote request
       </button>
-      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
+      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} workspaceRoute={data.workspaceRoute ?? undefined} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
     </section>
   );
 }
@@ -75,7 +75,7 @@ export function DecideTab(props: CaseTabProps) {
     <div className="lo-case-tab">
       {error !== null ? <p role="alert">{error}</p> : null}
       <Decide key={attempt} options={decideOptions(data)} hasWatch={data.watches.some((w) => w.state === 'active')} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
-      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
+      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} workspaceRoute={data.workspaceRoute ?? undefined} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
     </div>
   );
 }

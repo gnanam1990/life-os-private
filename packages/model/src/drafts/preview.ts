@@ -40,8 +40,15 @@ export function isValidDraftBaseUrl(baseUrl: string): boolean {
   }
 }
 
+/** The preview's name for an endpoint: one on this device is always a local model, whatever the route. */
 export function endpointDisplayName(kind: 'hosted' | 'local', baseUrl: string, model: string): string {
-  return `${kind} model · ${endpointBase(baseUrl)}/chat/completions · ${model}`;
+  let onDevice = false;
+  try {
+    onDevice = isLoopbackHostname(new URL(baseUrl).hostname);
+  } catch {
+    onDevice = false;
+  }
+  return `${onDevice ? 'local' : kind} model · ${endpointBase(baseUrl)}/chat/completions · ${model}`;
 }
 
 export async function createDraftPreview(input: {

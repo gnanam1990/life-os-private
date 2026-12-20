@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DraftStudio } from '../draft-studio.js';
 import { quoteRequestSource } from '../quote-request.js';
 import type { Transport } from '../../../transport.js';
+import { DecideTab } from '../../../views/case/decide-tab.js';
+import type { CasePayload } from '../../../views/case/case-data.js';
+import { casePayload } from '../../../chat/__tests__/fixtures.js';
 
 // QA 0.1.0: "Create a draft quote request" opened the studio as a Reply with the whole case
 // sentence as source, so the model wrote a reply and told the shop the owner's budget. A quote
@@ -52,5 +55,26 @@ describe('the studio opened for a quote request', () => {
     );
     expect((screen.getByLabelText('Purpose') as HTMLSelectElement).value).toBe('quote_request');
     expect(screen.getByRole('option', { name: 'Quote request' })).toBeTruthy();
+  });
+});
+
+// Demo follow-up: the Decide tab opened the studio on "Hosted model after preview" even in a
+// workspace on the Local route, and its preview called 127.0.0.1 a "hosted model". It now starts
+// on the workspace's route, as the thread's draft card does, and an endpoint on this device is
+// always named a local model.
+describe('the Decide tab draft studio', () => {
+  const endpoints = { hosted: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' }, local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } };
+  const transport = { get: async () => ({ ok: true as const, value: { success: true, data: endpoints, error: null, meta: {} } }) } as unknown as Transport;
+
+  it('starts on the Local route in a Local workspace and its preview says local model', async () => {
+    const data = casePayload({ workspaceRoute: 'local' } as Partial<CasePayload>);
+    render(<DecideTab transport={transport} data={data} reload={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /draft a quote request|create a draft quote request/i }));
+    const route = (await screen.findByLabelText('Model route')) as HTMLSelectElement;
+    expect(route.value).toBe('local');
+    fireEvent.click(screen.getByRole('button', { name: 'Preview request' }));
+    const named = (await screen.findByTestId('draft-preview-endpoint')).textContent ?? '';
+    expect(named).toContain('local model');
+    expect(named).not.toContain('hosted model');
   });
 });
