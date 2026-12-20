@@ -65,6 +65,9 @@ async function main(): Promise<void> {
     SERVICE_PORT: String(PORT),
     ALLOWED_ORIGINS: WEB_BASE,
     DO_NOT_TRACK: '1',
+    // No model answers here: an on-device endpoint needs no key (D-service-keyless), so without
+    // this the run would use whatever Ollama the machine has. Port 9 (discard) has no listener.
+    OPENAI_BASE_URL: 'http://127.0.0.1:9',
   });
   const web = start(commands.web, ['--port', String(WEB_PORT), '--strictPort'], {
     VITE_SERVICE_URL: BASE,
@@ -153,7 +156,7 @@ async function main(): Promise<void> {
     JSON.stringify(previewBody).slice(0, 200),
   );
 
-  // T08: screen without a model key falls back honestly — never a blank screen.
+  // T08: screen with no model answering falls back honestly — never a blank screen.
   await api.patch('/v1/settings', { headers: { 'x-request-id': rid() }, data: { APP_MARKET: 'IN' } });
   const screen = await api.post(`/v1/cases/${caseId}/screen`, { headers: { 'x-request-id': rid() } });
   const screenBody = (await screen.json()) as {
