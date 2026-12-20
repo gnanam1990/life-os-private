@@ -31,9 +31,10 @@ export interface ConnectedDraftStudioProps {
   initialSourceText: string;
   /** The workspace's model route; a `local` workspace starts on the local endpoint. */
   workspaceRoute?: string | undefined;
+  initialPurpose?: 'reply' | 'reminder' | 'notice' | 'quote_request';
 }
 
-export function ConnectedDraftStudio({ transport, caseId, initialSourceText, workspaceRoute }: ConnectedDraftStudioProps) {
+export function ConnectedDraftStudio({ transport, caseId, initialSourceText, workspaceRoute, initialPurpose }: ConnectedDraftStudioProps) {
   const loaded = useLoad(() => apiGet<unknown>(transport, '/v1/drafts/endpoints'), 'draft-endpoints');
   if (loaded.state === 'loading') return <p role="status">Loading the drafting endpoints</p>;
   if (loaded.state === 'error') {
@@ -45,5 +46,5 @@ export function ConnectedDraftStudio({ transport, caseId, initialSourceText, wor
   }
   const endpoints = asDraftEndpoints(loaded.data);
   const defaultRoute: TextDraftRoute = workspaceRoute === 'local' || (endpoints.hosted === undefined && endpoints.local !== undefined) ? 'local' : 'text_with_preview';
-  return <DraftStudio transport={transport} caseId={caseId} endpoints={endpoints} approverId="owner" initialSourceText={initialSourceText} defaultRoute={defaultRoute} />;
+  return <DraftStudio transport={transport} caseId={caseId} endpoints={endpoints} approverId="owner" initialSourceText={initialSourceText} defaultRoute={defaultRoute} {...(initialPurpose !== undefined ? { initialPurpose } : {})} />;
 }

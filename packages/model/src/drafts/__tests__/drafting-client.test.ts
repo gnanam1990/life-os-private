@@ -128,6 +128,17 @@ describe('W25: identity numbers and secrets are masked before any prompt', () =>
     expect(outbound).toContain('[masked secret]');
   });
 
+  it('a quote request asks a shop for a written quote and states no amount (QA 0.1.0)', async () => {
+    const { server, baseUrl } = await startServer();
+    const preview = await previewFor('Request a written quote. The problem: the washing machine stopped draining.', baseUrl);
+    const client = new DraftingClient({ httpClient, secretStore: secretStore({ OPENAI_API_KEY: 'test-hosted-key' }), hosted: { baseUrl, model: 'hosted-draft-model' } });
+    const drafted = await client.draft({ purpose: 'quote_request', previewedText: preview.exactText, previewHash: preview.previewHash, route: 'text_with_preview' });
+    expect(drafted.ok).toBe(true);
+    const system = (JSON.parse(server.requests[0]?.body ?? '{}') as { messages: { role: string; content: string }[] }).messages[0]?.content ?? '';
+    expect(system).toMatch(/asking for a written quote/);
+    expect(system).toMatch(/state no price, budget or amount/);
+  });
+
   it('masking is stable when applied to an already masked preview', () => {
     const once = maskPrivateText('Identity 123-45-6789, token sk-test123456789012345');
     const twice = maskPrivateText(once.text);

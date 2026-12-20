@@ -116,7 +116,7 @@ export interface DraftDeps {
 }
 
 const DraftBody = z.strictObject({
-  purpose: z.enum(['reply', 'reminder', 'notice']),
+  purpose: z.enum(['reply', 'reminder', 'notice', 'quote_request']),
   route: z.enum(['text_with_preview', 'local']),
   previewedText: z.string().min(1).max(10_000),
   previewHash: z.string().regex(/^[0-9a-f]{64}$/),

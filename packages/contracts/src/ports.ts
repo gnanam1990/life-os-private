@@ -132,7 +132,7 @@ export interface ScreenGenerator {
   >;
 }
 
-export type DraftPurpose = 'reply' | 'reminder' | 'notice';
+export type DraftPurpose = 'reply' | 'reminder' | 'notice' | 'quote_request';
 
 export interface DraftWriter {
   draft(input: {

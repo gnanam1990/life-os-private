@@ -9,12 +9,12 @@ const secondaryButton =
   'rounded-full border border-line bg-secondary hover:bg-secondary-hover px-4 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-40';
 
 export function SetupFields(props: {
-  purpose: 'reply' | 'reminder' | 'notice';
+  purpose: 'reply' | 'reminder' | 'notice' | 'quote_request';
   route: TextDraftRoute;
   sourceText: string;
   localAvailable: boolean;
   busy: boolean;
-  setPurpose: (purpose: 'reply' | 'reminder' | 'notice') => void;
+  setPurpose: (purpose: 'reply' | 'reminder' | 'notice' | 'quote_request') => void;
   setRoute: (route: TextDraftRoute) => void;
   editSource: (text: string) => void;
   showPreview: () => void;
@@ -27,11 +27,12 @@ export function SetupFields(props: {
           <select
             className={inputClass}
             value={props.purpose}
-            onChange={(event) => props.setPurpose(event.target.value as 'reply' | 'reminder' | 'notice')}
+            onChange={(event) => props.setPurpose(event.target.value as 'reply' | 'reminder' | 'notice' | 'quote_request')}
           >
             <option value="reply">Reply</option>
             <option value="reminder">Reminder</option>
             <option value="notice">Notice</option>
+            <option value="quote_request">Quote request</option>
           </select>
         </label>
         <label className={fieldLabel}>
