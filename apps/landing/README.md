@@ -4,7 +4,7 @@ A static page about Life OS. Plain Vite and TypeScript, no framework, a few kB o
 JavaScript (gzip). It shares the design tokens and fonts of the web app through
 `apps/web/src/styles/tokens.css`.
 
-It is not deployed anywhere. Publishing waits for the owner's yes.
+It is deployed on GitHub Pages at https://gnanam1990.github.io/life-os/, served from the `gh-pages` branch.
 
 ## Preview it
 
