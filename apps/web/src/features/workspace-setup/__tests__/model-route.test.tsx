@@ -12,13 +12,15 @@ import { WorkspaceSetupScreen, type WorkspaceCreatePayload } from '../workspace-
 
 afterEach(cleanup);
 
-async function prepareAndCreate(template: string, pick?: string): Promise<WorkspaceCreatePayload> {
+// The route choice is checked before Create: once created, the setup form gives way to the confirmation.
+async function prepareAndCreate(template: string, pick?: string, beforeCreate?: () => void): Promise<WorkspaceCreatePayload> {
   const onCreate = vi.fn<(payload: WorkspaceCreatePayload) => void>();
   render(<WorkspaceSetupScreen onCreate={onCreate} />);
   fireEvent.change(screen.getByLabelText(/Workspace name/), { target: { value: 'My workspace' } });
   fireEvent.change(screen.getByLabelText(/Closest template/), { target: { value: template } });
   fireEvent.click(screen.getByRole('button', { name: /Prepare proposal/ }));
   if (pick !== undefined) fireEvent.click(screen.getByRole('radio', { name: new RegExp(pick) }));
+  beforeCreate?.();
   fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
   await screen.findByRole('status');
   return onCreate.mock.calls[0]![0];
@@ -26,11 +28,12 @@ async function prepareAndCreate(template: string, pick?: string): Promise<Worksp
 
 describe('workspace model route', () => {
   it('offers the four routes and starts on Local, which keeps text on this device', async () => {
-    const payload = await prepareAndCreate('home');
+    const payload = await prepareAndCreate('home', undefined, () => {
+      expect(screen.getByRole('radio', { name: /States only/ })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: /Text with preview/ })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: /None/ })).toBeTruthy();
+    });
     expect(payload.modelRoute).toBe('local');
-    expect(screen.getByRole('radio', { name: /States only/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /Text with preview/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /None/ })).toBeTruthy();
   });
 
   it('creates with the route the owner picks', async () => {
@@ -39,10 +42,11 @@ describe('workspace model route', () => {
   });
 
   it('Health uses no model and cannot be changed', async () => {
-    const payload = await prepareAndCreate('health');
+    const payload = await prepareAndCreate('health', undefined, () => {
+      expect(screen.getByText('Health uses no model. This cannot be changed.')).toBeTruthy();
+      expect(screen.queryByRole('radio', { name: /Local/ })).toBeNull();
+    });
     expect(payload.modelRoute).toBe('none');
-    expect(screen.getByText('Health uses no model. This cannot be changed.')).toBeTruthy();
-    expect(screen.queryByRole('radio', { name: /Local/ })).toBeNull();
   });
 
   it('says records are kept until the owner deletes them', () => {

@@ -6,6 +6,7 @@ import { unwrapData } from './envelope.js';
 import { displayMoney } from '../components/ui/amount.js';
 import { exactTime, relativeTime, shortDate } from '../chat/format.js';
 import { Masked } from '../components/ui/masked.js';
+import { caseTitle } from '@lifeos/core';
 
 interface ServiceCase {
   id: string;
@@ -29,7 +30,7 @@ function todayFromCases(cases: readonly ServiceCase[], workspaceNames: ReadonlyM
   const row = (c: ServiceCase): TodayRow => ({
     workspace: workspaceNames.get(c.workspaceId) ?? 'No workspace',
     caseId: c.id,
-    title: c.objective,
+    title: caseTitle(c.objective),
     deadline: null,
     lastCheck: c.updatedAt,
     ...NEXT_STEP[c.state],

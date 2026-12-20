@@ -1,5 +1,5 @@
 import type { Action, Case, ChoiceIntent, ErrorCode, OutboundCall, Thread, ThreadIntent, Workspace } from '@lifeos/contracts';
-import { caseFigures, caseObjectiveFrom, caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
+import { caseFigures, caseObjectiveFrom, caseTitle, caseTemplateFor, choiceIntents, resolveIntentByRules, type CopyTableKey } from '@lifeos/core';
 import type { ThreadStore } from '@lifeos/store';
 import { errorCodeOf, type RequestContext, type ThreadDeps } from './deps.js';
 import type { RetryData, ReplyWriter } from './writer.js';
@@ -137,7 +137,7 @@ const openCase: Handler = async (h) => {
   const bound = await h.store.touchThread(h.thread.vaultId, h.thread.id, (t) => ({
     ...t,
     caseId: theCase.id,
-    ...(t.titleSource === 'code' ? { title: theCase.objective.slice(0, 120) } : {}),
+    ...(t.titleSource === 'code' ? { title: caseTitle(theCase.objective) } : {}),
     updatedAt: h.deps.nowIso(),
   }));
   if (bound !== null) h.thread = bound;

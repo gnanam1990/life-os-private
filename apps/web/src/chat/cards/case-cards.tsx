@@ -19,6 +19,7 @@ import { useThreadContext } from '../thread-context.js';
 import type { CardPart } from '../types.js';
 import { CardMenu } from './card-menu.js';
 import { isStale } from './use-record.js';
+import { caseTitle } from '@lifeos/core';
 
 // Cards whose records live on the thread's case. Each receives the loaded record and the case
 // payload; figures go through <Amount> and names through <Masked>.
@@ -52,7 +53,7 @@ export function CaseSummary({ part, payload }: { part: CardPart; payload: CasePa
   return (
     <SummaryCard
       eyebrow={payload.workspaceName ?? lookup(CARD_TYPES, part.cardType)}
-      title={<Masked>{c.objective}</Masked>}
+      title={<Masked>{caseTitle(c.objective)}</Masked>}
       figure={
         payload.envelope !== null ? (
           <>

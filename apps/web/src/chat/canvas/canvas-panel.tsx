@@ -21,6 +21,7 @@ import { CardBoundary } from '../cards/card-view.js';
 import { LEGACY_BODY } from '../legacy-body.js';
 import { useThreadContext } from '../thread-context.js';
 import { CANVAS_MAX, CANVAS_MIN, CANVAS_TAB_LABELS, readWidth, writeWidth } from './canvas-state.js';
+import { caseTitle } from '@lifeos/core';
 
 // The canvas (CHAT-UI 1.1 and 1.6): the case board of the thread's case. A grid column on wide
 // screens (resizable 480 to 720), an overlay panel on medium, a sheet on phone. Its tab bodies
@@ -147,7 +148,7 @@ function CanvasHeader({
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
       <h2 id={titleId} className="min-w-0 flex-1 truncate text-card-title text-ink">
-        {data !== null ? <Masked>{data.case.objective}</Masked> : 'Board'}
+        {data !== null ? <Masked>{caseTitle(data.case.objective)}</Masked> : 'Board'}
       </h2>
       {data !== null ? <CaseStateChip state={data.case.state} /> : null}
       <IconButton
@@ -244,5 +245,5 @@ export function CanvasPanel({
 
 function BoardTitle() {
   const { casePayload } = useThreadContext();
-  return casePayload?.state === 'ready' ? <Masked>{casePayload.data.case.objective}</Masked> : <>Board</>;
+  return casePayload?.state === 'ready' ? <Masked>{caseTitle(casePayload.data.case.objective)}</Masked> : <>Board</>;
 }
