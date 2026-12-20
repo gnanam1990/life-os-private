@@ -1,4 +1,4 @@
-import { advisorStance, buildPurchaseScenarios, buildScenarios, challengerStance, type EngineInput, type ScenarioOutput } from '@lifeos/core';
+import { advisorStance, buildPurchaseScenarios, buildScenarios, challengerStance, NOTHING_TO_CHALLENGE, type EngineInput, type ScenarioOutput } from '@lifeos/core';
 import { PlanImpact } from '../../features/first-case/plan-impact.js';
 import { Opinions, type OpinionInput } from '../../features/first-case/opinions.js';
 import { CALCULATED_TEMPLATES, engineInputFor, type CasePayload, type CaseTabProps } from './case-data.js';
@@ -55,7 +55,12 @@ export function opinionsFor(data: CasePayload, nowIso = new Date().toISOString()
       ? { status: 'no_history', ...(mirror !== undefined ? { reasons: mirror.reasons } : {}) }
       : { stance: STANCES.has(mirror.stance) ? (mirror.stance as 'repair' | 'replace' | 'wait') : 'question', reasons: mirror.reasons },
     advisor: advice.abstained ? { reasons: advice.reasons } : { stance: STANCES.has(advice.stance) ? (advice.stance as 'repair' | 'replace' | 'wait') : 'question', reasons: advice.reasons },
-    challenger: challenge.abstained ? { reasons: challenge.reasons } : { stance: 'question', reasons: challenge.reasons },
+    challenger:
+      challenge.stance === NOTHING_TO_CHALLENGE
+        ? { status: 'clear', reasons: challenge.reasons }
+        : challenge.abstained
+          ? { reasons: challenge.reasons }
+          : { stance: 'question', reasons: challenge.reasons },
   };
 }
 

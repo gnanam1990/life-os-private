@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Masked } from '../../components/ui/masked.js';
 import type { Money } from '@lifeos/contracts';
 import { displayMoney } from '../../components/ui/amount.js';
 import { Card } from '../../components/ui/card.js';
@@ -81,13 +82,13 @@ export function EmptyLine({ children }: { children: ReactNode }) {
 }
 
 export function MoneyText({ value }: { value: Money }) {
-  return <span>{displayMoney(value)}</span>;
+  return <span><Masked>{displayMoney(value)}</Masked></span>;
 }
 
 export function MinorUnits({ value, suffix }: { value: number; suffix: string }) {
   return (
     <span>
-      {value.toLocaleString('en-US')} minor units {suffix}
+      <Masked>{value.toLocaleString('en-US')}</Masked> minor units {suffix}
     </span>
   );
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { defineComponent } from '@openuidev/react-lang';
 import type { ComponentRenderProps } from '@openuidev/lang-core';
 import { FollowUpDraftProps, LedgerMatchProps, OpenAmountProps } from '../props.js';
-import { CardState, moneyText, useCardData, useOpenEvidence, useTemplateClient } from './shared.js';
+import { CardState, MoneyFigure, useCardData, useOpenEvidence, useTemplateClient } from './shared.js';
 
 type In<P> = ComponentRenderProps<P, ReactNode>;
 
@@ -20,7 +20,7 @@ export const LedgerMatch = defineComponent({
             <h3>{data.obligationLabel}</h3>
             <ul>
               {data.allocations.map((allocation) => (
-                <li key={allocation.id}>{allocation.label}: {moneyText(allocation.amount)}</li>
+                <li key={allocation.id}>{allocation.label}: <MoneyFigure value={allocation.amount} /></li>
               ))}
             </ul>
             <ul aria-label="Candidate rows">
@@ -51,11 +51,11 @@ export const OpenAmount = defineComponent({
         {(data) => (
           <dl>
             <dt>Amount due</dt>
-            <dd>{moneyText(data.amountDue)}</dd>
+            <dd><MoneyFigure value={data.amountDue} /></dd>
             <dt>Allocated credits</dt>
-            <dd>{moneyText(data.allocatedCredits)}</dd>
+            <dd><MoneyFigure value={data.allocatedCredits} /></dd>
             <dt>Open amount</dt>
-            <dd>{moneyText(data.openAmount)}</dd>
+            <dd><MoneyFigure value={data.openAmount} /></dd>
             {data.closure !== 'open' ? (
               <>
                 <dt>Closed</dt>

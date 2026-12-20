@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Masked } from '../../../components/ui/masked.js';
 import { type Money } from '@lifeos/core';
 import { displayMoney } from '../../../components/ui/amount.js';
 import { MonitorChip, isHttpsUrl, moneyText, parseMinorUnits, sumMoney, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from './workspace-ui.js';
@@ -87,7 +88,7 @@ function OfferRow({ offer, spec }: { offer: ShoppingOffer; spec: ShoppingRequire
   return (
     <tr data-testid={`offer-${offer.id}`}>
       <td>{offer.merchant}</td>
-      <td>{total === null ? 'unknown' : displayMoney(total)}</td>
+      <td>{total === null ? 'unknown' : <Masked>{displayMoney(total)}</Masked>}</td>
       <td>{reason === null ? 'Ranked' : `Not ranked: ${reason}`}</td>
       <td>{offer.observedAt}</td>
       <td><CheckoutCell url={offer.checkoutUrl} /></td>
@@ -102,7 +103,7 @@ function CompareOffersCard({ data }: { data: ShoppingData }) {
     <WorkspaceCard title={`Compare offers: ${data.itemName}`}>
       {best === undefined ? <p>No offer can be ranked yet.</p> : (
         <p data-testid="best-offer">
-          Best ranked delivered total: <strong>{best.merchant}</strong> at {moneyText(deliveredTotal(best))}
+          Best ranked delivered total: <strong>{best.merchant}</strong> at <Masked>{moneyText(deliveredTotal(best))}</Masked>
         </p>
       )}
       <div className="lo-ws-table-wrap">
@@ -155,7 +156,7 @@ function WatchCard({ target, onWait, onSetWatch }: {
       </label>
       {watchError !== null ? <p role="alert">{watchError}</p> : null}
       <button type="button" onClick={submitWatch}>Set a watch</button>
-      {target !== null ? <p>Current target: {displayMoney(target)}</p> : <p>No target price yet.</p>}
+      {target !== null ? <p>Current target: <Masked>{displayMoney(target)}</Masked></p> : <p>No target price yet.</p>}
     </WorkspaceCard>
   );
 }

@@ -2,6 +2,8 @@ import { useId, type FormEvent } from 'react';
 import { type FormPrefill } from '@lifeos/core';
 import { typedDay } from '../../chat/format.js';
 import { displayMoney } from '../../components/ui/amount.js';
+import { Masked, PrivateInput } from '../../components/ui/masked.js';
+import { usePrivateDisplay } from '../../private-display.js';
 import { apiPatch, apiPost, apiPut, withRevision } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
@@ -51,13 +53,13 @@ export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps 
   return (
     <form aria-label="Budget" onSubmit={submit}>
       <h2>Budget</h2>
-      {data.envelope !== null ? <p>Stored: {displayMoney(data.envelope.amount)}, tight below {displayMoney(data.envelope.tightMargin)} (owner-entered)</p> : <p>No budget entered yet.</p>}
+      {data.envelope !== null ? <p>Stored: <Masked>{displayMoney(data.envelope.amount)}</Masked>, tight below <Masked>{displayMoney(data.envelope.tightMargin)}</Masked> (owner-entered)</p> : <p>No budget entered yet.</p>}
       <PrefillNote prefill={fromMessage} currency={currency} />
       <label>
-        Money available ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
+        Money available ({currency}) <PrivateInput name="amount" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
       </label>
       <label>
-        Tight below ({currency}) <input name="tightMargin" inputMode="decimal" />
+        Tight below ({currency}) <PrivateInput name="tightMargin" inputMode="decimal" />
       </label>
       <button type="submit" disabled={busy}>Save budget</button>
       {error !== null ? <p role="alert">{error}</p> : null}
@@ -102,10 +104,10 @@ export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & P
     // card can hide.
     <form aria-label="Repair quote" onSubmit={submit} noValidate>
       <h2>Repair quote</h2>
-      {data.quote !== null ? <p>Stored: {displayMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${typedDay(data.quote.validUntil)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
+      {data.quote !== null ? <p>Stored: <Masked>{displayMoney(data.quote.amount)}</Masked>{data.quote.validUntil !== null ? `, valid until ${typedDay(data.quote.validUntil)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
       <PrefillNote prefill={prefill} currency={currency} />
       <label>
-        Quote ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
+        Quote ({currency}) <PrivateInput name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
       </label>
       <label>
         Includes (comma separated) <input name="includes" />
@@ -127,6 +129,9 @@ export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & P
 export function TripForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
+  // A commitment's name is the owner's own words: masked in its buttons too (04-UIUX-SPEC 12).
+  const hidden = usePrivateDisplay();
+  const nameOf = (name: string): string => (hidden ? 'this commitment' : name);
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const formEl = event.currentTarget;
@@ -148,13 +153,13 @@ export function TripForm({ transport, data, reload, prefill }: CaseTabProps & Pr
       <ul>
         {data.tripComponents.map((c) => (
           <li key={c.id}>
-            {c.name}: {displayMoney(c.amount)}
+            <Masked>{c.name}</Masked>: <Masked>{displayMoney(c.amount)}</Masked>
             {c.refundableUntil !== null ? `, refundable until ${c.refundableUntil.slice(0, 10)}` : ', not refundable'}{' '}
             <button type="button" aria-pressed={c.locked} disabled={busy} onClick={() => toggle(c.id, c.revision, { locked: !c.locked })}>
-              {c.locked ? `Unlock ${c.name}` : `Lock ${c.name}`}
+              {c.locked ? `Unlock ${nameOf(c.name)}` : `Lock ${nameOf(c.name)}`}
             </button>{' '}
             <button type="button" aria-pressed={c.enabled} disabled={busy || c.locked} onClick={() => toggle(c.id, c.revision, { enabled: !c.enabled })}>
-              {c.enabled ? `Leave out ${c.name}` : `Keep ${c.name}`}
+              {c.enabled ? `Leave out ${nameOf(c.name)}` : `Keep ${nameOf(c.name)}`}
             </button>
           </li>
         ))}
@@ -165,7 +170,7 @@ export function TripForm({ transport, data, reload, prefill }: CaseTabProps & Pr
           Name <input name="name" required />
         </label>
         <label>
-          Amount ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
+          Amount ({currency}) <PrivateInput name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
         </label>
         <label>
           Refundable until <input name="refundableUntil" type="date" defaultValue={prefill?.date ?? undefined} />

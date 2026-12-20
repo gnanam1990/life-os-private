@@ -5,8 +5,15 @@ import { Amount, majorUnitsText } from '../../components/ui/amount.js';
 import { optionWord, toMinor } from '../../views/case/case-data.js';
 import { ValueLabel } from '../../components/ui/value-label.js';
 import { StateChip } from '../../components/ui/chip.js';
+import { LEFT_OF_BUDGET } from '../../components/ui/labels.js';
+import { PrivateInput } from '../../components/ui/masked.js';
+import { usePrivateDisplay } from '../../private-display.js';
 
 export type PlanTemplate = 'repair_or_replace' | 'buy_or_wait';
+
+/** With private display on the slider moves over these steps, so no price is in its markup. */
+const PRIVATE_SLIDER_STEPS = 1000;
+const PRICE_STEP_MINOR = 100;
 
 export interface PlanImpactProps {
   input: EngineInput;
@@ -88,6 +95,19 @@ export function PlanImpact({ input, template = 'repair_or_replace', componentNam
 
   const observedPrice = input.replacement?.price.value?.amountMinor ?? null;
   const sliderMax = observedPrice !== null ? Math.round(observedPrice * 1.5) : 0;
+  const currentPrice = whatIfPriceMinor ?? observedPrice ?? 0;
+  // Private display (04-UIUX-SPEC 12): the slider's value, maximum and spoken value would each
+  // give the price away, so it runs on a 0 to 1000 scale and speaks "Hidden".
+  const hidden = usePrivateDisplay();
+  const slider = hidden
+    ? {
+        max: PRIVATE_SLIDER_STEPS,
+        step: 1,
+        value: sliderMax === 0 ? 0 : Math.round((currentPrice / sliderMax) * PRIVATE_SLIDER_STEPS),
+        'aria-valuetext': 'Hidden',
+        toPrice: (v: number) => Math.round(((v / PRIVATE_SLIDER_STEPS) * sliderMax) / PRICE_STEP_MINOR) * PRICE_STEP_MINOR,
+      }
+    : { max: sliderMax, step: PRICE_STEP_MINOR, value: currentPrice, 'aria-valuetext': undefined, toPrice: (v: number) => v };
 
   return (
     <section>
@@ -125,8 +145,11 @@ export function PlanImpact({ input, template = 'repair_or_replace', componentNam
                     )}
                   </span>
                 </span>
-                <span data-testid={`scenario-${row.optionId}${suffix}-remaining`} className="text-right">
-                  {row.remaining === null ? <span className="text-ink-2">Unknown</span> : <Amount value={row.remaining} size="card" />}
+                <span className="flex flex-col items-end text-right">
+                  <span data-testid={`scenario-${row.optionId}${suffix}-remaining`}>
+                    {row.remaining === null ? <span className="text-ink-2">Unknown</span> : <Amount value={row.remaining} size="card" />}
+                  </span>
+                  <span className="text-caption text-ink-2">{LEFT_OF_BUDGET}</span>
                 </span>
               </li>
             );
@@ -144,23 +167,24 @@ export function PlanImpact({ input, template = 'repair_or_replace', componentNam
           type="range"
           role="slider"
           min={0}
-          max={sliderMax}
-          step={100}
-          value={whatIfPriceMinor ?? observedPrice ?? 0}
+          max={slider.max}
+          step={slider.step}
+          value={slider.value}
+          aria-valuetext={slider['aria-valuetext']}
           onChange={(e) => {
             setPriceText(null);
-            setWhatIfPriceMinor(Number(e.target.value));
+            setWhatIfPriceMinor(slider.toPrice(Number(e.target.value)));
           }}
         />
       </label>
       <label>
         {priceWords} ({input.currency})
-        <input
+        <PrivateInput
           type="text"
           inputMode="decimal"
           autoComplete="off"
           className="figures"
-          value={priceText ?? majorUnitsText(whatIfPriceMinor ?? observedPrice ?? 0)}
+          value={priceText ?? majorUnitsText(currentPrice)}
           onChange={(e) => {
             setPriceText(e.target.value);
             const minor = toMinor(e.target.value);

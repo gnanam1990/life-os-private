@@ -13,6 +13,7 @@ import { apiPatch, describeFailure, withRevision } from '../../api.js';
 import { BudgetMissingNote } from '../../features/first-case/plan-impact.js';
 import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, optionWord, type CasePayload } from '../../views/case/case-data.js';
 import { opinionsFor, scenariosFor } from '../../views/case/judgement-tabs.js';
+import { NOTHING_TO_CHALLENGE_TAG } from '../../features/first-case/opinions.js';
 import { lookup, CARD_TYPES } from '../copy.js';
 import { exactTime, relativeTime, shortDate, typedDay } from '../format.js';
 import { useThreadContext } from '../thread-context.js';
@@ -317,7 +318,7 @@ export function OpinionsBoard({ part, payload }: { part: CardPart; payload: Case
           <li key={name} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
             <span className="flex items-center gap-2">
               <span className="text-card-title text-ink">{name}</span>
-              <Chip>{op.status === 'no_history' ? 'Needs more history' : op.stance !== undefined ? STANCE_WORDS[op.stance] : 'Not enough evidence'}</Chip>
+              <Chip>{op.status === 'no_history' ? 'Needs more history' : op.status === 'clear' ? NOTHING_TO_CHALLENGE_TAG : op.stance !== undefined ? STANCE_WORDS[op.stance] : 'Not enough evidence'}</Chip>
             </span>
             {op.reasons !== undefined && op.reasons[0] !== undefined ? <span className="text-small text-ink-2">{plain(op.reasons[0])}</span> : null}
           </li>

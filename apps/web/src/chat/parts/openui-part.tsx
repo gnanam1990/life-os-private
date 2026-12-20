@@ -1,6 +1,7 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Renderer, type ActionEvent } from '@openuidev/react-lang';
-import { DataClientContext, library } from '@lifeos/openui-lib';
+import { DataClientContext, library, MaskContext } from '@lifeos/openui-lib';
+import { usePrivateDisplay } from '../../private-display.js';
 import type { Transport } from '../../transport.js';
 import { caseDataClient } from './case-data-client.js';
 import { filterStatements, validateProgram } from '@lifeos/openui-lib/server';
@@ -140,5 +141,11 @@ function ThreadClip({ children }: { children: ReactNode }) {
 // The generated components load their figures from the stored case, never from the program.
 function CaseData({ payload, transport, reload, children }: { payload: CasePayload; transport: Transport; reload: () => void; children: ReactNode }) {
   const client = useMemo(() => caseDataClient(payload, transport, reload), [payload, transport, reload]);
-  return <DataClientContext.Provider value={client}>{children}</DataClientContext.Provider>;
+  // The library's cards mask amounts and names with the page's private display (04-UIUX-SPEC 12).
+  const hidden = usePrivateDisplay();
+  return (
+    <MaskContext.Provider value={hidden}>
+      <DataClientContext.Provider value={client}>{children}</DataClientContext.Provider>
+    </MaskContext.Provider>
+  );
 }

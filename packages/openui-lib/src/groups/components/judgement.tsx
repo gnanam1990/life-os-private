@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { defineComponent } from '@openuidev/react-lang';
 import type { ComponentRenderProps } from '@openuidev/lang-core';
 import { CashScenarioProps, ContradictionsProps, DiffSummaryProps, ThesisCardProps } from '../props.js';
-import { CardState, moneyText, useCardData, useOpenEvidence } from './shared.js';
+import { CardState, MoneyFigure, useCardData, useOpenEvidence } from './shared.js';
 
 type In<P> = ComponentRenderProps<P, ReactNode>;
 
@@ -110,17 +110,17 @@ export const CashScenario = defineComponent({
           return (
             <div>
               <p>Period: {data.period}</p>
-              <p>Available cash: {data.availableCash === null ? 'missing' : moneyText(data.availableCash)}</p>
+              <p>Available cash: {data.availableCash === null ? 'missing' : <MoneyFigure value={data.availableCash} />}</p>
               <p>Runway: {data.runwayMonths === null ? 'not computable' : `${data.runwayMonths} months`}</p>
               <ul>
                 {data.rows.map((row) => (
-                  <li key={row.id}>{row.label}: {moneyText(row.amount)}</li>
+                  <li key={row.id}>{row.label}: <MoneyFigure value={row.amount} /></li>
                 ))}
               </ul>
               <h3>Not counted as cash</h3>
               <ul>
                 {data.outstandingInvoices.map((invoice) => (
-                  <li key={invoice.id}>{invoice.label}: {moneyText(invoice.amount)}</li>
+                  <li key={invoice.id}>{invoice.label}: <MoneyFigure value={invoice.amount} /></li>
                 ))}
               </ul>
             </div>

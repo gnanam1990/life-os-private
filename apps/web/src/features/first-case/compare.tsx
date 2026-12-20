@@ -2,6 +2,8 @@ import { Renderer, type ActionEvent } from '@openuidev/react-lang';
 import { library } from '@lifeos/openui-lib';
 import { filterStatements, validateProgram } from '@lifeos/openui-lib/server';
 import { displayMoney } from '../../components/ui/amount.js';
+import { Masked } from '../../components/ui/masked.js';
+import { usePrivateDisplay } from '../../private-display.js';
 import { timeOfDay } from '../../chat/format.js';
 import { StandardNote } from '../../components/ui/standard-note.js';
 
@@ -123,6 +125,9 @@ function OfferTable({
   onLookup,
   onEnterFigure,
 }: CompareProps & { cheapest: Offer | null; conflicts: readonly { offerA: string; offerB: string }[] }) {
+  // A store is a counterparty: masked in button names too with private display on (04-UIUX-SPEC 12).
+  const hidden = usePrivateDisplay();
+  const storeOf = (o: Offer): string => (hidden ? 'this offer' : o.store);
   if (offers.length === 0) {
     return (
       <div className="lo-empty-note flex flex-col items-start gap-3">
@@ -150,9 +155,9 @@ function OfferTable({
         <tbody>
           {offers.map((o) => (
             <tr key={o.id} data-testid={conflictIds.has(o.id) ? `conflict-${o.id}` : `offer-${o.id}`}>
-              <td>{o.store}</td>
+              <td><Masked>{o.store}</Masked></td>
               <td className="figures">
-                <span className="whitespace-nowrap">{displayMoney({ amountMinor: o.amountMinor, currency: o.currency })}</span>{' '}
+                <Masked className="whitespace-nowrap">{displayMoney({ amountMinor: o.amountMinor, currency: o.currency })}</Masked>{' '}
                 <span className="whitespace-nowrap text-ink-2">({timeOf(o.observedAt)})</span>
               </td>
               <td>{o.condition}</td>
@@ -167,11 +172,11 @@ function OfferTable({
                     {o.hasLink === false ? (
                       <span className="text-small text-ink-2">Entered by you</span>
                     ) : (
-                      <button type="button" aria-label={`Open the source of ${o.store}`} onClick={() => onAction('open_evidence', { sourceId: o.id })}>
+                      <button type="button" aria-label={`Open the source of ${storeOf(o)}`} onClick={() => onAction('open_evidence', { sourceId: o.id })}>
                         Source
                       </button>
                     )}
-                    <button type="button" aria-label={o.excluded ? `Include ${o.store} again` : `Exclude ${o.store}`} onClick={() => onAction('exclude_offer', { offerId: o.id, excluded: !o.excluded })}>
+                    <button type="button" aria-label={o.excluded ? `Include ${storeOf(o)} again` : `Exclude ${storeOf(o)}`} onClick={() => onAction('exclude_offer', { offerId: o.id, excluded: !o.excluded })}>
                       {o.excluded ? 'Include' : 'Exclude'}
                     </button>
                   </span>
@@ -181,7 +186,7 @@ function OfferTable({
           ))}
         </tbody>
       </table>
-      {cheapest !== null && <p data-testid="cheapest">Cheapest complete offer: {cheapest.store}</p>}
+      {cheapest !== null && <p data-testid="cheapest">Cheapest complete offer: <Masked>{cheapest.store}</Masked></p>}
     </div>
   );
 }

@@ -91,6 +91,10 @@ describe('challenger', () => {
       ruleOfThumbGap: false,
     });
     expect(result.abstained).toBe(true);
+    // QA: it said "Not enough evidence" beside this reason. With nothing to challenge the
+    // stance says so; it is not a lack of evidence.
+    expect(result.stance).toBe('nothing_to_challenge');
+    expect(result.reasons).toEqual(['nothing is missing and nothing conflicts']);
   });
 
   it('ranks expiry after missing and conflict before the rule-of-thumb gap', () => {

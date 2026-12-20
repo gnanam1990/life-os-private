@@ -22,6 +22,32 @@ import { kitButton, ui } from './ui.js';
 
 export const DataClientContext = createContext<DataClient | null>(null);
 
+/**
+ * Private display (04-UIUX-SPEC 12), set by the host page. With it on, every amount and every
+ * name a card shows is a fixed-width block with the hidden text "Hidden"; the real text is not
+ * rendered. No component takes a prop for it, so a generated program cannot switch it off.
+ */
+export const MaskContext = createContext(false);
+
+export function MaskBlock() {
+  return (
+    <span data-masked="" className="inline-flex items-center align-middle">
+      <span aria-hidden="true" className="inline-block h-[1em] w-16 rounded-tag bg-mask" />
+      <span className="sr-only">Hidden</span>
+    </span>
+  );
+}
+
+/** An amount, or its mask while private display is on. */
+export function MoneyFigure({ value }: { value: { amountMinor: number; currency: string } }) {
+  return useContext(MaskContext) ? <MaskBlock /> : <>{moneyText(value)}</>;
+}
+
+/** A name the owner gave or a counterparty, or its mask while private display is on. */
+export function MaskedName({ children }: { children: string }) {
+  return useContext(MaskContext) ? <MaskBlock /> : <>{children}</>;
+}
+
 function useDataClient(): DataClient {
   const client = useContext(DataClientContext);
   if (client === null) throw new Error('DataClient missing from context');
@@ -285,11 +311,11 @@ const OfferCard = defineComponent({
       >
         <div className="flex min-w-0 items-baseline justify-between gap-3">
           <p className="m-0 min-w-0 truncate text-small text-ink-2">
-            {o.store}, {o.condition}
+            <MaskedName>{o.store}</MaskedName>, {o.condition}
           </p>
           {/* A known price shows even when the offer is incomplete (delivery missing). */}
           {o.currency === '' ? null : (
-            <p className={ui.figure}>{moneyText({ amountMinor: o.amountMinor, currency: o.currency })}</p>
+            <p className={ui.figure}><MoneyFigure value={{ amountMinor: o.amountMinor, currency: o.currency }} /></p>
           )}
         </div>
         <p className={ui.meta}>{o.source}</p>

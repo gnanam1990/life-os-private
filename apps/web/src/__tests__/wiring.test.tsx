@@ -91,6 +91,20 @@ describe('case computations in the page', () => {
     expect(opinions.challenger.reasons?.[0]).toContain('replacement_price');
   });
 
+  it('the Challenger with nothing missing and nothing conflicting says so, not "not enough evidence" (QA)', async () => {
+    const complete = payload({
+      envelope: { caseId: CASE_ID, amount: INR(5_000_000), tightMargin: INR(0), vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['envelope'],
+      quote: { id: `quote_${'4'.repeat(26)}`, caseId: CASE_ID, amount: INR(1_200_000), includes: [], validUntil: '2027-06-30T23:59:59Z', evidenceId: null, vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['quote'],
+      offers: [{ id: `offer_${'5'.repeat(26)}`, caseId: CASE_ID, seller: 'Store', condition: 'new', match: 'exact', url: null, price: { value: INR(3_200_000), label: 'owner_entered' }, delivery: { value: INR(0), label: 'owner_entered' }, installation: { value: null, label: 'missing' }, discount: { value: null, label: 'missing' }, excluded: false, revision: 1 }] as unknown as CasePayload['offers'],
+    });
+    const { challenger } = opinionsFor(complete, STAMP);
+    expect(challenger.reasons?.[0]).toBe('nothing is missing and nothing conflicts');
+    expect(challenger.status).toBe('clear');
+    const { opinionTag } = await import('../features/first-case/opinions.js');
+    expect(opinionTag(challenger)).toBe('Nothing to challenge');
+    expect(opinionTag({ reasons: ['replace is incomplete'] })).toBe('Not enough evidence');
+  });
+
   it('the Mirror shows what the owner\'s past decisions computed, and abstains only when there are too few (QA 0.1.0)', () => {
     const mirror = (over: Record<string, unknown>) => ({ caseId: CASE_ID, kind: 'mirror', stance: 'repair', reasons: ['3 comparable confirmed decisions'], evidenceIds: [], abstained: false, comparableCount: 3, vaultId: VAULT, ...over });
     const used = opinionsFor(payload({ opinions: [mirror({})] } as Partial<CasePayload>), STAMP);

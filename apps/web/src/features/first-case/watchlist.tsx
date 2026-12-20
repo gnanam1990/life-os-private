@@ -1,5 +1,6 @@
 import type { Money } from '@lifeos/contracts';
 import { displayMoney } from '../../components/ui/amount.js';
+import { Masked } from '../../components/ui/masked.js';
 
 export interface WatchObservation {
   amount: Money;
@@ -47,19 +48,19 @@ export function Watchlist({ watches, replaceRemaining, today }: WatchlistProps) 
             {w.trackingSince === now && <p>tracking since today</p>}
             {met && (
               <p>
-                Target met — {displayMoney(w.latestObservation!)}
+                Target met — <Masked>{displayMoney(w.latestObservation!)}</Masked>
                 {replaceRemaining !== null &&
                   replaceRemaining.amountMinor < 0 &&
-                  ` — replacing is short by ${displayMoney({ amountMinor: -replaceRemaining.amountMinor, currency: replaceRemaining.currency })}.`}
+                  <> — replacing is short by <Masked>{displayMoney({ amountMinor: -replaceRemaining.amountMinor, currency: replaceRemaining.currency })}</Masked>.</>}
               </p>
             )}
             {w.targetEditedByOwner === true && <span>Manual change</span>}
-            <p>Target: {displayMoney(w.target)}</p>
-            <p>Spent on checks: {displayMoney(w.spentTotal)}</p>
+            <p>Target: <Masked>{displayMoney(w.target)}</Masked></p>
+            <p>Spent on checks: <Masked>{displayMoney(w.spentTotal)}</Masked></p>
             <ul>
               {w.observations.map((o) => (
                 <li key={o.observedAt}>
-                  {displayMoney(o.amount)} at {o.observedAt}
+                  <Masked>{displayMoney(o.amount)}</Masked> at {o.observedAt}
                 </li>
               ))}
             </ul>

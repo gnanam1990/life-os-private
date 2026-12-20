@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EngineInput } from '@lifeos/core';
 import { buildScenarios } from '@lifeos/core';
@@ -41,6 +41,15 @@ function engineInput(overrides: Partial<EngineInput> = {}): EngineInput {
     ...overrides,
   };
 }
+
+describe('Plan impact amounts say what they are (QA: bare 33,500 / 6,076 / 40,000)', () => {
+  it('every remaining figure carries the words "Left of budget after this"', () => {
+    render(<PlanImpact input={engineInput()} />);
+    const rows = within(screen.getByRole('list', { name: 'Scenarios' })).getAllByRole('listitem');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.textContent).toContain('Left of budget after this');
+  });
+});
 
 describe('T03: slider and toggle recalculate with no model call; undo restores', () => {
   it('moving the slider recalculates the bars in the page', () => {

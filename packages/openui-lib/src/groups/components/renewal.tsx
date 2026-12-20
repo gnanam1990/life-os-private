@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { defineComponent } from '@openuidev/react-lang';
 import type { ComponentRenderProps } from '@openuidev/lang-core';
 import { CostTimelineProps, OfficialLinkProps, RenewalCardProps } from '../props.js';
-import { CardState, moneyText, useCardData, useOpenEvidence } from './shared.js';
+import { CardState, MoneyFigure, useCardData, useOpenEvidence } from './shared.js';
 
 type In<P> = ComponentRenderProps<P, ReactNode>;
 
@@ -18,7 +18,7 @@ export const RenewalCard = defineComponent({
         {(data) => (
           <div>
             <p>Renews on {data.renewalDate}</p>
-            <p>{moneyText(data.price)} per {data.term}</p>
+            <p><MoneyFigure value={data.price} /> per {data.term}</p>
             {data.usageEvidence.length === 0 ? (
               <p>No usage evidence. Email silence does not prove the plan is unused.</p>
             ) : (
@@ -51,7 +51,7 @@ export const CostTimeline = defineComponent({
           return (
             <div>
               <p>Period: {data.horizon}</p>
-              <p>Cost: {data.cost === null ? 'missing' : moneyText(data.cost)}</p>
+              <p>Cost: {data.cost === null ? 'missing' : <MoneyFigure value={data.cost} />}</p>
               <p>Next renewal: {data.nextRenewalDate}</p>
               <p>Term: {data.term}</p>
             </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Masked } from '../../../components/ui/masked.js';
 import { subscriptionCost, type Money } from '@lifeos/core';
 import { displayMoney } from '../../../components/ui/amount.js';
 import { MonitorChip, isHttpsUrl, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from '../shopping/workspace-ui.js';
@@ -61,7 +62,7 @@ function CostTimelineCard({ data, onAddRenewalNotice }: {
   return (
     <WorkspaceCard title={`Cost timeline: ${data.subscriptionName}`}>
       <p>Next renewal: {data.renewalDate}</p>
-      <p data-testid="subscription-horizon-cost">Cost over {data.periodsInHorizon} periods: <strong>{displayMoney(horizon)}</strong></p>
+      <p data-testid="subscription-horizon-cost">Cost over {data.periodsInHorizon} periods: <strong><Masked>{displayMoney(horizon)}</Masked></strong></p>
       <FileChoice label="Renewal notice file" onFile={onAddRenewalNotice} />
       <div className="lo-ws-table-wrap">
         <table className="lo-ws-table">
@@ -72,7 +73,7 @@ function CostTimelineCard({ data, onAddRenewalNotice }: {
             {data.timeline.map((row) => (
               <tr key={`${row.date}-${row.state}`}>
                 <td>{row.date}</td>
-                <td>{displayMoney(row.amount)}</td>
+                <td><Masked>{displayMoney(row.amount)}</Masked></td>
                 <td>{row.state}</td>
               </tr>
             ))}
@@ -89,7 +90,7 @@ function AlternativesCard({ alternatives }: { alternatives: readonly Subscriptio
       {alternatives.length === 0 ? <p>No alternatives recorded.</p> : (
         <ul>
           {alternatives.map((alternative) => (
-            <li key={alternative.id}>{alternative.name}: {displayMoney(alternative.price)} {alternative.term}</li>
+            <li key={alternative.id}>{alternative.name}: <Masked>{displayMoney(alternative.price)}</Masked> {alternative.term}</li>
           ))}
         </ul>
       )}
