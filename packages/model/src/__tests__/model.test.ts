@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CaseDescription, HttpRequest, HttpResponse } from '@lifeos/contracts';
 import { CaseDescriptionSchema } from '@lifeos/contracts';
 import { ModelClient, assertRouteAllows } from '../index.js';
+import { createScreenGenerator } from '../screen-generator.js';
 
 const CASE_ID = `case_${'1'.repeat(26)}`;
 const WATCH_ID = `watch_${'2'.repeat(26)}`;
@@ -242,6 +243,29 @@ describe('validation pipeline through HTTP (T10, T11, T12)', () => {
     expect(user).toContain(`evidenceIds may only hold: "${EV_ID}"`);
     expect(second?.messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
     expect(second?.messages[2]?.content).toContain('Broken("offer_zzz")');
+  });
+});
+
+describe('screen generator port', () => {
+  // QA 0.1.0: board generations wrote no Receipt row; the port now reports each call it made.
+  it('reports every model call it made, for the Receipt', async () => {
+    server.responder = () => ({ status: 200, body: completionsBody(VALID_PROGRAM) });
+    const generator = createScreenGenerator({
+      httpClient,
+      baseUrl,
+      model: 'lifeos-screen',
+      secretStore: { has: async () => true, get: async () => 'k', set: async () => {}, delete: async () => {} },
+    });
+    const result = await generator.generate({
+      caseDescription: caseDescription(),
+      group: 'core',
+      allowedIds: [],
+      expectedStances: { mirror: 'insufficient_history', advisor: 'repair', challenger: 'abstain' } as never,
+      route: 'states_only',
+    });
+    expect(result.calls?.length).toBeGreaterThanOrEqual(1);
+    expect(result.calls?.[0]).toMatchObject({ endpoint: `${baseUrl}/v1/chat/completions`, status: 'ok' });
+    expect(JSON.stringify(result.calls)).not.toContain('Bearer');
   });
 });
 
