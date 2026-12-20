@@ -48,6 +48,17 @@ describe('planOcrWorker', () => {
     expect(plan).toEqual({ kind: 'ready', python: py, args: ['-m', 'ocr_worker.server'], cwd: dir });
   });
 
+  it('on macOS first says how to get Python 3.12, which stock macOS lacks, then the venv and pip steps', () => {
+    const plan = planOcrWorker(input([SERVER], { platform: 'darwin' }));
+    expect(plan.kind).toBe('missing');
+    if (plan.kind !== 'missing') return;
+    const brew = plan.fix.indexOf('brew install python@3.12');
+    expect(brew).toBeGreaterThan(-1);
+    expect(plan.fix).toContain('python.org');
+    expect(plan.fix.indexOf('python3.12 -m venv')).toBeGreaterThan(brew);
+    expect(plan.fix).toContain(join(DATA, 'ocr-worker', '.venv', 'bin', 'pip'));
+  });
+
   it('uses bin/python3 off Windows', () => {
     const py = join(DATA, 'ocr-worker', '.venv', 'bin', 'python3');
     const plan = planOcrWorker(input([SERVER, py], { platform: 'darwin' }));

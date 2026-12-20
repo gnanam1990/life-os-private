@@ -91,6 +91,14 @@ describe('case computations in the page', () => {
     expect(opinions.challenger.reasons?.[0]).toContain('replacement_price');
   });
 
+  it('the Mirror shows what the owner\'s past decisions computed, and abstains only when there are too few (QA 0.1.0)', () => {
+    const mirror = (over: Record<string, unknown>) => ({ caseId: CASE_ID, kind: 'mirror', stance: 'repair', reasons: ['3 comparable confirmed decisions'], evidenceIds: [], abstained: false, comparableCount: 3, vaultId: VAULT, ...over });
+    const used = opinionsFor(payload({ opinions: [mirror({})] } as Partial<CasePayload>), STAMP);
+    expect(used.mirror).toEqual({ stance: 'repair', reasons: ['3 comparable confirmed decisions'] });
+    const few = opinionsFor(payload({ opinions: [mirror({ stance: 'abstain', abstained: true, comparableCount: 1, reasons: ['1 of 3 comparable confirmed decisions'] })] } as Partial<CasePayload>), STAMP);
+    expect(few.mirror).toEqual({ status: 'no_history', reasons: ['1 of 3 comparable confirmed decisions'] });
+  });
+
   it('a case with no budget shows remaining amounts as unknown, never as a shortfall', () => {
     const quote = { id: `quote_${'4'.repeat(26)}`, caseId: CASE_ID, amount: INR(650_000), includes: [], validUntil: '2027-01-02T23:59:59Z', evidenceId: null, vaultId: VAULT, revision: 1, createdAt: STAMP, updatedAt: STAMP } as CasePayload['quote'];
     const repairNoBudget = caseScenarios(payload({ quote })).find((s) => s.optionId === 'repair');

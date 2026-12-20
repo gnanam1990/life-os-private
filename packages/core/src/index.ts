@@ -5,6 +5,7 @@ export * from './labels/labels.js';
 export * from './engine/engine.js';
 export * from './opinions/opinions.js';
 export * from './opinions/display-stances.js';
+export * from './opinions/mirror-history.js';
 export * from './case-description/case-description.js';
 export * from './templates/templates.js';
 export * from './calc/calc.js';
