@@ -4,12 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { downloadVars, downloads, renderMarkers } from '../downloads';
+import { downloadVars, downloads, renderAvailability, renderMarkers } from '../downloads';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RAW = readFileSync(join(APP, 'index.html'), 'utf8');
 // The page as it ships: download markers filled from src/downloads.json.
-const HTML = renderMarkers(RAW, downloadVars(downloads));
+const HTML = renderMarkers(renderAvailability(RAW, downloads), downloadVars(downloads));
 const CSS = readFileSync(join(APP, 'src', 'styles.css'), 'utf8');
 const TEXT = HTML.replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/<[^>]+>/g, ' ')
@@ -90,16 +90,27 @@ describe('Get Life OS', () => {
   });
 
   it('gives each downloadable platform a button to its release asset and a version line', () => {
-    for (const id of ['windows', 'macos', 'android'] as const) {
+    const built = (['windows', 'macos', 'android'] as const).filter((id) => downloads.platforms[id].bytes !== null);
+    for (const id of built) {
       const href = `href="https://github.com/gnanam1990/life-os/releases/download/${downloads.tag}/${downloads.platforms[id].asset}"`;
       expect(section).toContain(href);
     }
-    expect(section.match(/class="lp-dl-meta">v\d+\.\d+\.\d+/g)?.length).toBe(3);
+    expect(section.match(/class="lp-dl-meta">v\d+\.\d+\.\d+/g)?.length).toBe(built.length);
   });
 
   it('sends the web card to the run-from-source section', () => {
     expect(section).toMatch(/href="#source"[^>]*>[\s\S]*?Run in your browser/);
     expect(HTML).toContain('<details id="source"');
+  });
+
+  it('links no file that the release does not hold: an unbuilt Mac card says coming soon', () => {
+    for (const id of ['windows', 'macos', 'android'] as const) {
+      if (downloads.platforms[id].bytes !== null) continue;
+      expect(section).not.toContain(downloads.platforms[id].asset);
+      expect(section).not.toContain(`data-download="${id}"`);
+      const card = section.slice(section.indexOf('>macOS<'), section.indexOf('>macOS<') + 900);
+      expect(card).toContain('Coming soon');
+    }
   });
 
   it('marks iPhone as coming soon without a download button', () => {

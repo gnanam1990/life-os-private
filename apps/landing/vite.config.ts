@@ -1,13 +1,13 @@
 import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
-import { downloadVars, downloads, renderMarkers } from './src/downloads';
+import { downloadVars, downloads, renderAvailability, renderMarkers } from './src/downloads';
 
 // Fills the {{dl.*}} markers in index.html from src/downloads.json, in dev and
 // in the build, so the download buttons are plain links in the shipped HTML.
 function downloadLinks(): Plugin {
   return {
     name: 'lifeos-download-links',
-    transformIndexHtml: { order: 'pre', handler: (html) => renderMarkers(html, downloadVars(downloads)) },
+    transformIndexHtml: { order: 'pre', handler: (html) => renderMarkers(renderAvailability(html, downloads), downloadVars(downloads)) },
   };
 }
 

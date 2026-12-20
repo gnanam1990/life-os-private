@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assetUrl, downloads, downloadVars, formatBytes, metaLine, renderMarkers, type DownloadConfig } from '../downloads';
+import { assetUrl, downloads, downloadVars, formatBytes, metaLine, renderAvailability, renderMarkers, type DownloadConfig } from '../downloads';
 
 const cfg: DownloadConfig = {
   version: '0.1.0',
@@ -44,5 +44,20 @@ describe('download links', () => {
       expect(p.bytes === null || p.bytes > 0).toBe(true);
       expect(p.sha256 === null || /^[0-9a-f]{64}$/.test(p.sha256)).toBe(true);
     }
+  });
+});
+
+describe('platforms without a built file', () => {
+  const block = '<!--dl-if:macos--><a data-download="macos">Mac</a><!--dl-else-->Coming soon<!--/dl-if-->';
+
+  it('shows the download only once the file has a size', () => {
+    expect(renderAvailability(block, cfg)).toBe('Coming soon');
+    const built = { ...cfg, platforms: { ...cfg.platforms, macos: { ...cfg.platforms.macos, bytes: 9, sha256: 'z' } } };
+    expect(renderAvailability(block, built)).toBe('<a data-download="macos">Mac</a>');
+  });
+
+  it('fails the build on an unknown platform or a block that is not closed', () => {
+    expect(() => renderAvailability('<!--dl-if:linux-->a<!--dl-else-->b<!--/dl-if-->', cfg)).toThrow(/unknown platform/);
+    expect(() => renderAvailability('<!--dl-if:macos-->a<!--dl-else-->b', cfg)).toThrow(/not closed/);
   });
 });
