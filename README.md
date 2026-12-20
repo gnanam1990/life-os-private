@@ -67,4 +67,4 @@ py -3.12 -m venv "$env:APPDATA\Life OS\ocr-worker\.venv"
 & "$env:APPDATA\Life OS\ocr-worker\.venv\Scripts\pip" install -r "<install folder>\resources\ocr\requirements.txt"
 ```
 
-On macOS or Linux use `python3.12 -m venv` and `.venv/bin/pip` with the app's `resources/ocr/requirements.txt`. From a source checkout, the reader also uses `workers/ocr/.venv` (the `pnpm dev` setup). The app's log names the exact paths when the environment is missing.
+On macOS, get Python 3.12 first (`brew install python@3.12`, or the installer from python.org); stock macOS does not include it. On macOS or Linux use `python3.12 -m venv` and `.venv/bin/pip` with the app's `resources/ocr/requirements.txt`. From a source checkout, the reader also uses `workers/ocr/.venv` (the `pnpm dev` setup). The app's log names the exact paths when the environment is missing.

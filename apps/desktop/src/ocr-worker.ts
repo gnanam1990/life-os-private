@@ -38,7 +38,9 @@ function workerDirs(input: OcrWorkerPlanInput): string[] {
 function setupCommands(venv: string, dir: string, platform: NodeJS.Platform): string {
   const pip = platform === 'win32' ? join(venv, 'Scripts', 'pip') : join(venv, 'bin', 'pip');
   const make = platform === 'win32' ? `py -3.12 -m venv "${venv}"` : `python3.12 -m venv "${venv}"`;
-  return `${make}, then "${pip}" install -r "${join(dir, 'requirements.txt')}"`;
+  const steps = `${make}, then "${pip}" install -r "${join(dir, 'requirements.txt')}"`;
+  // Stock macOS ships no python3.12: say how to get it before the venv step.
+  return platform === 'darwin' ? `Get Python 3.12 first (brew install python@3.12, or the installer from python.org). Then run ${steps}` : steps;
 }
 
 export function planOcrWorker(input: OcrWorkerPlanInput): OcrWorkerPlan {
