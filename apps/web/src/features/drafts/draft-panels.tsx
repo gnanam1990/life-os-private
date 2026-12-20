@@ -138,8 +138,12 @@ export function OwnerFields(props: {
 }
 
 export function HandoffControls(props: {
+  /** Copy needs only text in the editor. */
+  copyDisabled: boolean;
+  /** Mail app and .eml need a recipient and a subject as well. */
   disabled: boolean;
-  handoff: (channel: 'copy' | 'eml') => void;
+  copy: () => void;
+  handoff: (channel: 'eml') => void;
   openMailApp: () => void;
   mailPending: boolean;
   confirmMail: (opened: boolean) => void;
@@ -150,8 +154,8 @@ export function HandoffControls(props: {
         <button
           className={secondaryButton}
           type="button"
-          disabled={props.disabled}
-          onClick={() => props.handoff('copy')}
+          disabled={props.copyDisabled}
+          onClick={props.copy}
         >
           Copy draft
         </button>

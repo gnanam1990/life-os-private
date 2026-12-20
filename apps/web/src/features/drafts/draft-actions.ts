@@ -120,6 +120,21 @@ async function recordHandoff(
   return true;
 }
 
+/**
+ * Copy needs only the draft text. With a recipient and a subject it is recorded as a hand-off, as
+ * before; without them the text is copied and nothing is recorded (M28 step 4: copy is a way out).
+ */
+export async function copyDraft(control: DraftStudioControl): Promise<void> {
+  if (control.recipient.trim() !== '' && control.subject.trim() !== '') return completeHandoff(control, 'copy');
+  control.setStatus(null);
+  const copied = await deliverToOwnerApp('copy', { recipient: control.recipient, subject: control.subject, body: control.draftText });
+  control.setStatus(
+    copied.ok
+      ? { kind: 'info', text: 'Copied. Nothing was sent or recorded. Add a recipient and a subject to record a hand-off.' }
+      : { kind: 'error', text: `The draft could not be copied: ${copied.error}` },
+  );
+}
+
 /** Copy and .eml export: the browser reports whether they worked, so the hand-off is recorded at once. */
 export async function completeHandoff(control: DraftStudioControl, channel: 'copy' | 'eml'): Promise<void> {
   await recordHandoff(control, channel, true);

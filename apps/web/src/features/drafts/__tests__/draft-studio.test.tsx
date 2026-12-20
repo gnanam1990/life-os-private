@@ -117,3 +117,27 @@ describe('untrusted source text', () => {
     );
   });
 });
+
+// Video round: "Copy draft" stayed disabled after the draft was written, until a recipient and a
+// subject were typed. M28 hand-off lists copy as a way out; copying a written draft needs only text.
+// The recorded hand-off (and Open mail app, Export .eml) still needs a recipient and a subject.
+describe('Copy draft', () => {
+  it('is enabled once the editor has text, and copies without recording a hand-off when no recipient is set', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void written.push(t) } });
+    const { transport, calls } = transportSpy();
+    render(
+      <DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} />,
+    );
+    const copy = screen.getByRole('button', { name: 'Copy draft' }) as HTMLButtonElement;
+    expect(copy.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Draft editor'), { target: { value: 'Hello, could you quote for the drain pump?' } });
+    expect(copy.disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Open mail app' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Export .eml' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(copy);
+    await waitFor(() => expect(written).toEqual(['Hello, could you quote for the drain pump?']));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Copied/);
+    expect(calls.some((c) => c.path === '/v1/actions/prepare')).toBe(false);
+  });
+});

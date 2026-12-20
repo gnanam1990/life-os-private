@@ -9,6 +9,7 @@ import {
   approvePreview,
   completeHandoff,
   confirmMailHandoff,
+  copyDraft,
   launchMailApp,
   showPreview,
   type DraftStatus,
@@ -121,7 +122,12 @@ export function DraftStudio(props: DraftStudioProps) {
         setSubject={setSubject}
       />
       <HandoffControls
+        copyDisabled={draftText.trim() === '' || busy}
         disabled={draftText.trim() === '' || recipient.trim() === '' || subject.trim() === '' || busy}
+        copy={() => {
+          setMailPending(false);
+          void copyDraft(control);
+        }}
         handoff={(channel) => {
           setMailPending(false);
           void completeHandoff(control, channel);
