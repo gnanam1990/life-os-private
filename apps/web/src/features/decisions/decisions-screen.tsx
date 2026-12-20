@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Masked } from '../../components/ui/masked.js';
+import { usePrivateDisplay } from '../../private-display.js';
 
 export interface DecisionRecordView {
   id: string;
@@ -42,25 +44,26 @@ function DecisionDetail({
   onExceptionChange?: DecisionsScreenProps['onExceptionChange'];
   onReviewDateChange?: DecisionsScreenProps['onReviewDateChange'];
 }) {
+  const privateDisplay = usePrivateDisplay();
   return (
-    <section aria-label={`Decision ${decision.title}`}>
-      <h2>{decision.title}</h2>
+    <section aria-label={privateDisplay ? 'Decision' : `Decision ${decision.title}`}>
+      <h2><Masked>{decision.title}</Masked></h2>
       <dl>
         <dt>First choice</dt>
         <dd data-testid={`first-choice-${decision.id}`}>{decision.firstChoice}</dd>
         <dt>Final choice</dt>
         <dd data-testid={`final-choice-${decision.id}`}>{decision.finalChoice}</dd>
         <dt>Reason</dt>
-        <dd>{decision.reason}</dd>
+        <dd><Masked>{decision.reason}</Masked></dd>
         <dt>Expected result</dt>
-        <dd>{decision.expectedOutcome}</dd>
+        <dd><Masked>{decision.expectedOutcome}</Masked></dd>
         <dt>Observed outcome</dt>
         <dd>{decision.observedOutcome ?? 'Not recorded'}</dd>
       </dl>
       {decision.observedOutcome === null && decision.reviewDate !== null && decision.reviewDate <= localIsoDate(Date.now()) && (
         <p>What happened? Record the outcome.</p>
       )}
-      <label htmlFor={`outcome-${decision.id}`}>Outcome for {decision.title}</label>
+      <label htmlFor={`outcome-${decision.id}`}>Outcome for <Masked>{decision.title}</Masked></label>
       <select
         id={`outcome-${decision.id}`}
         value={decision.observedOutcome ?? ''}
@@ -143,7 +146,7 @@ export function DecisionsScreen({
               <ul>
                 {decisions.map((decision) => (
                   <li key={decision.id}>
-                    <button type="button" onClick={() => setSelectedId(decision.id)}>{decision.title}</button>
+                    <button type="button" onClick={() => setSelectedId(decision.id)}><Masked>{decision.title}</Masked></button>
                   </li>
                 ))}
               </ul>

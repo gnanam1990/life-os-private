@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Masked } from '../../components/ui/masked.js';
 
 export interface PlannerDay {
   id: string;
@@ -64,7 +65,7 @@ function DayCard({
       {day.locked && <p>Locked</p>}
       <ul>
         {day.items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}><Masked>{item}</Masked></li>
         ))}
       </ul>
       {day.conflictMarkers.length > 0 && (
@@ -99,7 +100,7 @@ function StandardPlannerView({ days, changeHistory }: { days: readonly PlannerDa
         <h2>Change history</h2>
         <ul>
           {changeHistory.map((entry) => (
-            <li key={entry}>{entry}</li>
+            <li key={entry}><Masked>{entry}</Masked></li>
           ))}
         </ul>
       </section>
@@ -170,7 +171,7 @@ export function PlannerScreen({ status, days = [], generatedMoves = [], changeHi
         <h2>Change history</h2>
         <ul>
           {changeHistory.map((entry) => (
-            <li key={entry}>{entry}</li>
+            <li key={entry}><Masked>{entry}</Masked></li>
           ))}
         </ul>
       </section>
