@@ -81,3 +81,21 @@ describe('private display hides typed case titles', () => {
     expect(bodyText()).not.toContain('washing machine');
   });
 });
+
+describe('private display hides what the owner typed in a thread', () => {
+  it('masks the owner message and drops its Copy button', async () => {
+    const { OwnerMessage } = await import('../chat/thread/messages.js');
+    const { TooltipProvider } = await import('../components/ui/tooltip.js');
+    render(
+      <Private>
+        <TooltipProvider>
+          <OwnerMessage
+            message={{ id: 'msg_01ARZ3NDEKTSV4RRFFQ69G5FAV', threadId: 'thr_01ARZ3NDEKTSV4RRFFQ69G5FAV', role: 'owner', status: 'done', createdAt: '2026-12-20T10:00:00.000Z', parts: [{ id: 'part_01ARZ3NDEKTSV4RRFFQ69G5FAV', kind: 'owner_text', text: TITLE }] } as never}
+          />
+        </TooltipProvider>
+      </Private>,
+    );
+    expect(bodyText()).not.toContain('washing machine');
+    expect(screen.queryByRole('button', { name: /copy/i })).toBeNull();
+  });
+});

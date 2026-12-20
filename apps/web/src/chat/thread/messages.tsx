@@ -14,6 +14,8 @@ import { StepRow } from '../parts/step-row.js';
 import { useOptionalThreadContext } from '../thread-context.js';
 import type { CardPart } from '../types.js';
 import type { PendingSend } from '../data/thread-state.js';
+import { Masked } from '../../components/ui/masked.js';
+import { usePrivateDisplay } from '../../private-display.js';
 
 // Owner bubbles and app messages (CHAT-UI 1.3): the owner on the right in a raised bubble, the
 // app unbubbled on the left with its parts in order, and a quiet footer.
@@ -79,7 +81,10 @@ function Bubble({ text, attachments, footer, dim, floatingFooter = false }: { te
     <div className="group relative flex flex-col items-end gap-1">
       <Attachments items={attachments} />
       {text.length > 0 ? (
-        <div className={cn('max-w-[min(80%,72ch)] rounded-[20px] rounded-br-tag bg-raised px-4 py-3 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>{text}</div>
+        <div className={cn('max-w-[min(80%,72ch)] rounded-[20px] rounded-br-tag bg-raised px-4 py-3 text-body break-words whitespace-pre-wrap text-ink', dim === true && 'text-ink-2')}>
+          {/* What the owner typed holds amounts and names (04-UIUX-SPEC 12): masked with private display on. */}
+          <Masked>{text}</Masked>
+        </div>
       ) : null}
       <div className={cn('flex min-h-6 items-center gap-1', floatingFooter && 'md:absolute md:top-full md:right-0 md:min-h-0')}>{footer}</div>
     </div>
@@ -89,6 +94,7 @@ function Bubble({ text, attachments, footer, dim, floatingFooter = false }: { te
 export function OwnerMessage({ message }: { message: Message }) {
   const text = message.parts.flatMap((p) => (p.kind === 'owner_text' ? [p.text] : [])).join('\n');
   const attachments = message.parts.flatMap((p) => (p.kind === 'attachment' ? [{ sourceId: p.sourceId, mime: p.mime, pages: p.pages }] : []));
+  const privateDisplay = usePrivateDisplay();
   return (
     <article aria-label="You" className="flex flex-col">
       <Bubble
@@ -98,7 +104,7 @@ export function OwnerMessage({ message }: { message: Message }) {
         footer={
           <span className="flex items-center gap-1 opacity-100 md:opacity-0 md:transition-opacity md:duration-(--lo-dur-2) md:group-focus-within:opacity-100 md:group-hover:opacity-100">
             <TimeStamp iso={message.createdAt} />
-            {text.length > 0 ? <CopyButton text={text} /> : null}
+            {text.length > 0 && !privateDisplay ? <CopyButton text={text} /> : null}
           </span>
         }
       />
