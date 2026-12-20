@@ -237,6 +237,15 @@ describe('invoice files and voice questions', () => {
   });
 });
 
+describe('GET /v1/cases/{id} names the workspace route', () => {
+  it('so the Decide tab draft studio starts on it', async () => {
+    const core = await freshCore();
+    const caseId = await openCase(core);
+    const data = (await call(core, 'GET', `/v1/cases/${caseId}`)).data as { workspaceRoute: string | null };
+    expect(['local', 'states_only', 'text_with_preview', 'none']).toContain(data.workspaceRoute);
+  });
+});
+
 describe('POST /v1/drafts', () => {
   const body = { purpose: 'reply', route: 'text_with_preview', previewedText: 'Please confirm the repair date.', previewHash: 'a'.repeat(64) };
 

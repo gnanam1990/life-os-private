@@ -21,6 +21,8 @@ export interface CaseDocument {
 export interface CasePayload {
   case: Case;
   workspaceName: string | null;
+  /** The case's workspace model route (local, states_only, text_with_preview, none); absent from older hosts. */
+  workspaceRoute?: string | null;
   offers: Offer[];
   envelope: Envelope | null;
   quote: Quote | null;
