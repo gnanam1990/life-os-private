@@ -5,14 +5,16 @@ import type { Message, Ports } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { createLifeOs } from '@lifeos/app-core';
 import { MessageReaderClient } from '@lifeos/model/read-message';
+import { liveModels } from './live-models.js';
 
 // The "Read a message" call against the owner's real local model (Ollama). Runs only with
 // LIVE=1 (`pnpm test:live`) and LOCAL_MODEL_BASE_URL set, for example
-// LOCAL_MODEL_BASE_URL=http://127.0.0.1:11434 LOCAL_MODEL=gemma4:e4b OPENAI_REASONING_EFFORT=none.
+// LOCAL_MODEL_BASE_URL=http://127.0.0.1:11434 OPENAI_REASONING_EFFORT=none. It calls the model the app
+// reads with (LOCAL_READER_MODEL, default lifeos-read); set LOCAL_READER_MODEL=gemma4:e4b to try another.
 
 const LIVE = process.env['LIVE'] === '1';
 const BASE = process.env['LOCAL_MODEL_BASE_URL'];
-const MODEL = process.env['LOCAL_MODEL'] ?? 'gemma4:e4b';
+const MODEL = liveModels(process.env).reader;
 const EFFORT = process.env['OPENAI_REASONING_EFFORT'] === 'none' ? ({ reasoningEffort: 'none' } as const) : {};
 const VAULT = `vault_${'0'.repeat(25)}K`;
 

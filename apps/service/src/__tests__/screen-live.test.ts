@@ -6,17 +6,19 @@ import type { Ports } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { createLifeOs, type LifeOs } from '@lifeos/app-core';
 import { createScreenGenerator, type LogLine } from '@lifeos/model';
+import { liveModels } from './live-models.js';
 
 // Generated boards against the owner's real local model (Ollama), through the same case
 // pipeline the thread reply and the screen route use. Runs only with LIVE=1 and
 // SCREEN_MODEL_BASE_URL set, for example
-//   LIVE=1 SCREEN_MODEL_BASE_URL=http://127.0.0.1:11434 SCREEN_MODEL=gemma4:e4b OPENAI_REASONING_EFFORT=none
+//   LIVE=1 SCREEN_MODEL_BASE_URL=http://127.0.0.1:11434 OPENAI_REASONING_EFFORT=none
+// (SCREEN_MODEL names another model; the default is lifeos-screen, the model the app uses)
 // Each case is a different kind with different owner inputs; the report (outcome, reason,
 // retries, ms and the validator's errors per attempt) is written to SCREEN_REPORT when set.
 
 const LIVE = process.env['LIVE'] === '1';
 const BASE = process.env['SCREEN_MODEL_BASE_URL'];
-const MODEL = process.env['SCREEN_MODEL'] ?? 'gemma4:e4b';
+const MODEL = liveModels(process.env).screen;
 const EFFORT = process.env['OPENAI_REASONING_EFFORT'] === 'none' ? ({ reasoningEffort: 'none' } as const) : {};
 const REPORT = process.env['SCREEN_REPORT'];
 const VAULT = `vault_${'0'.repeat(25)}S`;

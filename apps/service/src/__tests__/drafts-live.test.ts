@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ports } from '@lifeos/contracts';
 import { DraftingClient, sha256Hex } from '@lifeos/model/drafts';
+import { liveModels } from './live-models.js';
 
 // The "Draft a message" call against the owner's real local model (Ollama). Runs only with
 // LIVE=1 and LOCAL_MODEL_BASE_URL set, for example
@@ -8,7 +9,7 @@ import { DraftingClient, sha256Hex } from '@lifeos/model/drafts';
 
 const LIVE = process.env['LIVE'] === '1';
 const BASE = process.env['LOCAL_MODEL_BASE_URL'];
-const MODEL = process.env['LOCAL_MODEL'] ?? 'lifeos-draft';
+const MODEL = liveModels(process.env).draft;
 const EFFORT = process.env['OPENAI_REASONING_EFFORT'] === 'none' ? ({ reasoningEffort: 'none' } as const) : {};
 
 const SOURCES = [
