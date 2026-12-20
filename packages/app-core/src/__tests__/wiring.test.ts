@@ -84,6 +84,9 @@ describe('case opened without a workspace', () => {
     const list = ws.data as { id: string; name: string; template: string }[];
     expect(list).toHaveLength(1);
     expect(list[0]?.name).toBe('Home assets and repair');
+    // QA 0.1.0: the default workspace starts on the Local route, so text goes only to a model on
+    // this device (the reader runs when one is set up; without one, unclear text gets choices).
+    expect((list[0] as { modelRoute?: string }).modelRoute).toBe('local');
     const got = await call(core, 'GET', `/v1/cases/${a}`);
     expect((got.data as { workspaceName: string }).workspaceName).toBe('Home assets and repair');
   });

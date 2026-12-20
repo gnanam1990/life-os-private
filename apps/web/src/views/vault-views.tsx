@@ -39,7 +39,7 @@ export function VaultsView({ transport }: { transport: Transport }) {
 export function WorkspaceNewView({ transport }: { transport: Transport }) {
   const [note, setNote] = useState<string | null>(null);
   const create = async (payload: WorkspaceCreatePayload): Promise<void> => {
-    const made = await apiPost<Workspace>(transport, '/v1/workspaces', { template: payload.template, name: payload.name.trim(), modelRoute: 'states_only' });
+    const made = await apiPost<Workspace>(transport, '/v1/workspaces', { template: payload.template, name: payload.name.trim(), modelRoute: payload.modelRoute });
     if (!made.ok) throw new Error(describeFailure(made));
     const all = await apiGet<Workspace[]>(transport, '/v1/workspaces');
     const others = all.ok ? all.data : [];
