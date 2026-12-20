@@ -51,7 +51,7 @@ function completionsBody(program: string) {
 
 class TestHttpServer {
   server!: Server;
-  requests: { body: string; url: string }[] = [];
+  requests: { body: string; url: string; authorization?: string | undefined }[] = [];
   responder: (body: string) => { status: number; body: string } = () => ({
     status: 200,
     body: completionsBody(VALID_PROGRAM),
@@ -62,7 +62,7 @@ class TestHttpServer {
       let body = '';
       req.on('data', (c) => (body += c));
       req.on('end', () => {
-        this.requests.push({ body, url: req.url ?? '' });
+        this.requests.push({ body, url: req.url ?? '', authorization: req.headers.authorization });
         const r = this.responder(body);
         res.writeHead(r.status, { 'content-type': 'application/json' });
         res.end(r.body);
@@ -274,6 +274,22 @@ describe('endpoint states', () => {
     expect(result.fallback).toBe(true);
     if (result.fallback) expect(result.reason).toBe('not_set_up');
     expect(server.requests.length).toBe(before);
+  });
+
+  it('a model server on this device needs no key: the request goes without authorization', async () => {
+    server.responder = () => ({ status: 200, body: completionsBody(VALID_PROGRAM) });
+    const local = new ModelClient({
+      httpClient,
+      baseUrl,
+      model: 'lifeos-screen',
+      keyRequired: false,
+      secretStore: { has: async () => false, get: async () => null, set: async () => {}, delete: async () => {} },
+    });
+    const before = server.requests.length;
+    const result = await local.generateScreen({ caseDescription: caseDescription(), group: GROUP, route: 'states_only' });
+    expect(result.fallback).toBe(false);
+    expect(server.requests.length).toBe(before + 1);
+    expect(server.requests.at(-1)?.authorization).toBeUndefined();
   });
 
   it('W17: a workspace with route none makes no request', async () => {

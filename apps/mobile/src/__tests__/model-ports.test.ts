@@ -30,7 +30,7 @@ const READ = { maskedText: 'can you sort out that thing from last week', slots: 
 describe('phone model ports', () => {
   it('reads defaults when the shell defines no model settings', () => {
     expect(mobileModelConfig(() => null)).toEqual({
-      modelBaseUrl: 'https://api.openai.com', model: 'gpt-4o-mini', localModelBaseUrl: null, localModel: null, reasoningEffort: null,
+      modelBaseUrl: 'https://api.openai.com', model: 'gpt-4o-mini', localModelBaseUrl: null, localModel: null, localReaderModel: null, reasoningEffort: null,
     });
   });
 
@@ -55,11 +55,21 @@ describe('phone model ports', () => {
   it('uses the configured local endpoint on the local route', async () => {
     const { httpClient, sent } = recordingHttp({ intent: 'help', slotRefs: {} });
     const config = mobileModelConfig((name) =>
-      ({ LOCAL_MODEL_BASE_URL: 'http://127.0.0.1:11434', LOCAL_MODEL: 'gemma4:e4b', REASONING_EFFORT: 'none' })[name as string] ?? null,
+      ({ LOCAL_MODEL_BASE_URL: 'http://127.0.0.1:11434', LOCAL_READER_MODEL: 'gemma4:e4b', REASONING_EFFORT: 'none' })[name as string] ?? null,
     );
     const ports = mobileModelPorts({ httpClient, secretStore: secretStore({}) }, config);
     expect((await ports.messageReader.read({ ...READ, route: 'local' })).status).toBe('ok');
     expect(sent[0]?.url).toBe('http://127.0.0.1:11434/v1/chat/completions');
     expect(JSON.parse(sent[0]?.body ?? '{}')).toMatchObject({ model: 'gemma4:e4b', reasoning_effort: 'none' });
+  });
+
+  // QA 0.1.0: a local endpoint with no model named asked it for the hosted model (gpt-4o-mini).
+  it('gives each agent its own trained model on a local endpoint with no model named', async () => {
+    const { httpClient, sent } = recordingHttp({ intent: 'help', slotRefs: {} });
+    const config = mobileModelConfig((name) => ({ LOCAL_MODEL_BASE_URL: 'http://127.0.0.1:11434' })[name as string] ?? null);
+    const ports = mobileModelPorts({ httpClient, secretStore: secretStore({}) }, config);
+    expect((await ports.messageReader.read({ ...READ, route: 'local' })).status).toBe('ok');
+    expect(JSON.parse(sent[0]?.body ?? '{}')).toMatchObject({ model: 'lifeos-read' });
+    expect(ports.draftWriter.endpoints?.().local?.model).toBe('lifeos-draft');
   });
 });

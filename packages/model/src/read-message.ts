@@ -17,6 +17,8 @@ export interface ReaderEndpointConfig {
   baseUrl: string;
   model: string;
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  /** False when this endpoint is a model server on this device, which takes no key. */
+  keyRequired?: boolean;
 }
 
 export interface MessageReaderClientOptions {
@@ -108,7 +110,7 @@ export class MessageReaderClient implements MessageReader {
     if (route !== 'local' && route !== 'text_with_preview') return null;
     const config = route === 'local' ? this.opts.local : this.opts.hosted;
     if (config === undefined || !isValidDraftBaseUrl(config.baseUrl)) return null;
-    return { config, keyName: route === 'local' ? 'LOCAL_MODEL_API_KEY' : 'OPENAI_API_KEY', keyRequired: route !== 'local' };
+    return { config, keyName: route === 'local' ? 'LOCAL_MODEL_API_KEY' : 'OPENAI_API_KEY', keyRequired: route !== 'local' && config.keyRequired !== false };
   }
 
   async read(input: { maskedText: string; slots: readonly { token: string; kind: string }[]; intents: readonly string[]; route: ModelRoute }): Promise<MessageReaderResult> {

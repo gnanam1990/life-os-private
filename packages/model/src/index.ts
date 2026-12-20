@@ -71,6 +71,9 @@ export interface ModelClientOptions {
   timeoutMs?: number;
   promptRevision?: string;
   keyName?: 'OPENAI_API_KEY' | 'LOCAL_MODEL_API_KEY';
+  // A model server on this device (Ollama at 127.0.0.1) needs no key: with keyRequired false the
+  // request goes without an authorization header when no key is saved. Default true.
+  keyRequired?: boolean;
   // Sent as `reasoning_effort` only when set. Local thinking models (Gemma 4
   // on Ollama) think by default and spend the whole timeout and context on
   // hidden reasoning; 'none' turns that off. Leave unset for hosted models
@@ -175,6 +178,10 @@ export class ModelClient {
     this.opts.onLog?.(line);
   }
 
+  private get keyRequired(): boolean {
+    return this.opts.keyRequired ?? true;
+  }
+
   private receipt(row: ReceiptRow): void {
     this.opts.onReceipt?.(row);
   }
@@ -183,7 +190,7 @@ export class ModelClient {
     { ok: true; content: string; latencyMs: number } | { ok: false }
   > {
     const key = await this.opts.secretStore.get(this.opts.keyName ?? 'OPENAI_API_KEY');
-    if (key === null) return { ok: false };
+    if (key === null && this.keyRequired) return { ok: false };
     const effort = this.opts.reasoningEffort;
     const body = JSON.stringify({
       model: this.opts.model,
@@ -199,7 +206,7 @@ export class ModelClient {
     const res = await this.opts.httpClient.request({
       method: 'POST',
       url: `${endpointBase(this.opts.baseUrl)}/chat/completions`,
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      headers: { 'content-type': 'application/json', ...(key !== null ? { authorization: `Bearer ${key}` } : {}) },
       body,
       timeoutMs: this.timeoutMs,
     });
@@ -239,7 +246,7 @@ export class ModelClient {
       this.log({ model: this.opts.model, promptRevision: this.promptRevision, passed: false, retries: 0, ms: Date.now() - started });
       return { fallback: true, reason: 'route_blocked' };
     }
-    if (!(await this.opts.secretStore.has(this.opts.keyName ?? 'OPENAI_API_KEY'))) {
+    if (this.keyRequired && !(await this.opts.secretStore.has(this.opts.keyName ?? 'OPENAI_API_KEY'))) {
       this.log({ model: this.opts.model, promptRevision: this.promptRevision, passed: false, retries: 0, ms: Date.now() - started });
       return { fallback: true, reason: 'not_set_up' };
     }
@@ -259,7 +266,7 @@ export class ModelClient {
     for (;;) {
       const res = await this.call(messages);
       if (!res.ok) {
-        const hasKey = await this.opts.secretStore.has(this.opts.keyName ?? 'OPENAI_API_KEY');
+        const hasKey = !this.keyRequired || (await this.opts.secretStore.has(this.opts.keyName ?? 'OPENAI_API_KEY'));
         const reason: FallbackReason = hasKey ? 'endpoint_unreachable' : 'not_set_up';
         this.log({ model: this.opts.model, promptRevision: this.promptRevision, passed: false, retries, ms: Date.now() - started });
         return { fallback: true, reason };

@@ -29,7 +29,8 @@ export async function defaultWorkspaceFor(
     id: deps.newId('ws'),
     template: target.template,
     name: target.name,
-    modelRoute: 'states_only',
+    // Local first: text goes only to a model on this device, never to a hosted one.
+    modelRoute: 'local',
     retentionDays: null,
     vaultId: deps.vaultId,
     revision: 1,

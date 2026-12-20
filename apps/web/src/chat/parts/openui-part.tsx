@@ -49,7 +49,7 @@ export function latestCaseChange(payload: CasePayload): string | null {
  * stance lines when it is made; once a figure is saved after that, the block says so and points
  * at the board, which always computes from the stored figures.
  */
-export function OpenUiBlock({ part, postedAt }: { part: OpenUiPart; postedAt?: string }) {
+export function OpenUiBlock({ part, postedAt }: { part: OpenUiPart; postedAt?: string | undefined }) {
   const ctx = useOptionalThreadContext();
   const payload = ctx?.casePayload?.state === 'ready' ? ctx.casePayload.data : null;
   if (ctx?.casePayload?.state === 'loading') return <CardSkeleton template="board" />;

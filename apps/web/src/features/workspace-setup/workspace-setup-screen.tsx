@@ -51,9 +51,25 @@ interface WorkspaceProposal {
   connectors: readonly string[];
 }
 
+export type ModelRoute = 'states_only' | 'text_with_preview' | 'local' | 'none';
+
+// 04-UIUX-SPEC Settings: the four routes, in the owner's words.
+const ROUTE_CHOICES: readonly { route: ModelRoute; label: string; hint: string }[] = [
+  { route: 'local', label: 'Local', hint: 'Text goes only to the model on this device.' },
+  { route: 'states_only', label: 'States only', hint: 'Only states (missing, fits, over) go to the model; text stays here.' },
+  { route: 'text_with_preview', label: 'Text with preview', hint: 'Text can go to the hosted model after you see it.' },
+  { route: 'none', label: 'None', hint: 'No model; fixed views only.' },
+];
+
+/** Health never uses a model (04-UIUX-SPEC Settings); every other template starts on Local. */
+function routeFixedFor(template: WorkspaceTemplate): ModelRoute | null {
+  return template === 'health' ? 'none' : null;
+}
+
 export interface WorkspaceCreatePayload {
   name: string;
   template: WorkspaceTemplate;
+  modelRoute: ModelRoute;
   schema: readonly string[];
   monitors: readonly { name: string; enabled: boolean; outsideCalls: boolean }[];
   retentionDays: number;
@@ -194,7 +210,8 @@ function ProposalView({ proposal, decisions, decisionsDisabled, onDecision }: { 
       <DataCard title="Retention, participants and connectors">
         <dl className="m-0 flex flex-col gap-2">
           {[
-            ['Retention', `${proposal.retentionDays} days`],
+            // The vault keeps records until the owner deletes them (the workspace stores no expiry).
+            ['Retention', 'Until you delete them'],
             ['Participants', proposal.participants.join(', ')],
             ['Connectors', proposal.connectors.join(', ')],
           ].map(([term, value]) => (
@@ -206,6 +223,33 @@ function ProposalView({ proposal, decisions, decisionsDisabled, onDecision }: { 
         </dl>
       </DataCard>
     </CardGrid>
+  );
+}
+
+function RouteChoice({ template, route, disabled, onChange }: { template: WorkspaceTemplate; route: ModelRoute; disabled: boolean; onChange: (route: ModelRoute) => void }) {
+  if (routeFixedFor(template) !== null) {
+    return (
+      <DataCard title="Model route">
+        <p className="m-0">None</p>
+        <p className="m-0 text-small text-ink-2">Health uses no model. This cannot be changed.</p>
+      </DataCard>
+    );
+  }
+  return (
+    <DataCard title="Model route">
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={disabled}>
+        <legend className="sr-only">Model route</legend>
+        {ROUTE_CHOICES.map((choice) => (
+          <label key={choice.route} className="flex items-start gap-2">
+            <input type="radio" name="model-route" value={choice.route} checked={route === choice.route} onChange={() => onChange(choice.route)} />
+            <span>
+              {choice.label}
+              <span className="block text-small text-ink-2">{choice.hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </DataCard>
   );
 }
 
@@ -222,6 +266,7 @@ export function WorkspaceSetupScreen({
   const [prepared, setPrepared] = useState<{ draft: SetupDraft; proposal: WorkspaceProposal } | null>(null);
   const [decisions, setDecisions] = useState<Record<string, GrantDecision>>({});
   const [created, setCreated] = useState(false);
+  const [route, setRoute] = useState<ModelRoute>('local');
   const [createFailed, setCreateFailed] = useState(false);
 
   const prepare = (): void => {
@@ -242,6 +287,7 @@ export function WorkspaceSetupScreen({
       await onCreate({
         name: prepared.draft.name,
         template: prepared.draft.template,
+        modelRoute: routeFixedFor(prepared.draft.template) ?? route,
         schema: proposal.schema,
         monitors: proposal.monitors.map((monitor) => ({ name: monitor, enabled: false, outsideCalls: false })),
         retentionDays: proposal.retentionDays,
@@ -276,6 +322,7 @@ export function WorkspaceSetupScreen({
         ) : null}
         <SetupForm intro={intro} draft={draft} onChange={setDraft} onPrepare={prepare} />
         {proposal !== null ? <ProposalView proposal={proposal} decisions={decisions} decisionsDisabled={created || draftChanged} onDecision={decide} /> : null}
+        {prepared !== null ? <RouteChoice template={prepared.draft.template} route={route} disabled={created} onChange={setRoute} /> : null}
         {prepared !== null && !created ? (
           <div className="flex flex-col items-start gap-3">
             {proposal !== null && draftChanged ? <p className="m-0 text-ink-2">The name or template changed. Prepare the proposal again before creating the workspace.</p> : null}
