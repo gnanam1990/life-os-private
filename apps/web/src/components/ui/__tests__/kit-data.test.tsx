@@ -45,6 +45,12 @@ describe('BudgetEnvelope', () => {
     expect(items[2]?.textContent).toContain('Incomplete');
   });
 
+  it('says under every figure that it is what is left of the budget (QA: bare amounts)', () => {
+    render(<BudgetEnvelope rows={ROWS} />);
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    for (const item of items) expect(item.textContent).toContain('Left of budget after this');
+  });
+
   it('draws the bar with scaleX from the zero line, never width', () => {
     const { container } = render(<BudgetEnvelope rows={ROWS} />);
     const scaled = Array.from(container.querySelectorAll<SVGRectElement>('rect[style]'));

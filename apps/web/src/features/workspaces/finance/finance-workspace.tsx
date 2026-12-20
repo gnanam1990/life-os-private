@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Masked } from '../../../components/ui/masked.js';
 import { canClose, type Money } from '@lifeos/core';
 import { displayMoney } from '../../../components/ui/amount.js';
 import { MonitorChip, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from '../shopping/workspace-ui.js';
@@ -167,10 +168,10 @@ function EvidenceMatchCard({ obligation, entries, onMatchCredit }: {
 }) {
   return (
     <WorkspaceCard title="Evidence match">
-      <p>{obligation.counterparty}: expected {displayMoney(obligation.due)} by {obligation.expectedDate}</p>
+      <p><Masked>{obligation.counterparty}</Masked>: expected <Masked>{displayMoney(obligation.due)}</Masked> by {obligation.expectedDate}</p>
       {entries.filter((entry) => entry.direction === 'credit').map((entry) => (
         <div key={entry.id}>
-          <p>{entry.description}: {displayMoney(entry.amount)} on {entry.at} ({entry.state}; {entry.hasReceipt ? 'receipt attached' : 'no receipt'})</p>
+          <p>{entry.description}: <Masked>{displayMoney(entry.amount)}</Masked> on {entry.at} ({entry.state}; {entry.hasReceipt ? 'receipt attached' : 'no receipt'})</p>
           {entry.state === 'posted' ? <button type="button" onClick={() => onMatchCredit?.(entry.id)}>Match this credit</button> : null}
         </div>
       ))}
@@ -194,7 +195,7 @@ function LedgerStateSection({ entries, state, title }: { entries: readonly Finan
     <section data-testid={`ledger-state-${state}`}>
       <h3>{title}</h3>
       {matching.length === 0 ? <p>No entries.</p> : (
-        <ul>{matching.map((entry) => <li key={entry.id}>{entry.description}: {displayMoney(entry.amount)}</li>)}</ul>
+        <ul>{matching.map((entry) => <li key={entry.id}>{entry.description}: <Masked>{displayMoney(entry.amount)}</Masked></li>)}</ul>
       )}
     </section>
   );
@@ -232,7 +233,7 @@ function ReconciliationCard({ obligation, entries, onCloseCase }: {
   return (
     <WorkspaceCard title="Reconciliation">
       {LEDGER_STATES.map(({ state, title }) => <LedgerStateSection key={state} entries={entries} state={state} title={title} />)}
-      <p data-testid="open-amount">Open amount: {displayMoney(obligation.openAmount)}</p>
+      <p data-testid="open-amount">Open amount: <Masked>{displayMoney(obligation.openAmount)}</Masked></p>
       <p>A refund is never promised.</p>
       <ClosureControls obligation={obligation} onCloseCase={onCloseCase} />
     </WorkspaceCard>
@@ -241,7 +242,7 @@ function ReconciliationCard({ obligation, entries, onCloseCase }: {
 
 function DuplicateEntryDetails({ entry, entryId }: { entry: FinanceLedgerEntry | undefined; entryId: string }) {
   if (entry === undefined) return <p>Entry not in the ledger: {entryId}</p>;
-  return <p>{entry.description}: {displayMoney(entry.amount)} on {entry.at} ({entry.state})</p>;
+  return <p>{entry.description}: <Masked>{displayMoney(entry.amount)}</Masked> on {entry.at} ({entry.state})</p>;
 }
 
 function DuplicateReviewCard({ duplicates, entries, onResolveDuplicate }: {

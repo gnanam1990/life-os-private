@@ -1,4 +1,5 @@
 import type { Money } from '@lifeos/contracts';
+import { Masked } from '../../../components/ui/masked.js';
 import { runningCostPerDistance } from '@lifeos/core';
 import { useState } from 'react';
 import { CardGrid, DataCard, EmptyLine, MoneyText, MonitorChip, WorkspaceScreenFrame, type ScreenStateProps, type WorkspaceMonitor } from '../../workspace-setup/screen-state.js';
@@ -38,7 +39,7 @@ function RunningCost({ fuel, service, insurance, distance, odometerConfirmed }: 
   if (fuel === null || service === null || insurance === null) return <EmptyLine>Add fuel, service and insurance figures.</EmptyLine>;
   const cost = runningCostPerDistance(fuel, service, insurance, distance);
   if (!cost.ok) return <p>Running cost cannot be computed from the stored figures.</p>;
-  return <p>{cost.value.perUnit.toLocaleString('en-US')} minor units per distance unit in {cost.value.currency}</p>;
+  return <p><Masked>{cost.value.perUnit.toLocaleString('en-US')}</Masked> minor units per distance unit in {cost.value.currency}</p>;
 }
 
 function ServiceComparison({ options }: { options: readonly VehicleServiceOption[] }) {

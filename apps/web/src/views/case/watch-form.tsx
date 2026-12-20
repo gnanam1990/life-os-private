@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { displayMoney } from '../../components/ui/amount.js';
+import { Masked, PrivateInput } from '../../components/ui/masked.js';
 import { apiPost } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
@@ -36,7 +37,7 @@ export function WatchForm({ transport, data, reload }: CaseTabProps) {
         <ul>
           {data.watches.map((w) => (
             <li key={w.id}>
-              {w.subject.modelNumber}: target {displayMoney(w.target)}, {w.state}, every {w.everyHours} h until {w.limits.endDate}
+              {w.subject.modelNumber}: target <Masked>{displayMoney(w.target)}</Masked>, {w.state}, every {w.everyHours} h until {w.limits.endDate}
             </li>
           ))}
         </ul>
@@ -57,7 +58,7 @@ export function WatchForm({ transport, data, reload }: CaseTabProps) {
           </select>
         </label>
         <label>
-          Target price ({currency}) <input name="target" inputMode="decimal" required />
+          Target price ({currency}) <PrivateInput name="target" inputMode="decimal" required />
         </label>
         <label>
           Check every (hours) <input name="everyHours" type="number" min={1} required />

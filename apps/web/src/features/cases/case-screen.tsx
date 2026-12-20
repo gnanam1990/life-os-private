@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { createParser, Renderer, type ActionEvent } from '@openuidev/react-lang';
-import { DataClientContext, type DataClient } from '@lifeos/openui-lib';
+import { DataClientContext, MaskContext, type DataClient } from '@lifeos/openui-lib';
+import { usePrivateDisplay } from '../../private-display.js';
 
 export interface CaseResultItem {
   id: string;
@@ -89,14 +90,17 @@ function GeneratedProgram({
     return result;
   }, [program, library]);
 
+  const hidden = usePrivateDisplay();
   if (parse === null) return <>{renderFallback('invalid_twice')}</>;
   const handleAction = (event: ActionEvent) => {
     if (event.type === 'open_evidence' && typeof event.params['sourceId'] === 'string') onOpenEvidence?.(event.params['sourceId']);
   };
   return (
-    <DataClientContext.Provider value={dataClient}>
-      <Renderer library={library as never} response={program} onAction={handleAction} />
-    </DataClientContext.Provider>
+    <MaskContext.Provider value={hidden}>
+      <DataClientContext.Provider value={dataClient}>
+        <Renderer library={library as never} response={program} onAction={handleAction} />
+      </DataClientContext.Provider>
+    </MaskContext.Provider>
   );
 }
 

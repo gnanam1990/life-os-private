@@ -1,4 +1,5 @@
 import type { Money } from '@lifeos/contracts';
+import { Masked } from '../../../components/ui/masked.js';
 import { availableCash, runwayMonths } from '@lifeos/core';
 import { CardGrid, DataCard, EmptyLine, MinorUnits, MoneyText, MonitorChip, WorkspaceScreenFrame, type ScreenStateProps, type WorkspaceMonitor } from '../../workspace-setup/screen-state.js';
 
@@ -53,7 +54,7 @@ function CashScenarioCard({ postedBalance, committed, runwayRows }: { postedBala
       <p><MinorUnits value={cash.value.amountMinor} suffix="available" /></p>
       <p>Runway: {months === null ? 'not computable' : `${Math.round(months * 10) / 10} months`}</p>
       {runwayRows.length > 0 ? <p>Period: {runwayRows[0]?.month} to {runwayRows[runwayRows.length - 1]?.month}</p> : null}
-      <ul>{runwayRows.map((row) => <li key={row.month}><span>{row.month}</span>: net outflow {row.netOutflowMinor} minor units</li>)}</ul>
+      <ul>{runwayRows.map((row) => <li key={row.month}><span>{row.month}</span>: net outflow <Masked>{row.netOutflowMinor}</Masked> minor units</li>)}</ul>
     </>
   );
 }
@@ -65,7 +66,7 @@ function InvoiceQueue({ invoices, nowIso, onDraftReminder }: { invoices: readonl
     <ul>
       {overdue.map((invoice) => (
         <li key={invoice.id}>
-          Invoice {invoice.id}: {openInvoiceMinor(invoice).toLocaleString('en-US')} minor units open since {invoice.dueDate}{' '}
+          Invoice {invoice.id}: <Masked>{openInvoiceMinor(invoice).toLocaleString('en-US')}</Masked> minor units open since {invoice.dueDate}{' '}
           <button type="button" onClick={() => onDraftReminder?.(invoice.id)}>Draft a reminder</button>
         </li>
       ))}

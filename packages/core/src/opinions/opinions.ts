@@ -61,6 +61,10 @@ export function advisorStance(
 // 2. a term that could expire
 // 3. stored evidence that conflicts with an assumption
 // 4. the gap between the rule of thumb and the plan
+// With none of these the Challenger abstains (02-TDD 7.4), and its stance says why: there is
+// nothing to challenge. That is not "not enough evidence", which would contradict its reason.
+export const NOTHING_TO_CHALLENGE = 'nothing_to_challenge';
+
 export function challengerStance(input: {
   missing: readonly string[];
   expiringTerms: readonly string[];
@@ -95,7 +99,7 @@ export function challengerStance(input: {
       abstained: false,
     };
   }
-  return { stance: 'abstain', reasons: ['nothing is missing and nothing conflicts'], abstained: true };
+  return { stance: NOTHING_TO_CHALLENGE, reasons: ['nothing is missing and nothing conflicts'], abstained: true };
 }
 
 export interface ComparableDecision {

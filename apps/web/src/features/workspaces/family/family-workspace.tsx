@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Masked } from '../../../components/ui/masked.js';
 import { type Money } from '@lifeos/core';
 import { displayMoney } from '../../../components/ui/amount.js';
 import { MonitorChip, parseMinorUnits, sumMoney, WorkspaceCard, WorkspaceScreen, type FileMonitor, type WorkspaceScreenState } from '../shopping/workspace-ui.js';
@@ -119,7 +120,7 @@ function NeedWantList({ title, items, canSeeAmounts, testId }: { title: string; 
     <div data-testid={testId}>
       <h3>{title}</h3>
       {items.length === 0 ? <p>No {title.toLowerCase()} recorded.</p> : (
-        <ul>{items.map((item) => <li key={item.id}>{item.name}: {amountOrHidden(canSeeAmounts, item.amount)}{item.neededBy === null ? '' : ` by ${item.neededBy}`}</li>)}</ul>
+        <ul>{items.map((item) => <li key={item.id}>{item.name}: <Masked>{amountOrHidden(canSeeAmounts, item.amount)}</Masked>{item.neededBy === null ? '' : ` by ${item.neededBy}`}</li>)}</ul>
       )}
     </div>
   );
@@ -141,8 +142,8 @@ function ContributionRows({ data }: { data: FamilyData }) {
       {data.contributions.map((contribution) => (
         <tr key={contribution.id}>
           <td>{contribution.person}</td>
-          <td>{amountOrHidden(data.viewer.canSeeAmounts, contribution.promised)}</td>
-          <td>{amountOrHidden(data.viewer.canSeeAmounts, contribution.received)}</td>
+          <td><Masked>{amountOrHidden(data.viewer.canSeeAmounts, contribution.promised)}</Masked></td>
+          <td><Masked>{amountOrHidden(data.viewer.canSeeAmounts, contribution.received)}</Masked></td>
           <td>{contribution.verified ? 'verified' : 'not verified'}</td>
         </tr>
       ))}
@@ -161,9 +162,9 @@ function ContributionPlanCard({ data, promised, received, available, canAct, onA
 }) {
   return (
     <WorkspaceCard title="Contribution plan">
-      <p data-testid="promised-total">Promised total: {totalOrHidden(data.viewer.canSeeAmounts, promised)}</p>
-      <p data-testid="received-total">Received total: {totalOrHidden(data.viewer.canSeeAmounts, received)}</p>
-      <p data-testid="available-funds">Available: {totalOrHidden(data.viewer.canSeeAmounts, available)}</p>
+      <p data-testid="promised-total">Promised total: <Masked>{totalOrHidden(data.viewer.canSeeAmounts, promised)}</Masked></p>
+      <p data-testid="received-total">Received total: <Masked>{totalOrHidden(data.viewer.canSeeAmounts, received)}</Masked></p>
+      <p data-testid="available-funds">Available: <Masked>{totalOrHidden(data.viewer.canSeeAmounts, available)}</Masked></p>
       <p className="lo-ws-muted">Only received money raises the available figure.</p>
       <p className="lo-ws-muted">Unverified received money stays out of the available figure.</p>
       <div className="lo-ws-table-wrap">
@@ -229,7 +230,7 @@ function ShortlistCard({ data, canAct, onAddWishlistEntry }: {
   return (
     <WorkspaceCard title="Shopping shortlist" testId="shopping-shortlist">
       {data.shortlist.length === 0 ? <p>No wishlist entries.</p> : (
-        <ul>{data.shortlist.map((entry) => <li key={entry.id}>{entry.member}: {entry.item} — {amountOrHidden(data.viewer.canSeeAmounts, entry.targetPrice)}</li>)}</ul>
+        <ul>{data.shortlist.map((entry) => <li key={entry.id}>{entry.member}: {entry.item} — <Masked>{amountOrHidden(data.viewer.canSeeAmounts, entry.targetPrice)}</Masked></li>)}</ul>
       )}
       {canAct ? <WishlistForm onAddWishlistEntry={onAddWishlistEntry} /> : null}
     </WorkspaceCard>

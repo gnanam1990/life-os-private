@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Money } from '@lifeos/core';
 import { cn } from './cn.js';
 import { displayMoney, Amount } from './amount.js';
-import { SCENARIO_STATES, type ScenarioState, type StateMeta } from './labels.js';
+import { LEFT_OF_BUDGET, SCENARIO_STATES, type ScenarioState, type StateMeta } from './labels.js';
 import { usePrivateDisplay } from '../../private-display.js';
 
 // BudgetEnvelope: the signature moment. One bar per scenario on a shared
@@ -135,12 +135,12 @@ function EnvelopeBarRow({ row, scale, uid }: { row: EnvelopeRow; scale: Scale; u
         <Bar row={row} scale={scale} meta={meta} uid={uid} />
       </div>
       <span className="flex flex-col items-end text-right [grid-area:figure]">
-        <span className="sr-only">remaining </span>
         {row.remaining === null ? (
           <span className="text-card-title text-ink-2 @2xl:text-figure">—</span>
         ) : (
           <Amount value={row.remaining} className="text-card-title @2xl:text-figure" />
         )}
+        <span className="text-caption text-ink-2">{LEFT_OF_BUDGET}</span>
         {row.whatIf === true ? <span className="text-caption text-ink-3">What-if price</span> : null}
       </span>
       <span className="flex items-center gap-1 text-small text-ink [grid-area:state]">

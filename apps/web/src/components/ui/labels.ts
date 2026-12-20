@@ -15,6 +15,9 @@ import {
 // shown in ink; only the icon takes the colour. Change a word or icon here and
 // every screen follows.
 
+/** Said under every remaining amount, so a bare figure always reads as what is left. */
+export const LEFT_OF_BUDGET = 'Left of budget after this';
+
 /** Contract values, as in @lifeos/contracts (`label` enums). */
 export type ValueLabelKind = 'observed' | 'owner_entered' | 'estimated' | 'missing' | 'stale';
 

@@ -113,3 +113,4 @@ export function CardState<T extends CardMeta>({
 }
 
 export { moneyText } from '../../data-client.js';
+export { MoneyFigure } from '../../library.js';

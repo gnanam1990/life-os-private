@@ -1,4 +1,5 @@
-import { DataClientContext } from '@lifeos/openui-lib';
+import { DataClientContext, MaskContext } from '@lifeos/openui-lib';
+import { usePrivateDisplay } from '../../private-display.js';
 import { caseDataClient } from '../../chat/parts/case-data-client.js';
 import { Button } from '../../components/ui/button.js';
 import { useMemo, useState } from 'react';
@@ -37,6 +38,7 @@ export function CompareTab(props: CaseTabProps) {
   const [program, setProgram] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const client = useMemo(() => caseDataClient(data, transport, reload), [data, transport, reload]);
+  const hidden = usePrivateDisplay();
 
   const lookup = async (): Promise<void> => {
     setBusy(true);
@@ -91,16 +93,18 @@ export function CompareTab(props: CaseTabProps) {
       ) : null}
       {note !== null ? <p role="status">{note}</p> : null}
       {/* The generated components read their figures from the stored case, as in the thread. */}
-      <DataClientContext.Provider value={client}>
-        <Compare
-          offers={data.offers.map(toCompareOffer)}
-          program={program}
-          allowedIds={boardIds(data)}
-          onAction={onAction}
-          onLookup={() => void lookup()}
-          onEnterFigure={() => document.getElementById('enter-offer')?.querySelector('input')?.focus()}
-        />
-      </DataClientContext.Provider>
+      <MaskContext.Provider value={hidden}>
+        <DataClientContext.Provider value={client}>
+          <Compare
+            offers={data.offers.map(toCompareOffer)}
+            program={program}
+            allowedIds={boardIds(data)}
+            onAction={onAction}
+            onLookup={() => void lookup()}
+            onEnterFigure={() => document.getElementById('enter-offer')?.querySelector('input')?.focus()}
+          />
+        </DataClientContext.Provider>
+      </MaskContext.Provider>
       <OfferForm {...props} formId="enter-offer" />
       <WatchForm {...props} />
     </div>

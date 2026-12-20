@@ -23,6 +23,13 @@ describe('displayStances', () => {
     expect(displayStances({ mirror: mirrorNone, advisor: { stance: 'repair' }, challenger: { stance: 'abstain' } }).challenger).toBe('abstain');
   });
 
+  it('keeps a challenger with nothing to challenge off question, on the closed list', () => {
+    const clear = challengerStance({ missing: [], expiringTerms: [], conflictingEvidence: [], ruleOfThumbGap: false });
+    const out = displayStances({ mirror: mirrorNone, advisor: { stance: 'repair' }, challenger: clear }).challenger;
+    expect(out).not.toBe('question');
+    expect(OPINION_STANCES).toContain(out);
+  });
+
   it('keeps advisor option stances and abstains on an option without a stance word', () => {
     for (const stance of ['repair', 'replace', 'buy', 'wait', 'watch']) {
       expect(displayStances({ mirror: mirrorNone, advisor: { stance }, challenger: { stance: 'abstain' } }).advisor).toBe(stance);

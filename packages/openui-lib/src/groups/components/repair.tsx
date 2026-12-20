@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { defineComponent } from '@openuidev/react-lang';
 import type { ComponentRenderProps } from '@openuidev/lang-core';
 import { AssetCardProps, DowntimeCardProps, FitCheckProps } from '../props.js';
-import { CardState, moneyText, useCardData, useOpenEvidence } from './shared.js';
+import { CardState, MoneyFigure, useCardData, useOpenEvidence } from './shared.js';
 
 type In<P> = ComponentRenderProps<P, ReactNode>;
 
@@ -47,11 +47,11 @@ export const DowntimeCard = defineComponent({
           return (
             <dl>
               <dt>Low</dt>
-              <dd>{data.low === null ? 'missing' : moneyText(data.low)}</dd>
+              <dd>{data.low === null ? 'missing' : <MoneyFigure value={data.low} />}</dd>
               <dt>Base</dt>
-              <dd>{data.base === null ? 'missing' : moneyText(data.base)}</dd>
+              <dd>{data.base === null ? 'missing' : <MoneyFigure value={data.base} />}</dd>
               <dt>High</dt>
-              <dd>{data.high === null ? 'missing' : moneyText(data.high)}</dd>
+              <dd>{data.high === null ? 'missing' : <MoneyFigure value={data.high} />}</dd>
             </dl>
           );
         }}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PrivateInput } from '../../components/ui/masked.js';
 import type { Money } from '@lifeos/contracts';
 
 export interface CaptureReading {
@@ -45,10 +46,10 @@ export function Capture({ reading, onOpenCase }: { reading: CaptureReading | nul
         Purchase date <input name="purchaseDate" type="date" defaultValue={reading?.fields.purchaseDate ?? ''} />
       </label>
       <label>
-        Amount paid <input name="amountPaid" inputMode="numeric" />
+        Amount paid <PrivateInput name="amountPaid" inputMode="numeric" />
       </label>
       <label>
-        Repair quote <input name="repairQuote" inputMode="numeric" />
+        Repair quote <PrivateInput name="repairQuote" inputMode="numeric" />
       </label>
       <label>
         Quote valid until <input name="quoteValidUntil" type="date" defaultValue={reading?.fields.quoteValidUntil ?? ''} />

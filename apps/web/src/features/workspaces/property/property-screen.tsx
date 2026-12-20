@@ -1,4 +1,5 @@
 import type { Money } from '@lifeos/contracts';
+import { Masked } from '../../../components/ui/masked.js';
 import { subtract } from '@lifeos/core';
 import { useState } from 'react';
 import { CardGrid, DataCard, EmptyLine, MinorUnits, MonitorChip, WorkspaceScreenFrame, type ScreenStateProps, type WorkspaceMonitor } from '../../workspace-setup/screen-state.js';
@@ -49,7 +50,7 @@ function RentLedger({ rentRows, onMatchRent }: { rentRows: readonly RentRow[]; o
         const openMinor = rentOpenMinor(row);
         return (
           <li key={row.id}>
-            {row.month}: due {row.due.amountMinor.toLocaleString('en-US')} minor units; received {row.received === null ? 'none recorded' : `${row.received.amountMinor.toLocaleString('en-US')} minor units`};{' '}
+            {row.month}: due <Masked>{row.due.amountMinor.toLocaleString('en-US')}</Masked> minor units; received {row.received === null ? 'none recorded' : <><Masked>{row.received.amountMinor.toLocaleString('en-US')}</Masked> minor units</>};{' '}
             {openMinor === null ? <span>currency mismatch</span> : <MinorUnits value={openMinor} suffix="open" />}{' '}
             {row.matchedStatementRowId === null ? <button type="button" onClick={() => onMatchRent?.(row.id)}>Match rent</button> : <span>Matched</span>}
           </li>
