@@ -78,7 +78,7 @@ describe('generated board in a thread', () => {
             <main>
               <AppMessage
                 message={{
-                  id: 'msg_01ARZ3NDEKTSV4RRFFQ69G5FAV', threadId: THREAD_ID, seq: 2, role: 'app', status: 'done', origin: 'reply', replyTo: null, requestId: 'r1',
+                  id: 'msg_01ARZ3NDEKTSV4RRFFQ69G5FAV', threadId: THREAD_ID, seq: 2, role: 'app', status: 'complete', origin: 'reply', replyTo: null, requestId: 'r1',
                   parts: [{ id: partId(), kind: 'openui', caseId: CASE_ID, group: 'core', program: board('"repair", "replace", "wait"') }],
                   createdAt: '2026-12-19T08:00:00Z', updatedAt: '2026-12-19T11:00:00Z',
                 } as never}
