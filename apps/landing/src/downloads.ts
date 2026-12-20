@@ -67,3 +67,20 @@ export function renderMarkers(html: string, vars: Record<string, string>): strin
     return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   });
 }
+
+const AVAILABILITY = /<!--dl-if:([\w-]+)-->([\s\S]*?)<!--dl-else-->([\s\S]*?)<!--\/dl-if-->/g;
+
+/**
+ * Keep the download markup of a platform only once its file is built (it has a
+ * size in downloads.json); otherwise keep the fallback. A button never links a
+ * file the release does not hold.
+ */
+export function renderAvailability(html: string, cfg: DownloadConfig): string {
+  const out = html.replace(AVAILABILITY, (_, id: string, built: string, missing: string) => {
+    const platform = cfg.platforms[id as PlatformId];
+    if (platform === undefined) throw new Error(`index.html names an unknown platform: dl-if:${id}`);
+    return platform.bytes === null ? missing : built;
+  });
+  if (out.includes('<!--dl-if:')) throw new Error('index.html has a dl-if block that is not closed');
+  return out;
+}

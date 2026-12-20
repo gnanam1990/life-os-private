@@ -572,11 +572,19 @@
               </div>
               <div class="lp-dl-row"><h3 class="lp-dl-name">macOS</h3><span class="lp-for-you" data-for-you hidden>Your device</span></div>
               <p class="lp-dl-text">The desktop app, with a menu bar icon and your secrets in the Keychain.</p>
+              <!--dl-if:macos-->
               <a class="lp-btn lp-btn-secondary lp-dl-btn" href="{{dl.macos.href}}" data-download="macos">
                 <svg class="lp-icon !size-[18px]" aria-hidden="true"><use href="icons.svg#download" /></svg>
                 Download for Mac
               </a>
               <p class="lp-dl-meta">{{dl.macos.meta}} · .dmg disk image</p>
+              <!--dl-else-->
+              <p class="lp-soon lp-dl-btn" role="note">
+                <span class="lp-pill-dot" aria-hidden="true"></span>
+                Coming soon
+              </p>
+              <p class="lp-dl-meta">The Mac build follows {{dl.version}}</p>
+              <!--/dl-if-->
             </li>
             <li class="lp-card lp-dl" data-glow data-reveal style="--i: 2">
               <div class="lp-dl-top">
@@ -701,7 +709,7 @@ pnpm dev</code></pre>
                 <svg class="lp-icon lp-plus !size-4 text-ink-3" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 2h1.5v12h-1.5zM2 7.25h12v1.5H2z" /></svg>
               </summary>
               <p>
-                Not yet. The Windows installer and the Mac app in {{dl.version}} are not code-signed, so the first time
+                Not yet. The Windows installer in {{dl.version}} and the Mac app that follows are not code-signed, so the first time
                 you open them Windows SmartScreen asks you to choose <em class="not-italic text-ink">Run anyway</em>, and
                 macOS asks you to allow the app under System Settings, Privacy and Security. Compare the SHA-256 on the
                 release page with your download before you do. Signed builds come in a later release.
