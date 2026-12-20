@@ -6,11 +6,12 @@ import type { OutboundCall, Ports, SecretName } from '@lifeos/contracts';
 import { OutboundCallSchema } from '@lifeos/contracts';
 import { NodeDbFactory } from '@lifeos/store/drivers/node';
 import { openVault, Repository } from '@lifeos/store';
-import { createScreenGenerator, modelNamesFromEnv } from '@lifeos/model';
+import { createScreenGenerator } from '@lifeos/model';
 import { DraftingClient } from '@lifeos/model/drafts';
 import { MessageReaderClient } from '@lifeos/model/read-message';
 import { MonidClient, LookupBrokerImpl } from '@lifeos/monid';
 import { OcrClient } from '@lifeos/ocr-client';
+import { serviceModelConfig } from './model-config.js';
 import { createServiceApp, serveOnLoopback } from './server.js';
 
 // M16 wiring: the service host connects the real ports — screen generator, Monid
@@ -142,13 +143,12 @@ const writeReceipt = async (call: OutboundCall): Promise<void> => {
   if (!written.ok) throw new Error('receipt write rejected');
 };
 
-const MODEL_BASE_URL = process.env['OPENAI_BASE_URL'] ?? 'http://127.0.0.1:11434';
-// One model per agent (see @lifeos/model model-names): OPENAI_MODEL, when set, is used by all.
-const MODELS = modelNamesFromEnv(process.env, process.env['OPENAI_MODEL']);
-// Set to 'none' for a local thinking model (Gemma 4 on Ollama); see docs/LOCAL-MODELS.md.
-const REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const;
-const reasoningSetting = process.env['OPENAI_REASONING_EFFORT'];
-const MODEL_REASONING_EFFORT = REASONING_EFFORTS.find((effort) => effort === reasoningSetting);
+// An on-device endpoint (the default, Ollama at 127.0.0.1:11434) needs no key; a hosted one does.
+const MODEL = serviceModelConfig(process.env);
+const MODEL_BASE_URL = MODEL.baseUrl;
+const MODELS = MODEL.models;
+const MODEL_REASONING_EFFORT = MODEL.reasoningEffort;
+const KEY_REQUIRED = { keyRequired: MODEL.keyRequired };
 const MONID_BASE_URL = process.env['MONID_BASE_URL'] ?? 'https://api.monid.dev';
 const OCR_WORKER_URL = process.env['OCR_WORKER_URL'] ?? 'http://127.0.0.1:8791';
 
@@ -165,18 +165,19 @@ ports.screenGenerator = createScreenGenerator({
   secretStore: ports.secretStore,
   baseUrl: MODEL_BASE_URL,
   model: MODELS.screen,
+  ...KEY_REQUIRED,
   ...(MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {}),
 });
 ports.lookupBroker = broker;
 ports.ocrClient = ocr;
-// Drafts use the hosted endpoint by default; a self-hosted endpoint is used
-// only when the owner configured LOCAL_MODEL_BASE_URL (route `local`).
-const LOCAL_MODEL_BASE_URL = process.env['LOCAL_MODEL_BASE_URL'];
+// Drafts and the reader use the configured endpoint on the hosted routes; the `local` route uses
+// LOCAL_MODEL_BASE_URL, or the on-device endpoint when that is the configured one.
+const LOCAL_MODEL_BASE_URL = MODEL.localBaseUrl;
 const draftEffort = MODEL_REASONING_EFFORT !== undefined ? { reasoningEffort: MODEL_REASONING_EFFORT } : {};
 ports.draftWriter = new DraftingClient({
   httpClient: ports.httpClient,
   secretStore: ports.secretStore,
-  hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.draft, ...draftEffort },
+  hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.draft, ...KEY_REQUIRED, ...draftEffort },
   ...(LOCAL_MODEL_BASE_URL !== undefined
     ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: MODELS.localDraft, ...draftEffort } }
     : {}),
@@ -187,7 +188,7 @@ ports.draftWriter = new DraftingClient({
 ports.messageReader = new MessageReaderClient({
   httpClient: ports.httpClient,
   secretStore: ports.secretStore,
-  hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.reader, ...draftEffort },
+  hosted: { baseUrl: MODEL_BASE_URL, model: MODELS.reader, ...KEY_REQUIRED, ...draftEffort },
   ...(LOCAL_MODEL_BASE_URL !== undefined
     ? { local: { baseUrl: LOCAL_MODEL_BASE_URL, model: MODELS.localReader, ...draftEffort } }
     : {}),
