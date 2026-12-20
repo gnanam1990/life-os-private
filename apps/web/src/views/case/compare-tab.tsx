@@ -101,7 +101,7 @@ export function CompareTab(props: CaseTabProps) {
           onEnterFigure={() => document.getElementById('enter-offer')?.querySelector('input')?.focus()}
         />
       </DataClientContext.Provider>
-      <OfferForm {...props} />
+      <OfferForm {...props} formId="enter-offer" />
       <WatchForm {...props} />
     </div>
   );

@@ -74,7 +74,7 @@ export function DecideTab(props: CaseTabProps) {
   return (
     <div className="lo-case-tab">
       {error !== null ? <p role="alert">{error}</p> : null}
-      <Decide key={attempt} options={decideOptions(data)} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
+      <Decide key={attempt} options={decideOptions(data)} hasWatch={data.watches.some((w) => w.state === 'active')} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
       {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
     </div>
   );

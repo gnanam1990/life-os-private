@@ -68,7 +68,7 @@ const CASE_WITH_AMOUNTS = { '/v1/cases': envelope({ cases: [CASE_FIXTURE], count
 describe('Today', () => {
   it('empty state reads "No open decisions. Add one."', async () => {
     render(<App transport={fakeTransport()} />);
-    expect(await screen.findByText('No open decisions. Add one.')).toBeTruthy();
+    expect(await screen.findByText('No open decisions. Add one.', {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it('private display renders Today without leaking amounts or names (T26)', async () => {

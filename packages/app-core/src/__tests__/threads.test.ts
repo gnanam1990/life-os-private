@@ -77,6 +77,14 @@ describe('thread routes', () => {
 });
 
 describe('the reply pipeline', () => {
+  it('titles the thread with the first sentence, not the whole message with its amounts (QA 0.1.0)', async () => {
+    const h = await harness();
+    const id = await h.newThread();
+    await h.say(id, 'Our washing machine stopped draining. The repair shop quoted 6500 to replace the drain pump. My budget this month is 40000.');
+    const thread = (await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread };
+    expect(thread.thread.title).toBe('Our washing machine stopped draining');
+  });
+
   it('opens a case from plain words, binds the thread and shows the case board', async () => {
     const h = await harness();
     const id = await h.newThread();

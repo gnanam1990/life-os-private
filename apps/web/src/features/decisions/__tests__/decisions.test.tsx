@@ -27,9 +27,19 @@ async function expectAxeClean(container: HTMLElement) {
 describe('Decisions screen', () => {
   it('keeps first choice and final choice in separate fields', async () => {
     render(<DecisionsScreen status="success" decisions={[DECISION]} />);
-    expect((await screen.findByTestId('first-choice-decision-1')).textContent).toBe('repair');
-    expect(screen.getByTestId('final-choice-decision-1').textContent).toBe('replace');
+    expect((await screen.findByTestId('first-choice-decision-1')).textContent).toBe('Repair');
+    expect(screen.getByTestId('final-choice-decision-1').textContent).toBe('Replace');
     expect(screen.getByTestId('first-choice-decision-1')).not.toBe(screen.getByTestId('final-choice-decision-1'));
+  });
+
+  it('shows each record as a card with a short title, not the whole first message (QA 0.1.0)', async () => {
+    const long = { ...DECISION, title: 'Our washing machine stopped draining. The repair shop quoted 6500 to replace the drain pump.', finalChoice: 'wait' };
+    render(<DecisionsScreen status="success" decisions={[long]} />);
+    const heading = await screen.findByRole('heading', { level: 2 });
+    expect(heading.textContent).toBe('Our washing machine stopped draining');
+    expect(heading.closest('.lo-card')).not.toBeNull();
+    expect(screen.getByTestId('final-choice-decision-1').textContent).toBe('Wait');
+    expect(screen.getByLabelText('Outcome for Our washing machine stopped draining')).toBeTruthy();
   });
 
   it('records an outcome as Verified, Owner-reported or Unknown', async () => {

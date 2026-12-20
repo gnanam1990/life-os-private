@@ -23,6 +23,16 @@ describe('quote request source', () => {
     for (const figure of ['6,500', '32,000', '40,000', '₹', 'budget']) expect(source).not.toContain(figure);
   });
 
+  it('names the parts from the case text when the quote lists none, still without any amount', () => {
+    const source = quoteRequestSource(OBJECTIVE, []);
+    expect(source).toContain('Parts to quote: drain pump.');
+    for (const figure of ['6,500', '32,000', '40,000', '₹']) expect(source).not.toContain(figure);
+  });
+
+  it('prefers the parts on the stored quote over the case text', () => {
+    expect(quoteRequestSource(OBJECTIVE, ['door seal'])).toContain('Parts to quote: door seal.');
+  });
+
   it('asks for the price breakdown and how long it is valid', () => {
     expect(quoteRequestSource('The fridge stopped cooling.', [])).toMatch(/parts[\s\S]*labour[\s\S]*valid/i);
   });

@@ -15,6 +15,7 @@ import { MarketCurrencyForm, useMarketAndCurrency } from '../cards/market-curren
 import { Composer, type ComposerHandle } from '../composer/composer.js';
 import { leaveFirstMessage, type FirstMessage } from '../handoff.js';
 import { longDate, relativeTime } from '../format.js';
+import { caseTitle } from '@lifeos/core';
 
 // A new conversation (CHAT-UI 1.7): no greeting. Today's fixed cards, then the composer under
 // them, then up to three suggestions that only fill the box. Every card shows stored records only.
@@ -55,7 +56,7 @@ function TodayBlock({ transport, workspaces }: { transport: Transport; workspace
         <SummaryCard
           key={c.id}
           eyebrow={names.get(c.workspaceId) ?? 'No workspace'}
-          title={<Masked>{c.objective}</Masked>}
+          title={<Masked>{caseTitle(c.objective)}</Masked>}
           meta={[
             { label: 'State', value: <CaseStateChip state={c.state} /> },
             { label: 'Next', value: NEXT[c.state] },

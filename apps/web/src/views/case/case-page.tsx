@@ -7,6 +7,7 @@ import type { Transport } from '../../transport.js';
 import { useLoad } from '../../use-load.js';
 import type { CasePayload, CaseTabProps } from './case-data.js';
 import { Masked } from '../../components/ui/masked.js';
+import { caseTitle } from '@lifeos/core';
 
 export const TAB_LABELS: Record<CaseTab, string> = {
   capture: 'Capture',
@@ -58,7 +59,7 @@ export function CasePage({ transport, id, tab }: { transport: Transport; id: str
         <p>
           <a href="#/cases">Cases</a> / {data.workspaceName ?? 'No workspace'}
         </p>
-        <h1><Masked>{data.case.objective}</Masked></h1>
+        <h1><Masked>{caseTitle(data.case.objective)}</Masked></h1>
         <p>
           State: <strong>{data.case.state}</strong> · {data.case.template.replace(/_/g, ' ')} · {data.case.currency}
         </p>

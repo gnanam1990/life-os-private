@@ -21,7 +21,7 @@ export function optionLine(o: DecideOption): string {
 }
 
 // Fixed screen: never generated, contains no Renderer.
-export function Decide({ options, onSave, onDraft }: { options: readonly DecideOption[]; onDraft?: () => void; onSave: (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }) => void }) {
+export function Decide({ options, onSave, onDraft, hasWatch = true }: { options: readonly DecideOption[]; onDraft?: () => void; /** False when the case has no active watch: there is nothing to pause, keep or stop. */ hasWatch?: boolean; onSave: (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }) => void }) {
   const [choice, setChoice] = useState<string | null>(null);
   const [checkIn, setCheckIn] = useState('');
   const [reason, setReason] = useState('');
@@ -71,6 +71,7 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
       <label>
         Check-in date <input type="date" aria-label="Check-in date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
       </label>
+      {hasWatch ? (
       <fieldset>
         <legend>Watch</legend>
         {(['pause', 'keep', 'stop'] as const).map((w) => (
@@ -79,6 +80,7 @@ export function Decide({ options, onSave, onDraft }: { options: readonly DecideO
           </label>
         ))}
       </fieldset>
+      ) : null}
       <p>Saving does not send or buy anything.</p>
       {error.map((e) => (
         <p key={e} role="alert">
