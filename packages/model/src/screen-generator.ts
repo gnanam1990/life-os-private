@@ -1,4 +1,4 @@
-import type { FallbackReason, HttpClient, ScreenGenerator, SecretStore } from '@lifeos/contracts';
+import type { FallbackReason, HttpClient, ScreenCall, ScreenGenerator, SecretStore } from '@lifeos/contracts';
 import { ModelClient, type LogLine } from './index.js';
 
 // The ScreenGenerator port over ModelClient, shared by every host (service, desktop, phone),
@@ -21,6 +21,8 @@ export function createScreenGenerator(opts: ScreenGeneratorOptions): ScreenGener
   return {
     async generate(input) {
       let meta = { model: opts.model, promptRevision: '', retries: 0, ms: 0 };
+      // Every request the client sends, ok or not, goes back to the caller for the Receipt.
+      const calls: ScreenCall[] = [];
       const client = new ModelClient({
         httpClient: opts.httpClient,
         baseUrl: opts.baseUrl,
@@ -29,6 +31,7 @@ export function createScreenGenerator(opts: ScreenGeneratorOptions): ScreenGener
         ...(opts.reasoningEffort !== undefined ? { reasoningEffort: opts.reasoningEffort } : {}),
         ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
         ...(opts.keyRequired !== undefined ? { keyRequired: opts.keyRequired } : {}),
+        onReceipt: (row) => calls.push({ ...row }),
         onLog: (line) => {
           meta = { model: line.model, promptRevision: line.promptRevision, retries: line.retries, ms: line.ms };
           opts.onLog?.(line);
@@ -41,7 +44,7 @@ export function createScreenGenerator(opts: ScreenGeneratorOptions): ScreenGener
         expectedStances: input.expectedStances,
         allowedIds: input.allowedIds,
       });
-      if (!result.fallback) return { fallback: false, program: result.program, meta };
+      if (!result.fallback) return { fallback: false, program: result.program, meta, calls };
       // The model layer and the port name fallback reasons differently.
       const reason: FallbackReason =
         result.reason === 'validation_failed' || result.reason === 'empty_reply'
@@ -49,7 +52,7 @@ export function createScreenGenerator(opts: ScreenGeneratorOptions): ScreenGener
           : result.reason === 'route_blocked'
             ? 'route_none'
             : result.reason;
-      return { fallback: true, reason };
+      return { fallback: true, reason, calls };
     },
   };
 }

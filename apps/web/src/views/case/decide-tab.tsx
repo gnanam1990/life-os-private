@@ -6,6 +6,7 @@ import { routeHref } from '../../router.js';
 import { shortDate } from '../../chat/format.js';
 import { CALCULATED_TEMPLATES, engineInputFor, optionWord, type CasePayload, type CaseTabProps } from './case-data.js';
 import { scenariosFor } from './judgement-tabs.js';
+import { quoteRequestSource } from '../../features/drafts/quote-request.js';
 
 export function decideOptions(data: CasePayload): DecideOption[] {
   const scenarios = CALCULATED_TEMPLATES.has(data.case.template) ? scenariosFor(data, engineInputFor(data)) : [];
@@ -41,7 +42,7 @@ function Decided({ transport, data }: CaseTabProps) {
       <button type="button" aria-expanded={drafting} onClick={() => setDrafting((d) => !d)}>
         Create a draft quote request
       </button>
-      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialSourceText={data.case.objective} /> : null}
+      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
     </section>
   );
 }
@@ -74,7 +75,7 @@ export function DecideTab(props: CaseTabProps) {
     <div className="lo-case-tab">
       {error !== null ? <p role="alert">{error}</p> : null}
       <Decide key={attempt} options={decideOptions(data)} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
-      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialSourceText={data.case.objective} /> : null}
+      {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
     </div>
   );
 }

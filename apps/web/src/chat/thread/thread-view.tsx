@@ -37,6 +37,23 @@ function DateDivider({ iso }: { iso: string }) {
   );
 }
 
+/** Each browser or profile keeps its own vault: a link opened elsewhere reaches one without it. */
+export function ThreadLoadError({ code, onRetry }: { code: string; onRetry: () => void }) {
+  return (
+    <div className="mx-auto w-full max-w-180 p-6">
+      <StatusCard
+        kind="error"
+        sentence={code === 'NOT_FOUND' ? "Not in this window's vault (archived, or from another browser or profile). Start a new conversation." : lookup(ERRORS, code)}
+        action={
+          <Button size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
 export function ThreadView({ transport, thread, workspace, disabledReason }: ThreadViewProps) {
   const { data, load, running } = thread;
   const composer = useRef<ComposerHandle | null>(null);
@@ -76,19 +93,7 @@ export function ThreadView({ transport, thread, workspace, disabledReason }: Thr
   // Cards paint at their full height on the first frame: the thread waits for the card registry.
   if (hasCards && !cardsReady) return <ThreadSkeleton />;
   if (load.state === 'error' && data.thread === null) {
-    return (
-      <div className="mx-auto w-full max-w-180 p-6">
-        <StatusCard
-          kind="error"
-          sentence={load.code === 'NOT_FOUND' ? 'This conversation is not there. It may have been archived in another window, or it was never saved.' : lookup(ERRORS, load.code)}
-          action={
-            <Button size="sm" onClick={thread.reload}>
-              Try again
-            </Button>
-          }
-        />
-      </div>
-    );
+    return <ThreadLoadError code={load.code} onRetry={thread.reload} />;
   }
 
   const rows: readonly Message[] = data.messages;

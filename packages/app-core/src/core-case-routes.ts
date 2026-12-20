@@ -1,5 +1,6 @@
 import type { ApiEnvelope, Case, Ports } from '@lifeos/contracts';
-import { CaseSchema, DecisionSchema, MoneySchema, OfferSchema, ScenarioSchema } from '@lifeos/contracts';
+import { CaseSchema, DecisionSchema, MoneySchema, OfferSchema, OutboundCallSchema, ScenarioSchema } from '@lifeos/contracts';
+import type { ScreenCall, ScreenGenerator } from '@lifeos/contracts';
 import { sha256Hex } from '@lifeos/store';
 import { ulid } from '@lifeos/monid';
 import { buildPurchaseScenarios, buildScenarios, labeled, type EngineInput, type LabeledMoney } from '@lifeos/core';
@@ -380,8 +381,54 @@ export function caseRoutes({ ports, options, reposFor, nowIso, newId, moveCaseSt
     const found = await repos.cases.findById(req.context.vaultId, id);
     if (!found) return fail('NOT_FOUND', 'no such case');
     if (options.screen !== undefined) return options.screen(self(), req, id);
-    return runScreenPipeline(handle, ports.screenGenerator, req, id);
+    return runScreenPipeline(handle, recordingGenerator(ports.screenGenerator, (calls) => writeScreenReceipts(repos, req, id, calls)), req, id);
+  }
+
+  // PRD US-13: every model call a board generation made is a Receipt row, ok or failed.
+  async function writeScreenReceipts(repos: VaultRepos, req: CoreRequest, caseId: string, calls: readonly ScreenCall[]): Promise<void> {
+    const runId = newId('run');
+    for (const [i, c] of calls.entries()) {
+      const row = OutboundCallSchema.safeParse({
+        id: newId('call'),
+        caseId,
+        destination: 'model',
+        provider: onDevice(c.endpoint) ? 'local_model' : 'hosted_model',
+        endpoint: c.endpoint,
+        fieldsSent: [...c.fieldsSent],
+        notSent: [...c.notSent],
+        at: nowIso(),
+        latencyMs: Math.max(0, Math.round(c.latencyMs)),
+        billedCostUsd: null,
+        runId,
+        purpose: 'screen',
+        status: c.status,
+        vaultId: req.context.vaultId,
+      });
+      if (row.success) await repos.receipts.create(row.data, { requestId: `${req.context.requestId}:screen-receipt:${i}` });
+    }
   }
 
   return { createCase, getCase, listCases, patchCase, patchOffer, preview, decision, outcome, lookupPrice, screen };
+}
+
+/** Passes each generation's reported model calls to `record` before returning the result. */
+function recordingGenerator(inner: ScreenGenerator | undefined, record: (calls: readonly ScreenCall[]) => Promise<void>): ScreenGenerator | undefined {
+  if (inner === undefined) return undefined;
+  return {
+    async generate(input) {
+      const result = await inner.generate(input);
+      if (result.calls !== undefined && result.calls.length > 0) await record(result.calls);
+      return result;
+    },
+  };
+}
+
+/** True for an endpoint on this device (localhost, 127.x, ::1). */
+function onDevice(endpoint: string): boolean {
+  try {
+    const host = new URL(endpoint).hostname;
+    return host === 'localhost' || host === '[::1]' || /^127\./.test(host);
+  } catch {
+    return false;
+  }
 }

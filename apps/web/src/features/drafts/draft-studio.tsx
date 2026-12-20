@@ -26,13 +26,15 @@ export interface DraftStudioProps {
   /** The same local profile id the transport sends as its actor. */
   approverId: string;
   initialSourceText?: string;
+  /** The purpose the studio opens on; "Create a draft quote request" opens on quote_request. */
+  initialPurpose?: 'reply' | 'reminder' | 'notice' | 'quote_request';
   initialRecipient?: string;
   initialSubject?: string;
   defaultRoute?: TextDraftRoute;
 }
 
 export function DraftStudio(props: DraftStudioProps) {
-  const [purpose, setPurpose] = useState<'reply' | 'reminder' | 'notice'>('reply');
+  const [purpose, setPurpose] = useState<'reply' | 'reminder' | 'notice' | 'quote_request'>(props.initialPurpose ?? 'reply');
   const [route, setRoute] = useState<TextDraftRoute>(props.defaultRoute ?? 'text_with_preview');
   const [sourceText, setSourceText] = useState(props.initialSourceText ?? '');
   const [preview, setPreview] = useState<DraftPreview | null>(null);

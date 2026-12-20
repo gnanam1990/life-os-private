@@ -110,6 +110,15 @@ export interface ScreenMeta {
   ms: number;
 }
 
+/** One model call a generation made, for its Receipt row (PRD US-13). No keys, no content. */
+export interface ScreenCall {
+  endpoint: string;
+  fieldsSent: readonly string[];
+  notSent: readonly string[];
+  latencyMs: number;
+  status: 'ok' | 'not_set_up' | 'timeout_stale' | 'failed';
+}
+
 export interface ScreenGenerator {
   generate(input: {
     caseDescription: CaseDescription;
@@ -117,10 +126,13 @@ export interface ScreenGenerator {
     allowedIds: readonly string[];
     expectedStances: Readonly<Record<OpinionKind, string>>;
     route: ModelRoute;
-  }): Promise<{ fallback: false; program: string; meta: ScreenMeta } | { fallback: true; reason: FallbackReason }>;
+  }): Promise<
+    | { fallback: false; program: string; meta: ScreenMeta; calls?: readonly ScreenCall[] }
+    | { fallback: true; reason: FallbackReason; calls?: readonly ScreenCall[] }
+  >;
 }
 
-export type DraftPurpose = 'reply' | 'reminder' | 'notice';
+export type DraftPurpose = 'reply' | 'reminder' | 'notice' | 'quote_request';
 
 export interface DraftWriter {
   draft(input: {

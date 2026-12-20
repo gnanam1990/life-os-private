@@ -93,7 +93,7 @@ export function OpenUiBlock({ part, postedAt }: { part: OpenUiPart; postedAt?: s
     <BoardCard title="Compare offers" onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
       {outdated ? (
         <p role="note" className="m-0 mb-3 text-small text-ink-2">
-          Made before your latest figures. The opinions here may be out of date; Open board shows the current ones.
+          Made before your latest figures; Open board shows the current opinions.
         </p>
       ) : null}
       <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'render_failed')} />}>

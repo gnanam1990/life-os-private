@@ -19,7 +19,7 @@ export interface DraftStudioControl {
     hosted?: DraftEndpointSetting;
     local?: DraftEndpointSetting;
   };
-  purpose: 'reply' | 'reminder' | 'notice';
+  purpose: 'reply' | 'reminder' | 'notice' | 'quote_request';
   route: TextDraftRoute;
   sourceText: string;
   recipient: string;

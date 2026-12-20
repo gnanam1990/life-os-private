@@ -69,7 +69,7 @@ export function Receipt({ transport, caseId = null }: { transport: Transport; ca
                 <td>{c.fieldsSent.join(', ')}</td>
                 <td className="whitespace-nowrap">{relativeTime(c.at)}</td>
                 <td className="figures whitespace-nowrap">{c.latencyMs} ms</td>
-                <td className="figures whitespace-nowrap">{privateDisplay || c.billedCostUsd === null ? '\u2022\u2022\u2022' : `${c.billedCostUsd.toFixed(4)} USD`}</td>
+                <td className="figures whitespace-nowrap">{c.billedCostUsd === null ? 'Not billed' : privateDisplay ? '\u2022\u2022\u2022' : `${c.billedCostUsd.toFixed(4)} USD`}</td>
                 <td>{c.status.charAt(0).toUpperCase() + c.status.slice(1)}</td>
               </tr>
             ))}

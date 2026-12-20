@@ -2,7 +2,7 @@ import type { Transport } from '../../transport.js';
 import type { TextDraftRoute } from '@lifeos/model/drafts';
 
 export interface ServiceDraftRequest {
-  purpose: 'reply' | 'reminder' | 'notice';
+  purpose: 'reply' | 'reminder' | 'notice' | 'quote_request';
   route: TextDraftRoute;
   previewedText: string;
   previewHash: string;
