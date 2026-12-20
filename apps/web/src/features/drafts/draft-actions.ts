@@ -58,6 +58,7 @@ export async function approvePreview(control: DraftStudioControl, preview: Draft
   // The approved preview's route travels with the request so the service drafts
   // on the endpoint the owner saw named, never a different one.
   const result = await requestDraft(control.transport, {
+    caseId: control.caseId,
     purpose: control.purpose,
     route: preview.route,
     previewedText: preview.exactText,

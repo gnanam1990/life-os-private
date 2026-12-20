@@ -1,4 +1,4 @@
-import { OcrReadingSchema, type ApiEnvelope, type DraftWriter, type OcrClient, type Workspace } from '@lifeos/contracts';
+import { OcrReadingSchema, OutboundCallSchema, type ApiEnvelope, type DraftWriter, type OcrClient, type OutboundCall, type Workspace } from '@lifeos/contracts';
 import { documentFieldFor } from '@lifeos/core';
 import type { Repository } from '@lifeos/store';
 import { z } from 'zod';
@@ -113,9 +113,15 @@ export async function answerQuestion(req: CoreRequest, deps: DocumentDeps): Prom
 export interface DraftDeps {
   draftWriter: DraftWriter | undefined;
   workspaces: Repository<Workspace>;
+  /** PRD US-13: every draft call that reached an endpoint is a Receipt row. */
+  receipts?: Repository<OutboundCall>;
+  nowIso?: () => string;
+  newId?: (prefix: string) => string;
 }
 
 const DraftBody = z.strictObject({
+  // The case the studio drafts for, so its Receipt tab lists the call (additive, optional).
+  caseId: z.string().regex(/^case_[0-9A-HJKMNP-TV-Z]{26}$/).optional(),
   purpose: z.enum(['reply', 'reminder', 'notice', 'quote_request']),
   route: z.enum(['text_with_preview', 'local']),
   previewedText: z.string().min(1).max(10_000),
@@ -132,10 +138,59 @@ export async function createDraft(req: CoreRequest, deps: DraftDeps): Promise<Ap
     if (ws !== null && ws.modelRoute === 'none') return fail('MODEL_ROUTE_NONE', 'this workspace allows no model');
   }
   if (deps.draftWriter === undefined) return fail('NOT_SET_UP', 'no drafting endpoint is set up');
-  const result = await deps.draftWriter.draft(parsed.data);
+  const { caseId, ...input } = parsed.data;
+  const started = Date.now();
+  const result = await deps.draftWriter.draft(input);
+  // A call left the device when the writer answered with text or the endpoint failed; a refusal
+  // (not set up, route denied, preview mismatch) happens before any call and writes no row.
+  if (result.ok || result.error === 'UNAVAILABLE') {
+    await writeDraftReceipt(req, deps, { caseId: caseId ?? null, route: input.route, latencyMs: Date.now() - started, status: result.ok ? 'ok' : 'failed' });
+  }
   if (result.ok) return ok({ text: result.value.text });
   if (result.error === 'NOT_SET_UP') return fail('NOT_SET_UP', 'the drafting endpoint or its key is not set up');
   if (result.error === 'ROUTE_DENIED') return fail('MODEL_ROUTE_NONE', 'this route does not allow drafting text');
   if (result.error === 'PREVIEW_MISMATCH') return fail('VALIDATION_FAILED', 'the text differs from the preview you saw');
   return fail('SOURCE_UNAVAILABLE', 'the drafting endpoint did not answer');
+}
+
+function chatEndpoint(baseUrl: string): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  return `${base.endsWith('/v1') ? base : `${base}/v1`}/chat/completions`;
+}
+
+function onDevice(endpoint: string): boolean {
+  try {
+    const host = new URL(endpoint).hostname;
+    return host === 'localhost' || host === '[::1]' || /^127\./.test(host);
+  } catch {
+    return false;
+  }
+}
+
+async function writeDraftReceipt(
+  req: CoreRequest,
+  deps: DraftDeps,
+  call: { caseId: string | null; route: 'text_with_preview' | 'local'; latencyMs: number; status: 'ok' | 'failed' },
+): Promise<void> {
+  if (deps.receipts === undefined || deps.newId === undefined || deps.nowIso === undefined) return;
+  const configured = deps.draftWriter?.endpoints?.()[call.route === 'local' ? 'local' : 'hosted'];
+  if (configured === undefined) return;
+  const endpoint = chatEndpoint(configured.baseUrl);
+  const row = OutboundCallSchema.safeParse({
+    id: deps.newId('call'),
+    caseId: call.caseId,
+    destination: 'model',
+    provider: onDevice(endpoint) ? 'local_model' : 'hosted_model',
+    endpoint,
+    fieldsSent: ['previewed_text'],
+    notSent: ['unmasked identity numbers', 'secrets', 'recipient', 'attachments'],
+    at: deps.nowIso(),
+    latencyMs: Math.max(0, Math.round(call.latencyMs)),
+    billedCostUsd: null,
+    runId: deps.newId('run'),
+    purpose: 'draft',
+    status: call.status,
+    vaultId: req.context.vaultId,
+  });
+  if (row.success) await deps.receipts.create(row.data, { requestId: `${req.context.requestId}:draft-receipt` });
 }
