@@ -15,7 +15,6 @@ import { useThreads } from './data/use-threads.js';
 import { LEGACY_BODY } from './legacy-body.js';
 import { LIBRARY, Sidebar } from './sidebar/sidebar.js';
 import type { CaseStateName } from './sidebar/thread-row.js';
-import { NewChat } from './thread/new-chat.js';
 import { ThreadSkeleton } from './thread/thread-skeleton.js';
 import { useOnline } from './use-media.js';
 import { BrandTile } from '../components/brand-mark.js';
@@ -31,6 +30,8 @@ const COLLAPSE_KEY = 'lifeos.chat.sidebarCollapsed';
 const CaseRoute = lazyNamed(() => import('./case-route.js'), 'CaseRoute');
 // A conversation's code loads with the first one opened; the skeleton holds its exact layout.
 const ThreadRoute = lazyNamed(() => import('./thread/thread-route.js'), 'ThreadRoute');
+// The new-conversation screen is its own chunk, so a thread's first paint does not carry it.
+const NewChat = lazyNamed(() => import('./thread/new-chat.js'), 'NewChat');
 const ShellDrawer = lazyNamed(() => import('./shell-drawer.js'), 'ShellDrawer');
 // Toasts are rare; their code (sonner) loads after the first paint.
 const Toaster = lazyNamed(() => import('../components/ui/toast.js'), 'Toaster');
@@ -138,7 +139,11 @@ export function ChatShell({ transport, route, privateDisplay, page }: ChatShellP
 
   let content: ReactNode;
   if (route.name === 'new') {
-    content = <NewChat transport={transport} workspaces={threads.workspaces} workspacesLoaded={threads.load.state !== 'loading'} create={threads.create} disabledReason={disabledReason} />;
+    content = (
+      <Lazy fallback={<ThreadSkeleton />}>
+        <NewChat transport={transport} workspaces={threads.workspaces} workspacesLoaded={threads.load.state !== 'loading'} create={threads.create} disabledReason={disabledReason} />
+      </Lazy>
+    );
   } else if (route.name === 'thread') {
     content = (
       <Lazy fallback={<ThreadSkeleton />}>

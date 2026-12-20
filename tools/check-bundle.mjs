@@ -22,6 +22,7 @@ export const CONTENT_BUDGET = 150_000;
 /** Sources of the lazy route screens (app.tsx screen table and the chat shell). */
 export const ROUTE_SOURCES = [
   'src/chat/thread/thread-route.tsx',
+  'src/chat/thread/new-chat.tsx',
   'src/chat/case-route.tsx',
   'src/views/today.tsx',
   'src/views/receipt.tsx',
@@ -71,8 +72,10 @@ export function checkBundle(manifest, sizeOf, routes = ROUTE_SOURCES, exempt = E
   const failures = [];
   if (initialBytes > ROUTE_BUDGET) failures.push(`entry: ${kb(initialBytes)} over ${kb(ROUTE_BUDGET)}`);
 
+  const routeKeys = new Set();
   for (const route of routes) {
     const key = Object.keys(manifest).find((k) => manifest[k].isDynamicEntry === true && isChunkOf(k, manifest[k], route));
+    if (key !== undefined) routeKeys.add(key);
     if (key === undefined) {
       failures.push(`route ${route}: not a lazy chunk in this build`);
       continue;
@@ -86,7 +89,12 @@ export function checkBundle(manifest, sizeOf, routes = ROUTE_SOURCES, exempt = E
     if (chunk.isDynamicEntry !== true || routes.some((r) => isChunkOf(key, chunk, r))) continue;
     const name = chunk.src ?? key;
     const reason = Object.entries(exempt).find(([fragment]) => name.includes(fragment))?.[1];
-    const added = [...closure(manifest, key)].filter((k) => !initial.has(k));
+    // A content chunk that imports a route chunk opens inside that route: the route's own
+    // first paint (already charged above) is loaded by then and is not charged again.
+    const reach = closure(manifest, key);
+    const loaded = new Set(initial);
+    for (const k of reach) if (k !== key && routeKeys.has(k)) for (const d of closure(manifest, k)) loaded.add(d);
+    const added = [...reach].filter((k) => !loaded.has(k));
     const bytes = total(added);
     rows.push({ kind: reason === undefined ? 'content' : 'exempt', name, bytes, limit: reason === undefined ? CONTENT_BUDGET : null, reason });
     if (reason === undefined && bytes > CONTENT_BUDGET) failures.push(`content ${name}: adds ${kb(bytes)}, over ${kb(CONTENT_BUDGET)}`);

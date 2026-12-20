@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { DotsThreeIcon, PlusIcon, type Icon } from '@phosphor-icons/react';
 import { cn } from '../ui/cn.js';
 import { Sheet } from '../ui/sheet.js';
-import { ThemeMenu, ThemeSegmented } from './theme-control.js';
+import { ThemeMenu } from './theme-control.js';
+import { ThemeSegmented } from './theme-segmented.js';
 import { BrandTile } from '../brand-mark.js';
 
 // Navigation in three forms, one set of items:

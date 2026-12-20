@@ -33,6 +33,14 @@ describe('web bundle budget', () => {
     expect(rows.find((r) => r.name.includes('maplibre'))).toMatchObject({ kind: 'exempt', limit: null });
   });
 
+  it('does not charge a content chunk for a route it imports, which is already loaded when it opens', () => {
+    const m = manifest();
+    m['src/card.tsx'].imports = ['index.html', 'src/a.tsx'];
+    const { rows } = checkBundle(m, sizeOf, ['src/a.tsx', 'src/b.tsx'], exempt);
+    // card.tsx opens from route a: a and its shared chunk are not charged again.
+    expect(rows.find((r) => r.name === 'src/card.tsx')).toMatchObject({ kind: 'content', bytes: 8_000 });
+  });
+
   it('fails a route over the route budget and content over the content budget', () => {
     const big = { ...sizes, 'assets/a.js': ROUTE_BUDGET, 'assets/card.js': CONTENT_BUDGET + 1 };
     const { failures } = checkBundle(manifest(), (f) => big[f], ['src/a.tsx'], exempt);
