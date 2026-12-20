@@ -35,7 +35,7 @@ export function OutcomeTab({ transport, data, reload }: CaseTabProps) {
       <h1>Outcome</h1>
       {decision.outcome !== null ? (
         <p>
-          Recorded on {decision.outcomeDate}: {decision.outcome}. The case is closed.
+          Recorded on {decision.outcomeDate}: {decision.outcome.replace(/[.!?]+$/, '')}. The case is closed.
         </p>
       ) : (
         <p>What happened after you chose {decision.choice}?</p>

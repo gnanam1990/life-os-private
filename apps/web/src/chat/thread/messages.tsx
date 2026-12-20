@@ -190,7 +190,7 @@ export function AppMessage({ message, allowModelText, onChoose, onRetry, latest,
       case 'openui':
         return (
           <Lazy fallback={<CardSkeleton template="board" />}>
-            <OpenUiBlock part={part} />
+            <OpenUiBlock part={part} postedAt={message.createdAt} />
           </Lazy>
         );
       case 'choices':

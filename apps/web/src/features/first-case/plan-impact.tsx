@@ -81,6 +81,8 @@ export function PlanImpact({ input, template = 'repair_or_replace', componentNam
   const rows = scenarioRows(input, template, whatIfPriceMinor, keepUpgrade);
   // The core leaves every remaining amount unknown when no budget is stored.
   const budgetMissing = input.envelope === null;
+  // The core prices a replacement only with its delivery fee (T04); say which figure is missing.
+  const deliveryMissing = template === 'repair_or_replace' && input.replacement !== null && input.replacement.price.value !== null && input.replacement.delivery.value === null;
   const canDropParts = template === 'repair_or_replace' && removableParts(input).length > 0;
   const priceWords = template === 'buy_or_wait' ? 'Price' : 'Replacement price';
 
@@ -91,6 +93,12 @@ export function PlanImpact({ input, template = 'repair_or_replace', componentNam
     <section>
       <h1>Plan impact</h1>
       {budgetMissing && rows.length > 0 ? <BudgetMissingNote /> : null}
+      {deliveryMissing && rows.length > 0 ? (
+        <p className="m-0 flex flex-wrap items-center gap-2 text-small text-ink-2">
+          <ValueLabel label="missing" />
+          <span>{optionWord('replace')} is incomplete: the delivery fee is missing. Add it to the offer in Compare, 0 if delivery is free.</span>
+        </p>
+      ) : null}
       {rows.length === 0 && (
         <p>
           Add your envelope and your trip costs to see the effect. <button type="button">Go to Capture</button>

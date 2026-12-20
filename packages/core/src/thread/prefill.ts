@@ -12,6 +12,8 @@ export interface FormPrefill {
   date: string | null;
   /** The figure for buying a new one, written after a word such as "new" or "replace". */
   offer: { value: string; currency: string | null } | null;
+  /** The money the owner says is available, written after a word such as "budget". */
+  budget: { value: string; currency: string | null } | null;
   /** The thing the owner names ("Washing machine", "LG fridge"), for an offer's Item field. */
   item: string | null;
 }
@@ -122,6 +124,7 @@ function amountOf(text: string, slot: Slot): Amount | null {
 // The word written just before a figure says what it is: "repair quote 4500", "new one 32000".
 const REPAIR_WORDS = /\b(repair|repairs|repairing|fix|fixing|quote|quoted|service)\b/gi;
 const REPLACE_WORDS = /\b(new|replace|replacement|replacing|buy|buying)\b/gi;
+const BUDGET_WORDS = /\b(budget|envelope|money available|can spend|have to spend|afford)\b/gi;
 const LOOK_BACK = 30;
 
 function lastIndex(pattern: RegExp, text: string): number {
@@ -131,21 +134,25 @@ function lastIndex(pattern: RegExp, text: string): number {
 }
 
 /** Figures the owner gave for repairing and for replacing, told apart by the nearest word before each. Pure. */
-export function caseFigures(text: string): { repair: Amount | null; replace: Amount | null } {
+export function caseFigures(text: string): { repair: Amount | null; replace: Amount | null; budget: Amount | null } {
   let repair: Amount | null = null;
   let replace: Amount | null = null;
+  let budget: Amount | null = null;
   for (const slot of extractSlots(text)) {
     if (slot.kind !== 'amount' && slot.kind !== 'number') continue;
     const before = text.slice(Math.max(0, slot.start - LOOK_BACK), slot.start);
     const r = lastIndex(REPAIR_WORDS, before);
     const n = lastIndex(REPLACE_WORDS, before);
-    if (r < 0 && n < 0) continue;
+    const b = lastIndex(BUDGET_WORDS, before);
+    if (r < 0 && n < 0 && b < 0) continue;
     const amount = amountOf(text, slot);
     if (amount === null) continue;
-    if (r > n) repair ??= amount;
+    // The nearest word before the figure says what it is.
+    if (b > r && b > n) budget ??= amount;
+    else if (r > n) repair ??= amount;
     else replace ??= amount;
   }
-  return { repair, replace };
+  return { repair, replace, budget };
 }
 
 /** The first amount and the first date in the owner's text, as code reads them. Pure. */
@@ -160,6 +167,7 @@ export function formPrefill(text: string, today: string): FormPrefill {
     amount: figures.repair ?? first,
     date: dateSlot !== undefined ? readDate(dateSlot.value, today) : null,
     offer: figures.replace,
+    budget: figures.budget,
     item: itemOf(text),
   };
 }

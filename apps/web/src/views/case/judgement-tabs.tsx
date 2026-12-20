@@ -28,6 +28,9 @@ function missingFigures(data: CasePayload, input: EngineInput): string[] {
   if (data.envelope === null) missing.push('budget');
   if (data.case.template === 'repair_or_replace' && input.repairQuote === null) missing.push('repair_quote');
   if (input.replacement === null || input.replacement.price.value === null) missing.push('replacement_price');
+  // The core needs delivery to price a replacement (T04): a known price with no delivery fee
+  // leaves replace incomplete, so the Challenger asks for that fee (test plan: missing fee first).
+  else if (input.replacement.delivery.value === null) missing.push('delivery_fee');
   return missing;
 }
 
