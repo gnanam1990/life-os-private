@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownIcon } from '@phosphor-icons/react';
 import type { Message, Workspace } from '@lifeos/contracts';
 import { Button } from '../../components/ui/button.js';
-import { routeHref } from '../../router.js';
 import { StatusCard } from '../../components/ui/card-templates.js';
 import type { Transport } from '../../transport.js';
 import { Composer, type ComposerHandle } from '../composer/composer.js';
@@ -38,31 +37,17 @@ function DateDivider({ iso }: { iso: string }) {
   );
 }
 
-/**
- * Each browser or profile keeps its own vault, so a conversation link opened elsewhere reaches a
- * vault that does not hold it: say so and offer a new conversation (retrying cannot help).
- */
+/** Each browser or profile keeps its own vault: a link opened elsewhere reaches one without it. */
 export function ThreadLoadError({ code, onRetry }: { code: string; onRetry: () => void }) {
-  const missing = code === 'NOT_FOUND';
   return (
     <div className="mx-auto w-full max-w-180 p-6">
       <StatusCard
         kind="error"
-        sentence={
-          missing
-            ? 'This conversation is not in the vault this window has open. It may have been archived, or it was started in another browser or profile, which keeps its own vault.'
-            : lookup(ERRORS, code)
-        }
+        sentence={code === 'NOT_FOUND' ? "Not in this window's vault (archived, or from another browser or profile). Start a new conversation." : lookup(ERRORS, code)}
         action={
-          missing ? (
-            <Button size="sm" asChild>
-              <a href={routeHref({ name: 'new' })}>Start a new conversation</a>
-            </Button>
-          ) : (
-            <Button size="sm" onClick={onRetry}>
-              Try again
-            </Button>
-          )
+          <Button size="sm" onClick={onRetry}>
+            Try again
+          </Button>
         }
       />
     </div>

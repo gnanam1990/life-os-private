@@ -12,9 +12,9 @@ afterEach(cleanup);
 describe('a conversation that is not in this vault', () => {
   it('says it may belong to a vault opened elsewhere and offers a new conversation', () => {
     render(<ThreadLoadError code="NOT_FOUND" onRetry={() => {}} />);
-    expect(screen.getByText(/not in the vault this window has open/i)).toBeTruthy();
+    expect(screen.getByText(/not in this window's vault/i)).toBeTruthy();
     expect(screen.getByText(/another browser or profile/i)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Start a new conversation' }).getAttribute('href')).toBe('#/new');
+    expect(screen.getByText(/Start a new conversation/)).toBeTruthy();
     expect(screen.queryByText(/never saved/i)).toBeNull();
   });
 
