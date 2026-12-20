@@ -105,7 +105,12 @@ export interface DesktopComposition {
   // Thread event streams for the IPC event channel (Transport.subscribe on desktop).
   subscribe: ReturnType<typeof createLifeOs>['subscribe'];
   dispose(): Promise<void>;
+  /** Stores a receipt row where the Receipt view reads it (the Monid broker's writer). */
+  writeReceipt(call: OutboundCall): Promise<void>;
 }
+
+/** The record type app-core reads receipts from; every writer uses this one name. */
+export const RECEIPT_RECORD_TYPE = 'outbound_call';
 
 /**
  * `keyStore` is the operating system's key store. macOS uses the Keychain by default; the main
@@ -138,9 +143,14 @@ export function composeDesktop(
     if (!keyResult.ok) return;
     const opened = await openVault(dbFactory, call.vaultId, keyResult.value, []);
     if (!opened.ok) return;
-    const receipts = new Repository<OutboundCall>(opened.value.db, OutboundCallSchema, 'outbound-call', opened.value.key);
-    await receipts.ensureTable();
-    await receipts.create(call, { requestId: `receipt:${call.id}` });
+    const receipts = new Repository<OutboundCall>(opened.value.db, OutboundCallSchema, RECEIPT_RECORD_TYPE, opened.value.key);
+    try {
+      await receipts.ensureTable();
+      await receipts.create(call, { requestId: `receipt:${call.id}` });
+    } finally {
+      // Each write opens its own handle: close it, or the vault file stays locked.
+      await opened.value.db.close();
+    }
   };
 
   const monid = new MonidClient(httpClient(), MONID_BASE_URL, () => secrets.get('MONID_API_KEY'));
@@ -181,5 +191,6 @@ export function composeDesktop(
     handle: (req) => lifeOs.handle(req),
     subscribe: (context, threadId, cursor, onFrame) => lifeOs.subscribe(context, threadId, cursor, onFrame),
     dispose: () => lifeOs.dispose(),
+    writeReceipt,
   };
 }
