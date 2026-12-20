@@ -39,17 +39,8 @@ export function RecoveryShell({ transport, children, bar = true }: { transport: 
   const [error, setError] = useState<string | null>(null);
   // A lock outlives a restart: read it once, so the bar and every screen show it.
   useEffect(() => {
-    if (outer !== null) return;
-    let live = true;
-    void transport.get('/v1/lock').then((res) => {
-      if (!live || !res.ok) return;
-      const body = unwrapEnvelope<{ locked: boolean }>(res.value);
-      if (body.ok && lockSucceeded(body.value)) setLocked(true);
-    });
-    return () => {
-      live = false;
-    };
-  }, [outer, transport]);
+    void transport.get('/v1/lock').then((r) => r.ok && lockSucceeded((r.value as { data?: unknown } | null)?.data) && setLocked(true));
+  }, [transport]);
 
   const state = useMemo<RecoveryLockState>(() => ({
     locked,
