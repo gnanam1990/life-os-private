@@ -70,6 +70,23 @@ function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA
   return best;
 }
 
+// The owner may leave the store out of a hand-entered offer; the record then holds this word.
+// Kept equal to STORE_NOT_GIVEN in views/case/offer-form.tsx (a test checks the line).
+const NO_STORE = 'Not given';
+
+/** "Cheapest complete offer: Front loader 8 kg, 32,000.00 INR at Croma"; no store, no "at". */
+function CheapestLine({ offer }: { offer: Offer }) {
+  const store = offer.store.trim();
+  const named = store !== '' && store !== NO_STORE;
+  return (
+    <p data-testid="cheapest">
+      Cheapest complete offer:{' '}
+      <Masked>{offer.model.trim() !== '' ? `${offer.model}, ` : ''}{displayMoney({ amountMinor: offer.amountMinor, currency: offer.currency })}</Masked>
+      {named ? <> at <Masked>{store}</Masked></> : null}
+    </p>
+  );
+}
+
 function StandardCompare(props: CompareProps & { cheapest: Offer | null }) {
   return (
     <section>
@@ -186,7 +203,7 @@ function OfferTable({
           ))}
         </tbody>
       </table>
-      {cheapest !== null && <p data-testid="cheapest">Cheapest complete offer: <Masked>{cheapest.store}</Masked></p>}
+      {cheapest !== null && <CheapestLine offer={cheapest} />}
     </div>
   );
 }

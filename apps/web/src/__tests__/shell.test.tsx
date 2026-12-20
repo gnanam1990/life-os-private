@@ -229,6 +229,17 @@ describe('accessibility and layout', () => {
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeTruthy();
     expect(screen.getByText('No open decisions. Add one.')).toBeTruthy();
   });
+
+  it('the full-height frame holds every positioned descendant, so the page itself never scrolls (acceptance 0.1.0)', async () => {
+    render(<App transport={fakeTransport()} />);
+    await screen.findByRole('main');
+    // A screen-reader-only or absolutely placed element deep in the thread used the page as its
+    // containing block, made the page taller than the window, and attaching a file scrolled the
+    // top bar out of view. The frame is that block now, and it clips.
+    const frame = screen.getByTestId('chat-shell');
+    expect(frame.className).toMatch(/\brelative\b/);
+    expect(frame.className).toMatch(/\boverflow-hidden\b/);
+  });
 });
 
 describe('Settings, Connections', () => {

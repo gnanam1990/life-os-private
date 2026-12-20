@@ -11,6 +11,7 @@ import type {
   Workspace,
 } from '@lifeos/contracts';
 import type { Repository } from '@lifeos/store';
+import { caseTitle } from '@lifeos/core';
 import { z } from 'zod';
 import type { CoreRequest, ErrorCode } from '../core.js';
 
@@ -39,6 +40,10 @@ function fail(code: ErrorCode, message: string): ApiEnvelope {
   return { success: false, data: null, error: { code, message, fields: {} }, meta: {} } as ApiEnvelope;
 }
 
+// A list names a case by its short title (D-case-title), never the whole first message with
+// its amounts (acceptance 0.1.0).
+const caseTitleOf = (c: Case | undefined): string | null => (c === undefined ? null : caseTitle(c.objective));
+
 const byNewest = <T extends { createdAt: string }>(a: T, b: T): number => b.createdAt.localeCompare(a.createdAt);
 
 export async function listDecisions(req: CoreRequest, deps: ListDeps): Promise<ApiEnvelope> {
@@ -53,7 +58,7 @@ export async function listDecisions(req: CoreRequest, deps: ListDeps): Promise<A
     const episode = episodes.find((ep) => ep.caseId === d.caseId && ep.revokedAt === null);
     return {
       ...d,
-      title: caseById.get(d.caseId)?.objective ?? d.caseId,
+      title: caseTitleOf(caseById.get(d.caseId)) ?? d.caseId,
       firstChoice: episode?.firstChoice ?? null,
       expectedOutcome: episode?.expectedOutcome ?? null,
     };
@@ -131,7 +136,7 @@ interface PlanItem {
 }
 
 function datedItems(cases: readonly Case[], quotes: readonly Quote[], trip: readonly TripComponent[], decisions: readonly Decision[], watches: readonly Watch[]): PlanItem[] {
-  const title = new Map(cases.map((c) => [c.id, c.objective]));
+  const title = new Map(cases.map((c) => [c.id, caseTitle(c.objective)]));
   const name = (caseId: string) => title.get(caseId) ?? caseId;
   return [
     ...quotes.map((q) => ({ date: q.validUntil.slice(0, 10), text: `Repair quote ends: ${name(q.caseId)}`, caseId: q.caseId, locked: false })),

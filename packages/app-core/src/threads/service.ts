@@ -18,7 +18,7 @@ import {
   type ThreadIntent,
   type ThreadStreamFrame,
 } from '@lifeos/contracts';
-import { isCopyKey, renderCopy } from '@lifeos/core';
+import { caseTitle, isCopyKey, renderCopy } from '@lifeos/core';
 import type { ThreadStore } from '@lifeos/store';
 import { z } from 'zod';
 import type { CoreRequest } from '../core.js';
@@ -509,7 +509,7 @@ export class ThreadService {
       const created = await store.createThread(
         ThreadSchema.parse({
           id: this.deps.newId('thr'), vaultId: context.vaultId, workspaceId: theCase.workspaceId, caseId,
-          title: theCase.objective.slice(0, 120), titleSource: 'code', pinned: false, archivedAt: null,
+          title: caseTitle(theCase.objective), titleSource: 'code', pinned: false, archivedAt: null,
           lastMessageAt: null, unreadAppMessages: 0, revision: 1, createdAt: stamp, updatedAt: stamp,
         }),
         `thread:case:${caseId}`,

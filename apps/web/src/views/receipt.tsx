@@ -15,6 +15,10 @@ export interface ReceiptCall {
   latencyMs: number;
   billedCostUsd: number | null;
   status: string;
+  /** Which subsystem placed the call ("screen", "draft", "read_message", "watch:..."). */
+  purpose?: string;
+  /** The model the call named (lifeos-screen, lifeos-draft), when the record has it. */
+  model?: string;
 }
 
 interface ReceiptData {
@@ -67,7 +71,7 @@ export function Receipt({ transport, caseId = null }: { transport: Transport; ca
               {data.calls.map((c) => (
                 <tr key={c.id}>
                   <td>{c.provider}</td>
-                  <td className="max-w-64 min-w-40 font-mono text-caption [overflow-wrap:anywhere]" title={c.endpoint}>{c.endpoint}</td>
+                  <td className="max-w-64 min-w-40 font-mono text-caption [overflow-wrap:anywhere]" title={c.endpoint}>{c.endpoint}{c.model !== undefined ? <span className="block font-sans text-ink-2">{c.model}</span> : null}</td>
                   <td className="min-w-40 [overflow-wrap:anywhere]">{c.fieldsSent.join(', ')}</td>
                   <td className="whitespace-nowrap">{relativeTime(c.at)}</td>
                   <td className="figures whitespace-nowrap">{c.latencyMs} ms</td>

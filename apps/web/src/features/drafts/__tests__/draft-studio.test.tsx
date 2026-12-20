@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Transport } from '../../../transport.js';
 import { DraftStudio } from '../draft-studio.js';
+import { RecoveryShell } from '../../recovery/recovery-shell.js';
 
 afterEach(cleanup);
 
@@ -161,5 +162,39 @@ describe('Copy draft where the async clipboard is refused', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Select the text in the editor/);
     (document as unknown as { execCommand: unknown }).execCommand = exec;
+  });
+});
+
+// Acceptance run of 0.1.0: while the app was locked, "Approve preview and draft" stayed
+// enabled and failed only after the click, with "Unlock it to draft.." below the fold.
+describe('while the app is locked', () => {
+  function lockedTransport() {
+    const spy = transportSpy({ '/v1/lock': envelope({ locked: true }) });
+    return spy;
+  }
+
+  it('Approve is disabled and the reason is shown next to it', async () => {
+    const { transport, calls } = lockedTransport();
+    render(
+      <RecoveryShell transport={transport} bar={false}>
+        <DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} initialSourceText="Ask for a quote." />
+      </RecoveryShell>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preview request' }));
+    const approve = (await screen.findByRole('button', { name: 'Approve preview and draft' })) as HTMLButtonElement;
+    await waitFor(() => expect(approve.disabled).toBe(true));
+    const reason = screen.getByText('The app is locked. Unlock it to draft.');
+    expect(approve.getAttribute('aria-describedby')).toBe(reason.id);
+    fireEvent.click(approve);
+    expect(calls.some((c) => c.path === '/v1/drafts')).toBe(false);
+  });
+
+  it('a refusal from the service reads as one sentence, with no double full stop', async () => {
+    const { transport } = transportSpy({ '/v1/drafts': { success: false, data: null, error: { code: 'LOCKED', message: 'locked' }, meta: {} } });
+    render(<DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} initialSourceText="Ask for a quote." />);
+    fireEvent.click(screen.getByRole('button', { name: 'Preview request' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve preview and draft' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Drafting failed: The app is locked. Unlock it to draft. The editor remains available.');
   });
 });

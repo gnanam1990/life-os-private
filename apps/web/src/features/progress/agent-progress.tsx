@@ -7,6 +7,8 @@ export interface AgentProgressStep {
   id: string;
   step: string;
   owner: string;
+  /** The model the step called, when the record names it. */
+  model?: string | null;
   source: string;
   checkedAt: string;
   cost: Money | null;
@@ -23,6 +25,7 @@ function cleanStep(step: AgentProgressStep): AgentProgressStep {
     id: step.id,
     step: step.step,
     owner: step.owner,
+    model: step.model ?? null,
     source: step.source,
     checkedAt: step.checkedAt,
     cost: step.cost,
@@ -44,6 +47,9 @@ function StepStatus({
 }) {
   return (
     <>
+      {step.status === 'done' ? <p className="m-0">Done</p> : null}
+      {step.status === 'running' ? <p className="m-0">Running</p> : null}
+      {step.status === 'queued' ? <p className="m-0">Queued</p> : null}
       {step.status === 'unknown' ? <p className="m-0">Result unknown. Checking by reference.</p> : null}
       {step.status === 'blocked' && step.blockedReason !== null ? (
         <p className="m-0">Blocked: {step.blockedReason}</p>
@@ -86,7 +92,10 @@ function ProgressRow({
       <th scope="row" title={step.step} className="max-w-56 min-w-40 whitespace-normal px-4 py-3 text-left align-top font-medium [overflow-wrap:anywhere]">
         {step.step}
       </th>
-      <td className="px-4 py-3 align-top whitespace-nowrap">{step.owner}</td>
+      <td className="px-4 py-3 align-top whitespace-nowrap">
+        {step.owner}
+        {step.model !== null ? <span className="block text-ink-2">{step.model}</span> : null}
+      </td>
       <td className="px-4 py-3 align-top [overflow-wrap:anywhere]">{step.source}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">{step.checkedAt}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">
@@ -117,7 +126,7 @@ function ProgressCard({
       <h3>{step.step}</h3>
       <dl>
         <dt>Owner</dt>
-        <dd>{step.owner}</dd>
+        <dd>{step.owner}{step.model !== null ? ` · ${step.model}` : ''}</dd>
         <dt>Source</dt>
         <dd>{step.source}</dd>
         <dt>Checked time</dt>

@@ -4,6 +4,7 @@ import { apiPost, describeFailure } from '../../api.js';
 import { money, toMinor, type CaseDocument, type CaseTabProps } from './case-data.js';
 import { EnvelopeForm, QuoteForm, TripForm } from './case-inputs.js';
 import { INVOICE_READER_NOT_SET_UP } from '../../chat/copy.js';
+import { ImportMessage } from '../../chat/composer/reader-help.js';
 
 const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const LOW_CONFIDENCE = 0.6;
@@ -83,7 +84,7 @@ function ImportControls({ transport, data, reload }: CaseTabProps) {
           Take a photo of the invoice
         </button>
       ) : null}
-      {status !== null ? <p role="status">{status}</p> : null}
+      {status !== null ? <p role="status"><ImportMessage text={status} /></p> : null}
     </section>
   );
 }

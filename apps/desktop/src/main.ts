@@ -5,12 +5,13 @@ process.env['DO_NOT_TRACK'] = '1';
 // database, notifications without amounts. Electron imports stay in this
 // file so the testable logic in @lifeos/platform-desktop never loads it.
 
-import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, safeStorage, shell, type WebContents } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, safeStorage, screen, shell, type WebContents } from 'electron';
 import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { planOcrWorker, superviseOcrWorker } from './ocr-worker.js';
+import { initialWindowSize } from './window-size.js';
 import { composeDesktop } from './compose.js';
 import { desktopModelConfig, ollamaAnswers } from './model-config.js';
 import { coreRequestFromIpc } from './ipc-request.js';
@@ -107,9 +108,11 @@ function main(): void {
       window.focus();
       return window;
     }
-    const created = new BrowserWindow(
-      windowOptions(join(__dirname, 'preload.cjs'), { platform: process.platform }),
-    );
+    const created = new BrowserWindow({
+      ...windowOptions(join(__dirname, 'preload.cjs'), { platform: process.platform }),
+      // A desktop size on every platform, clamped to the screen (Electron's default is 800x600).
+      ...initialWindowSize(screen.getPrimaryDisplay().workAreaSize),
+    });
     window = created;
     if (IS_MAC) {
       dressMacWindow(created);

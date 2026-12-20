@@ -47,6 +47,8 @@ export type ScreenResult =
 
 export interface ReceiptRow {
   endpoint: string;
+  /** The model the call named, for the Receipt. */
+  model?: string;
   fieldsSent: string[];
   notSent: string[];
   latencyMs: number;
@@ -224,6 +226,7 @@ export class ModelClient {
     // were previously unrecorded).
     this.receipt({
       endpoint: `${endpointBase(this.opts.baseUrl)}/chat/completions`,
+      model: this.opts.model,
       fieldsSent: [
         'model',
         'messages.role',

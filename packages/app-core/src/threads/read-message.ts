@@ -56,6 +56,7 @@ export async function readWithModel(deps: ThreadDeps, writer: ReplyWriter, input
       destination: 'model',
       provider: input.workspace.modelRoute === 'local' ? 'local_model' : 'hosted_model',
       endpoint: result.endpoint,
+      ...(result.model !== undefined && result.model !== '' ? { model: result.model } : {}),
       fieldsSent: ['masked_text'],
       notSent: ['amounts', 'dates', 'model numbers', 'links', 'emails', 'account numbers', 'secrets', 'attachments'],
       at: deps.nowIso(),

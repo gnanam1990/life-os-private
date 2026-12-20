@@ -113,6 +113,8 @@ export interface ScreenMeta {
 /** One model call a generation made, for its Receipt row (PRD US-13). No keys, no content. */
 export interface ScreenCall {
   endpoint: string;
+  /** The model the call named, for the Receipt (acceptance 0.1.0). Optional and additive. */
+  model?: string;
   fieldsSent: readonly string[];
   notSent: readonly string[];
   latencyMs: number;
@@ -150,8 +152,8 @@ export interface DraftWriter {
 // among the closed intent list and never acts. Every attempt that reached an endpoint reports it,
 // so the core can write the receipt row (fields sent: masked_text).
 export type MessageReaderResult =
-  | { status: 'ok'; output: unknown; endpoint: string; latencyMs: number }
-  | { status: 'failed'; endpoint: string; latencyMs: number }
+  | { status: 'ok'; output: unknown; endpoint: string; latencyMs: number; model?: string }
+  | { status: 'failed'; endpoint: string; latencyMs: number; model?: string }
   | { status: 'not_set_up' }
   | { status: 'route_denied' };
 

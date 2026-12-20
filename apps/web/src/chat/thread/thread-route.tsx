@@ -90,7 +90,8 @@ export function ThreadRoute({ transport, threadId, board, workspaces, disabledRe
   const open = caseId !== null && board !== null;
   return (
     <ThreadProvider transport={transport} threadId={threadId} caseId={caseId} workspaces={workspaces} openBoard={openBoard} openReceipt={openReceipt}>
-      <div className="flex min-h-0 flex-1">
+      {/* relative: the overlay board is placed inside this area, never over the banner above it. */}
+      <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <ThreadView transport={transport} thread={thread} workspace={workspace} disabledReason={disabledReason} />
         </div>

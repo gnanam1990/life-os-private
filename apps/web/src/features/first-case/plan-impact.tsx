@@ -14,6 +14,17 @@ export type PlanTemplate = 'repair_or_replace' | 'buy_or_wait';
 /** With private display on the slider moves over these steps, so no price is in its markup. */
 const PRIVATE_SLIDER_STEPS = 1000;
 const PRICE_STEP_MINOR = 100;
+// About 200 arrow presses cover the slider: one press of a 48,000 range moves 200, not 1.
+const SLIDER_PRESSES = 200;
+
+/** The round step (1, 2 or 5 times a power of ten, at least one major unit) nearest range / 200. */
+export function sliderStepMinor(maxMinor: number): number {
+  const raw = maxMinor / SLIDER_PRESSES;
+  if (!(raw > PRICE_STEP_MINOR)) return PRICE_STEP_MINOR;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const nearest = [1, 2, 5, 10].map((m) => m * power).reduce((best, s) => (Math.abs(s - raw) < Math.abs(best - raw) ? s : best));
+  return Math.max(PRICE_STEP_MINOR, nearest);
+}
 
 export interface PlanImpactProps {
   input: EngineInput;
@@ -107,7 +118,7 @@ export function PlanImpact({ input, template = 'repair_or_replace', componentNam
         'aria-valuetext': 'Hidden',
         toPrice: (v: number) => Math.round(((v / PRIVATE_SLIDER_STEPS) * sliderMax) / PRICE_STEP_MINOR) * PRICE_STEP_MINOR,
       }
-    : { max: sliderMax, step: PRICE_STEP_MINOR, value: currentPrice, 'aria-valuetext': undefined, toPrice: (v: number) => v };
+    : { max: sliderMax, step: sliderStepMinor(sliderMax), value: currentPrice, 'aria-valuetext': undefined, toPrice: (v: number) => v };
 
   return (
     <section>

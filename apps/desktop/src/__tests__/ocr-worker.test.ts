@@ -57,6 +57,9 @@ describe('planOcrWorker', () => {
     expect(plan.fix).toContain('python.org');
     expect(plan.fix.indexOf('python3.12 -m venv')).toBeGreaterThan(brew);
     expect(plan.fix).toContain(join(DATA, 'ocr-worker', '.venv', 'bin', 'pip'));
+    // Acceptance 0.1.0: it read "Run Get Python 3.12 first".
+    expect(plan.fix).not.toMatch(/Run Get/);
+    expect(plan.fix).toMatch(/^Invoice reading needs Python 3\.12 and its reader packages\. Get Python 3\.12 first \(brew install python@3\.12, or the installer from python\.org\)\. Then run python3\.12 -m venv /);
   });
 
   it('uses bin/python3 off Windows', () => {

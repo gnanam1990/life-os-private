@@ -175,6 +175,9 @@ export const ROUTE_CAPTIONS: Readonly<Record<string, string>> = {
   none: 'No model calls in this workspace',
 };
 
+/** The public README's setup steps for the invoice reader. Opened in the browser on desktop. */
+export const INVOICE_READER_HELP_URL = 'https://github.com/gnanam1990/life-os#invoice-reading';
+
 /** Invoice upload when the local reader does not run: what to do now, and how to turn it on. */
 export const INVOICE_READER_NOT_SET_UP =
   'Invoice reading is not set up on this device. Type the figures instead. To turn it on, install Python 3.12 and the reader packages as the README section "Invoice reading" shows, then restart Life OS.';

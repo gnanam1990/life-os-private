@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { apiGet, apiPatch, describeFailure } from '../api.js';
 import type { Transport } from '../transport.js';
 import { useLoad } from '../use-load.js';
+import { Masked, PrivateInput } from '../components/ui/masked.js';
 
 interface Preferences {
   APP_MARKET?: string;
@@ -50,14 +51,15 @@ export function PreferencesForm({ transport }: { transport: Transport }) {
     <form aria-label="Preferences" onSubmit={submit} key={JSON.stringify(current)}>
       <p>
         Market: {current.APP_MARKET ?? 'not set'} · Currency: {current.APP_CURRENCY ?? 'not set'} · Monid spend cap per lookup:{' '}
-        {current.MONID_MAX_COST !== undefined ? `${current.MONID_MAX_COST} USD` : 'not set'}
+        {current.MONID_MAX_COST !== undefined ? <Masked>{`${current.MONID_MAX_COST} USD`}</Masked> : 'not set'}
       </p>
       <label htmlFor="pref-market">Market (two letters)</label>
       <input id="pref-market" name="market" maxLength={2} autoComplete="off" defaultValue={current.APP_MARKET ?? ''} />
       <label htmlFor="pref-currency">Currency (three letters)</label>
       <input id="pref-currency" name="currency" maxLength={3} autoComplete="off" defaultValue={current.APP_CURRENCY ?? ''} />
       <label htmlFor="pref-cap">Monid spend cap per lookup (USD)</label>
-      <input id="pref-cap" name="maxCost" inputMode="decimal" autoComplete="off" defaultValue={current.MONID_MAX_COST !== undefined ? String(current.MONID_MAX_COST) : ''} />
+      {/* An amount: hidden under private display like every other figure (04-UIUX-SPEC 12). */}
+      <PrivateInput id="pref-cap" name="maxCost" inputMode="decimal" autoComplete="off" defaultValue={current.MONID_MAX_COST !== undefined ? String(current.MONID_MAX_COST) : ''} />
       <button type="submit">Save preferences</button>
       {message !== null ? <p role={message.kind}>{message.text}</p> : null}
     </form>

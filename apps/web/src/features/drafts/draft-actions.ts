@@ -68,7 +68,8 @@ export async function approvePreview(control: DraftStudioControl, preview: Draft
   if (!result.ok) {
     control.setStatus({
       kind: 'error',
-      text: `Drafting failed: ${result.error}. The editor remains available.`,
+      // A reason written as a sentence keeps its own full stop: never "draft.." (acceptance 0.1.0).
+      text: `Drafting failed: ${result.error.replace(/[.\s]+$/, '')}. The editor remains available.`,
     });
     return;
   }
