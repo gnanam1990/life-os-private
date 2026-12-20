@@ -401,6 +401,11 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
       if (!repos) return fail('LOCKED', 'vault unavailable');
       return deleteGrant(req, params['id'] as string, grantDeps(repos));
     }
+    if (method === 'GET' && path === '/v1/lock') {
+      // Opening the vault loads a lock that was engaged before the app last closed.
+      await reposFor(req.context.vaultId);
+      return ok({ locked: lockBlocks(lockByVault.get(req.context.vaultId) ?? null, 'outside_operation') });
+    }
     if (method === 'POST' && path === '/v1/lock') {
       const lock = engageLock(nowIso(), []);
       lockByVault.set(req.context.vaultId, lock);

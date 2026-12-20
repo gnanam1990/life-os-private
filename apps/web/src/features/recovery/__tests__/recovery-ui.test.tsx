@@ -193,3 +193,15 @@ describe('restore flow', () => {
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'recovery key rejected');
   });
 });
+
+describe('a lock that outlived the app (QA 0.1.0)', () => {
+  it('shows the app as locked when the service says it is locked on start', async () => {
+    const transport = transportWith({ '/v1/lock': envelope({ locked: true }) });
+    render(
+      <RecoveryShell transport={transport}>
+        <p>work</p>
+      </RecoveryShell>,
+    );
+    await waitFor(() => expect(screen.getByTestId('recovery-shell').getAttribute('data-locked')).toBe('true'));
+  });
+});

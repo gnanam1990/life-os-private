@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Transport } from '../../transport.js';
 import { unwrapEnvelope } from './api.js';
 import { recoveryDangerButtonClass, recoveryPrimaryButtonClass } from './ui-classes.js';
@@ -37,6 +37,10 @@ export function RecoveryShell({ transport, children, bar = true }: { transport: 
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A lock outlives a restart: read it once, so the bar and every screen show it.
+  useEffect(() => {
+    void transport.get('/v1/lock').then((r) => r.ok && lockSucceeded((r.value as { data?: unknown } | null)?.data) && setLocked(true));
+  }, [transport]);
 
   const state = useMemo<RecoveryLockState>(() => ({
     locked,
