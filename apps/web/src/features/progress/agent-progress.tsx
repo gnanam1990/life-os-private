@@ -82,11 +82,12 @@ function ProgressRow({
   const step = cleanStep(rawStep);
   return (
     <tr data-testid={`progress-step-${step.id}`} className="border-t border-line">
-      <th scope="row" className="max-w-56 px-4 py-3 text-left align-top font-medium">
+      {/* A step can be a long endpoint URL: it wraps anywhere inside its column, full text on hover. */}
+      <th scope="row" title={step.step} className="max-w-56 min-w-40 whitespace-normal px-4 py-3 text-left align-top font-medium [overflow-wrap:anywhere]">
         {step.step}
       </th>
-      <td className="px-4 py-3 align-top">{step.owner}</td>
-      <td className="px-4 py-3 align-top">{step.source}</td>
+      <td className="px-4 py-3 align-top whitespace-nowrap">{step.owner}</td>
+      <td className="px-4 py-3 align-top [overflow-wrap:anywhere]">{step.source}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">{step.checkedAt}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">
         {step.cost === null ? 'No cost' : <Masked>{displayMoney(step.cost)}</Masked>}

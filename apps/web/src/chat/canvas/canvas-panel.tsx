@@ -150,7 +150,7 @@ function CanvasHeader({
       <h2 id={titleId} className="min-w-0 flex-1 truncate text-card-title text-ink">
         {data !== null ? <Masked>{caseTitle(data.case.objective)}</Masked> : 'Board'}
       </h2>
-      {data !== null ? <CaseStateChip state={data.case.state} /> : null}
+      {data !== null ? <CaseStateChip state={data.case.state} detailed /> : null}
       <IconButton
         size="sm"
         label="Receipt"

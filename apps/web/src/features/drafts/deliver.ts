@@ -16,17 +16,36 @@ function downloadEml(message: HandoffMessageParts): { ok: true } | { ok: false; 
   return { ok: true };
 }
 
+/** The older copy path, for a page where the async clipboard is missing or not permitted. */
+function copyWithSelection(text: string): boolean {
+  if (typeof document.execCommand !== 'function') return false;
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.append(area);
+  area.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}
+
 export async function deliverToOwnerApp(
   channel: HandoffChannel,
   message: HandoffMessageParts,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (channel === 'copy') {
-    if (navigator.clipboard === undefined) return { ok: false, error: 'clipboard access is not available' };
     try {
+      if (navigator.clipboard === undefined) throw new Error('no async clipboard');
       await navigator.clipboard.writeText(message.body);
       return { ok: true };
     } catch {
-      return { ok: false, error: 'the draft could not be copied' };
+      return copyWithSelection(message.body) ? { ok: true } : { ok: false, error: 'this browser does not allow copying here. Select the text in the editor and copy it yourself' };
     }
   }
   if (channel === 'mailto') {

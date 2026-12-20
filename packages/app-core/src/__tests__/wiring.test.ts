@@ -254,6 +254,30 @@ describe('POST /v1/drafts', () => {
     expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local' })).error?.code).toBe('MODEL_ROUTE_NONE');
   });
 
+  // Video round, PRD US-13: the lifeos-draft call left the device with no Receipt row; the board
+  // call has written one since #66. Every draft call that reached an endpoint is now a row, under
+  // the case the studio sent, ok or failed; a refusal before any call writes none.
+  it('writes one Receipt row per draft call, under the case, ok or failed', async () => {
+    const endpoints = { hosted: { baseUrl: 'https://api.example.test/v1', model: 'gpt-x' }, local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } };
+    let answer: 'ok' | 'UNAVAILABLE' | 'NOT_SET_UP' = 'ok';
+    const writer: DraftWriter = {
+      draft: async () => (answer === 'ok' ? { ok: true, value: { text: 'Draft text' } } : { ok: false, error: answer }),
+      endpoints: () => endpoints,
+    };
+    const core = await freshCore({ draftWriter: writer });
+    const caseId = await openCase(core);
+    expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local', caseId })).data).toEqual({ text: 'Draft text' });
+    answer = 'UNAVAILABLE';
+    await call(core, 'POST', '/v1/drafts', { ...body, caseId });
+    answer = 'NOT_SET_UP';
+    await call(core, 'POST', '/v1/drafts', { ...body, caseId });
+    const receipts = ((await call(core, 'GET', '/v1/receipts')).data as { caseId: string | null; purpose?: string; provider: string; endpoint: string; status: string; fieldsSent: string[] }[]).filter((r) => r.purpose === 'draft');
+    expect(receipts).toHaveLength(2);
+    const local = receipts.find((r) => r.provider === 'local_model');
+    expect(local).toMatchObject({ caseId, endpoint: 'http://127.0.0.1:11434/v1/chat/completions', status: 'ok', fieldsSent: ['previewed_text'] });
+    expect(receipts.find((r) => r.provider === 'hosted_model')).toMatchObject({ caseId, endpoint: 'https://api.example.test/v1/chat/completions', status: 'failed' });
+  });
+
   it('GET /v1/drafts/endpoints names where drafts may go, and nothing without a writer', async () => {
     const endpoints = { local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } };
     const writer: DraftWriter = { draft: async () => ({ ok: false, error: 'NOT_SET_UP' }), endpoints: () => endpoints };

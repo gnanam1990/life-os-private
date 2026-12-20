@@ -8,7 +8,7 @@
 // OPENAI_DRAFT_MODEL, OPENAI_READER_MODEL, LOCAL_MODEL_BASE_URL, LOCAL_MODEL, LOCAL_READER_MODEL,
 // OPENAI_REASONING_EFFORT).
 
-import { DEFAULT_MODEL_NAMES, modelNamesFromEnv, type ModelNames } from '@lifeos/model';
+import { DEFAULT_MODEL_NAMES, isOnDevice, modelNamesFromEnv, type ModelNames } from '@lifeos/model';
 
 export const OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 export const HOSTED_BASE_URL = 'https://api.openai.com';
@@ -35,15 +35,8 @@ const clean = (value: string | undefined): string | undefined => {
   return trimmed === undefined || trimmed === '' ? undefined : trimmed;
 };
 
-/** True for an endpoint on this device (localhost, 127.x, ::1). */
-export function isOnDevice(baseUrl: string): boolean {
-  try {
-    const host = new URL(baseUrl).hostname;
-    return host === 'localhost' || host === '[::1]' || host === '::1' || /^127\./.test(host);
-  } catch {
-    return false;
-  }
-}
+/** True for an endpoint on this device (localhost, 127.x, ::1). Shared with the service host. */
+export { isOnDevice };
 
 export function desktopModelConfig(env: Env, ollamaAnswers: boolean): DesktopModelConfig {
   const baseUrl = clean(env['LIFEOS_MODEL_BASE_URL']) ?? (ollamaAnswers ? OLLAMA_BASE_URL : HOSTED_BASE_URL);

@@ -389,7 +389,7 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
     if (method === 'POST' && path === '/v1/drafts') {
       const repos = await reposFor(req.context.vaultId);
       if (!repos) return fail('LOCKED', 'vault unavailable');
-      return createDraft(req, { draftWriter: ports.draftWriter, workspaces: repos.workspaces });
+      return createDraft(req, { draftWriter: ports.draftWriter, workspaces: repos.workspaces, receipts: repos.receipts, nowIso, newId });
     }
     if (method === 'POST' && path === '/v1/grants') {
       const repos = await reposFor(req.context.vaultId);

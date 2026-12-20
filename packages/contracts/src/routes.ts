@@ -150,7 +150,7 @@ export const ROUTES: readonly RouteSpec[] = [
   { method: 'GET', path: '/v1/documents/{id}', request: z.undefined(), response: z.unknown() },
   { method: 'GET', path: '/v1/drafts/endpoints', request: z.undefined(), response: z.unknown() },
   { method: 'POST', path: '/v1/check-ins/run', request: z.undefined(), response: z.unknown() },
-  { method: 'POST', path: '/v1/drafts', request: z.strictObject({ purpose: z.enum(['reply', 'reminder', 'notice', 'quote_request']), route: z.enum(['text_with_preview', 'local']), previewedText: z.string(), previewHash: z.string() }), response: z.unknown() },
+  { method: 'POST', path: '/v1/drafts', request: z.strictObject({ caseId: z.string().regex(/^case_[0-9A-HJKMNP-TV-Z]{26}$/).optional(), purpose: z.enum(['reply', 'reminder', 'notice', 'quote_request']), route: z.enum(['text_with_preview', 'local']), previewedText: z.string(), previewHash: z.string() }), response: z.unknown() },
   { method: 'GET', path: '/v1/lock', request: z.undefined(), response: objectResponse(z.strictObject({ locked: z.boolean() })) },
   { method: 'POST', path: '/v1/lock', request: z.strictObject({ reason: z.string() }), response: objectResponse(z.strictObject({ locked: z.boolean() })) },
   { method: 'POST', path: '/v1/unlock', request: z.strictObject({ proof: z.string() }), response: objectResponse(z.strictObject({ locked: z.boolean() })) },

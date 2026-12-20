@@ -117,3 +117,49 @@ describe('untrusted source text', () => {
     );
   });
 });
+
+// Video round: "Copy draft" stayed disabled after the draft was written, until a recipient and a
+// subject were typed. M28 hand-off lists copy as a way out; copying a written draft needs only text.
+// The recorded hand-off (and Open mail app, Export .eml) still needs a recipient and a subject.
+describe('Copy draft', () => {
+  it('is enabled once the editor has text, and copies without recording a hand-off when no recipient is set', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void written.push(t) } });
+    const { transport, calls } = transportSpy();
+    render(
+      <DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} />,
+    );
+    const copy = screen.getByRole('button', { name: 'Copy draft' }) as HTMLButtonElement;
+    expect(copy.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Draft editor'), { target: { value: 'Hello, could you quote for the drain pump?' } });
+    expect(copy.disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Open mail app' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Export .eml' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(copy);
+    await waitFor(() => expect(written).toEqual(['Hello, could you quote for the drain pump?']));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Copied/);
+    expect(calls.some((c) => c.path === '/v1/actions/prepare')).toBe(false);
+  });
+});
+
+describe('Copy draft where the async clipboard is refused', () => {
+  it('falls back to the selection copy, and says so plainly when that fails too', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('denied')) } });
+    const copied: string[] = [];
+    const exec = (document as unknown as { execCommand?: unknown }).execCommand;
+    (document as unknown as { execCommand: (c: string) => boolean }).execCommand = (c: string) => (copied.push(c), true);
+    const { transport } = transportSpy();
+    render(<DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} />);
+    fireEvent.change(screen.getByLabelText('Draft editor'), { target: { value: 'Draft body' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Copied/);
+    expect(copied).toEqual(['copy']);
+    cleanup();
+    (document as unknown as { execCommand: () => boolean }).execCommand = () => false;
+    render(<DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} />);
+    fireEvent.change(screen.getByLabelText('Draft editor'), { target: { value: 'Draft body' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Select the text in the editor/);
+    (document as unknown as { execCommand: unknown }).execCommand = exec;
+  });
+});

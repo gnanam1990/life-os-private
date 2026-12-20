@@ -117,3 +117,18 @@ describe('agent progress phone layout', () => {
     }
   });
 });
+
+// Video round: a long endpoint URL in the Step column ran over "local_model" in the Owner column,
+// because the case tab's table styles keep header cells on one line. The step text now wraps
+// anywhere and carries the full text as its title.
+describe('agent progress with a long step', () => {
+  it('wraps the step text and keeps the full text in a title', () => {
+    const url = 'http://127.0.0.1:11434/v1/chat/completions?model=lifeos-screen&reasoning=none';
+    render(<AgentProgress steps={[step({ step: url, owner: 'local_model' })]} />);
+    const cell = screen.getByRole('rowheader', { name: url });
+    expect(cell.getAttribute('title')).toBe(url);
+    expect(cell.className).toContain('whitespace-normal');
+    expect(cell.className).toContain('[overflow-wrap:anywhere]');
+    expect(screen.getByText('local_model')).toBeTruthy();
+  });
+});

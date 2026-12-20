@@ -58,6 +58,7 @@ export async function approvePreview(control: DraftStudioControl, preview: Draft
   // The approved preview's route travels with the request so the service drafts
   // on the endpoint the owner saw named, never a different one.
   const result = await requestDraft(control.transport, {
+    caseId: control.caseId,
     purpose: control.purpose,
     route: preview.route,
     previewedText: preview.exactText,
@@ -118,6 +119,21 @@ async function recordHandoff(
   }
   control.setStatus({ kind: 'info', text: 'Handed off, not sent. The case stays in Waiting.' });
   return true;
+}
+
+/**
+ * Copy needs only the draft text. With a recipient and a subject it is recorded as a hand-off, as
+ * before; without them the text is copied and nothing is recorded (M28 step 4: copy is a way out).
+ */
+export async function copyDraft(control: DraftStudioControl): Promise<void> {
+  if (control.recipient.trim() !== '' && control.subject.trim() !== '') return completeHandoff(control, 'copy');
+  control.setStatus(null);
+  const copied = await deliverToOwnerApp('copy', { recipient: control.recipient, subject: control.subject, body: control.draftText });
+  control.setStatus(
+    copied.ok
+      ? { kind: 'info', text: 'Copied. Nothing was sent or recorded. Add a recipient and a subject to record a hand-off.' }
+      : { kind: 'error', text: `Not copied: ${copied.error}.` },
+  );
 }
 
 /** Copy and .eml export: the browser reports whether they worked, so the hand-off is recorded at once. */

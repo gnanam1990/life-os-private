@@ -134,6 +134,21 @@ describe('Receipt', () => {
     expect(screen.getByRole('main').textContent).not.toContain('\u2022\u2022\u2022');
   });
 
+  // Video round: at a 1440-wide board panel the Fields column was clipped. The table now sits in a
+  // sideways-scrolling frame and long endpoint and field text wraps, with the full text as a title.
+  it('scrolls sideways instead of clipping, and wraps long endpoint and field text', async () => {
+    const long = { id: 'call_3', destination: 'model', provider: 'local_model', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', fieldsSent: ['case_objective', 'option_costs', 'budget_state', 'allowed_ids'], notSent: [], at: '2026-12-19T10:00:00Z', latencyMs: 9000, billedCostUsd: null, status: 'ok' };
+    render(<App transport={fakeTransport({ '/v1/receipts': envelope([long]) })} initialView="receipt" />);
+    const endpoint = await screen.findByText('http://127.0.0.1:11434/v1/chat/completions');
+    const table = screen.getByRole('table', { name: 'Outside calls' });
+    expect(table.parentElement?.className).toContain('overflow-x-auto');
+    expect(endpoint.getAttribute('title')).toBe(long.endpoint);
+    expect(endpoint.className).toContain('[overflow-wrap:anywhere]');
+    const fields = screen.getByText('case_objective, option_costs, budget_state, allowed_ids');
+    expect(fields.className).toContain('[overflow-wrap:anywhere]');
+    expect(fields.className).toContain('min-w-40');
+  });
+
   it('private display hides amounts on Receipt (T26)', async () => {
     render(<App transport={fakeTransport()} initialView="receipt" privateDisplay={true} />);
     await screen.findByText('/v1/lookup');

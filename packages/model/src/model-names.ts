@@ -43,3 +43,13 @@ export function modelNamesFromEnv(env: Env, hostedModel?: string): ModelNames {
     localReader: clean(env['LOCAL_READER_MODEL']) ?? DEFAULT_MODEL_NAMES.reader,
   };
 }
+
+/** True for a model endpoint on this device (localhost, 127.x, ::1), which takes no key. */
+export function isOnDevice(baseUrl: string): boolean {
+  try {
+    const host = new URL(baseUrl).hostname;
+    return host === 'localhost' || host === '[::1]' || host === '::1' || /^127\./.test(host);
+  } catch {
+    return false;
+  }
+}

@@ -2,6 +2,8 @@ import type { Transport } from '../../transport.js';
 import type { TextDraftRoute } from '@lifeos/model/drafts';
 
 export interface ServiceDraftRequest {
+  /** The case drafted for, so the draft call's Receipt row is listed under it. */
+  caseId?: string;
   purpose: 'reply' | 'reminder' | 'notice' | 'quote_request';
   route: TextDraftRoute;
   previewedText: string;
@@ -35,6 +37,7 @@ export async function requestDraft(
   input: ServiceDraftRequest,
 ): Promise<ServiceDraftResult> {
   const res = await transport.post('/v1/drafts', {
+    ...(input.caseId !== undefined ? { caseId: input.caseId } : {}),
     purpose: input.purpose,
     route: input.route,
     previewedText: input.previewedText,

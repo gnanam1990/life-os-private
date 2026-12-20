@@ -297,4 +297,4 @@ export class ModelClient {
 }
 
 export { createScreenGenerator, type ScreenGeneratorOptions } from './screen-generator.js';
-export { DEFAULT_MODEL_NAMES, modelNamesFromEnv, type ModelNames } from './model-names.js';
+export { DEFAULT_MODEL_NAMES, isOnDevice, modelNamesFromEnv, type ModelNames } from './model-names.js';

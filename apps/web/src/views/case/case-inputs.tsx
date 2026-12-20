@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useId, type FormEvent } from 'react';
 import { type FormPrefill } from '@lifeos/core';
 import { typedDay } from '../../chat/format.js';
 import { displayMoney } from '../../components/ui/amount.js';
@@ -65,9 +65,26 @@ export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps 
   );
 }
 
+/** Days a repair quote is assumed to stay valid when the owner gave no date (D-quote-valid-default). */
+export const QUOTE_VALID_DAYS = 30;
+
+/** The local day QUOTE_VALID_DAYS after `now`, as YYYY-MM-DD for a date input. */
+export function defaultQuoteValidUntil(now: Date): string {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + QUOTE_VALID_DAYS);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
 export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
+  const validHelpId = useId();
   const currency = data.case.currency;
+  // A sentence rarely names how long a quote holds. The date starts from the message, then the
+  // stored quote, then an estimate the owner can change before saving.
+  const typedDate = prefill?.date ?? null;
+  const storedDate = data.quote !== null && data.quote.validUntil !== null ? data.quote.validUntil.slice(0, 10) : null;
+  const estimated = typedDate === null && storedDate === null;
+  const startDate = typedDate ?? storedDate ?? defaultQuoteValidUntil(new Date());
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -94,8 +111,13 @@ export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & P
         Includes (comma separated) <input name="includes" />
       </label>
       <label>
-        Valid until <input name="validUntil" type="date" required defaultValue={prefill?.date ?? undefined} />
+        Valid until <input name="validUntil" type="date" required defaultValue={startDate} aria-describedby={validHelpId} />
       </label>
+      <small id={validHelpId}>
+        {estimated
+          ? `Estimated: ${QUOTE_VALID_DAYS} days from today. Change it to the date the shop gave, if it gave one.`
+          : 'The last day the shop holds this price. After it the repair reads Stale.'}
+      </small>
       <button type="submit" disabled={busy}>Save quote</button>
       {error !== null ? <p role="alert">{error}</p> : null}
     </form>
