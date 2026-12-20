@@ -73,7 +73,9 @@ describe('Today', () => {
 
   it('private display renders Today without leaking amounts or names (T26)', async () => {
     render(<App transport={fakeTransport(CASE_WITH_AMOUNTS)} initialView="today" privateDisplay={true} />);
-    await screen.findByText('Repair or replace the washer');
+    // The typed case title is masked too (04-UIUX-SPEC 12.1): the row shows the mask, not the text.
+    await screen.findAllByText('Hidden');
+    expect(document.body.textContent).not.toContain('Repair or replace the washer');
     const main = screen.getByRole('main');
     expect(main.querySelector('[data-testid="row-amount"]')).toBeNull();
     expect(main.querySelector('[data-testid="row-owner"]')).toBeNull();
