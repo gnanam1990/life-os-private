@@ -14,7 +14,7 @@ import { BudgetMissingNote } from '../../features/first-case/plan-impact.js';
 import { budgetMissing, CALCULATED_TEMPLATES, engineInputFor, optionWord, type CasePayload } from '../../views/case/case-data.js';
 import { opinionsFor, scenariosFor } from '../../views/case/judgement-tabs.js';
 import { lookup, CARD_TYPES } from '../copy.js';
-import { exactTime, relativeTime, shortDate } from '../format.js';
+import { exactTime, relativeTime, shortDate, typedDay } from '../format.js';
 import { useThreadContext } from '../thread-context.js';
 import type { CardPart } from '../types.js';
 import { CardMenu } from './card-menu.js';
@@ -84,7 +84,7 @@ export function QuoteSummary({ part, payload }: { part: CardPart; payload: CaseP
         </>
       }
       meta={[
-        { label: 'Valid until', value: shortDate(q.validUntil) },
+        { label: 'Valid until', value: typedDay(q.validUntil) },
         ...(q.includes.length > 0 ? [{ label: 'Includes', value: <Masked>{q.includes.join(', ')}</Masked> }] : []),
       ]}
       caption={<StaleCaption part={part} record={q} />}

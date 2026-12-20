@@ -11,6 +11,7 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
   const { busy, error, setError, run } = useWrite(reload);
   const [saved, setSaved] = useState<string | null>(null);
   const urlHelpId = useId();
+  const deliveryHelpId = useId();
   const currency = data.case.currency;
   // In a chat card the item and the price may start from the owner's message
   // ("Washing machine stopped spinning ... new one 32000").
@@ -21,8 +22,12 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
     event.preventDefault();
     const formEl = event.currentTarget;
     const form = new FormData(formEl);
+    if (formText(form, 'title').length === 0) return setError('Add the item, then save.');
+    if (formText(form, 'seller').length === 0) return setError('Add the store or shop that gave this price, then save.');
     const price = toMinor(formText(form, 'price'));
     if (price === null) return setError('Enter the price as a number.');
+    const url = formText(form, 'url');
+    if (url.length > 0 && !/^https?:\/\/.+/.test(url)) return setError('A link starts with http:// or https://. Leave it empty if there is none.');
     const optional = (name: string): { amountMinor: number; currency: string } | undefined | null => {
       const text = formText(form, name);
       if (text.length === 0) return undefined;
@@ -32,7 +37,6 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
     const extras = { delivery: optional('delivery'), installation: optional('installation'), discount: optional('discount') };
     if (Object.values(extras).some((v) => v === null)) return setError('Delivery, installation and discount must be numbers when given.');
     // The link is optional: a shop's spoken quote has none (D-offer-url-optional).
-    const url = formText(form, 'url');
     const body = {
       title: formText(form, 'title'),
       seller: formText(form, 'seller'),
@@ -49,7 +53,8 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
     });
   };
   return (
-    <form id="enter-offer" aria-label="Enter an offer" onSubmit={submit}>
+    // noValidate: a missing field gets this form's own message, not a browser bubble.
+    <form id="enter-offer" aria-label="Enter an offer" onSubmit={submit} noValidate>
       <h2>Enter an offer</h2>
       <PrefillNote prefill={fromMessage} currency={currency} />
       <label>
@@ -62,8 +67,9 @@ export function OfferForm({ transport, data, reload, prefill }: CaseTabProps & P
         Price ({currency}) <input name="price" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
       </label>
       <label>
-        Delivery ({currency}) <input name="delivery" inputMode="decimal" />
+        Delivery ({currency}) <input name="delivery" inputMode="decimal" aria-describedby={deliveryHelpId} />
       </label>
+      <small id={deliveryHelpId}>Enter 0 if delivery is free. Without a delivery figure this offer stays incomplete and is not ranked.</small>
       <label>
         Installation ({currency}) <input name="installation" inputMode="decimal" />
       </label>

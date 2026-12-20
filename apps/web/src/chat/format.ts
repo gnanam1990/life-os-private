@@ -36,6 +36,15 @@ export function shortDate(value: string, timeZone = deviceTimeZone()): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'UTC' : timeZone, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
+/**
+ * A day the owner typed and the core stored as the end of that day in UTC ("valid until
+ * 2027-01-15" is kept as 2027-01-15T23:59:59Z). Shown as the day typed, in any time zone.
+ */
+export function typedDay(value: string): string {
+  const day = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1];
+  return shortDate(day ?? value);
+}
+
 /** "2 hours ago", "just now", "3 days ago" */
 export function relativeTime(iso: string, nowMs = Date.now()): string {
   if (!valid(iso)) return '';

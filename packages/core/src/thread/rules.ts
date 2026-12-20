@@ -36,7 +36,8 @@ const RULES: readonly Rule[] = [
   { intent: 'show_receipt', pattern: /\b(receipts?|what (left|leaves|was shared)|outside calls?|what did you send)\b/i, weight: 3 },
   { intent: 'show_approvals', pattern: /\b(approvals?|waiting for (my )?(approval|sign[- ]?off))\b/i, weight: 3 },
   { intent: 'lookup_prices', pattern: /\b(look ?up|check|find|search|get)\b[^.?!]*\bprices?\b|\bprices? (for|of)\b|\bhow much (is|are|does|do)\b/i, weight: 3 },
-  { intent: 'lookup_repair_shops', pattern: /\brepair (shops?|services?|cent(re|er)s?)\b|\bwho can (fix|repair)\b|\bnearby repair\b/i, weight: 4 },
+  // "The repair shop quoted 6,500" tells what a shop said; it is not a request to find one.
+  { intent: 'lookup_repair_shops', pattern: /\brepair (shops?|services?|cent(re|er)s?)\b(?!\s+(quoted|quotes|said|says|told|charged|charges|wants|asked|estimated))|\bwho can (fix|repair)\b|\bnearby repair\b/i, weight: 4 },
   { intent: 'show_compare', pattern: /\b(compare|comparison|offers|side by side)\b/i, weight: 3 },
   { intent: 'set_envelope', pattern: /\b(budget|money available|envelope|i (have|can spend))\b/i, weight: 2, needsSlot: ['amount', 'number'] },
   { intent: 'show_plan_impact', pattern: /\b(plan impact|budget impact|can i afford|afford it|impact on (my )?(budget|plan))\b/i, weight: 3 },
@@ -57,7 +58,7 @@ const RULES: readonly Rule[] = [
   {
     intent: 'open_case',
     pattern:
-      /\b(open (a |another )?(new )?case|new case|start a case|broken|broke|noisy|stopped working|not working|won'?t (start|turn on)|leak(s|ing)?|repair|fix|replace|should i (buy|get|renew|cancel|book)|thinking (of|about) (buying|getting|booking)|renew(al)?|cancel|refund|money back|subscription|planning a trip)\b/i,
+      /\b(open (a |another )?(new )?case|new case|start a case|broken|broke|noisy|stopped working|stopped [a-z]+ing|not working|won'?t (start|turn on)|leak(s|ing)?|repair|fix|replace|should i (buy|get|renew|cancel|book)|thinking (of|about) (buying|getting|booking)|renew(al)?|cancel|refund|money back|subscription|planning a trip)\b/i,
     weight: 3,
     withoutCase: true,
   },
@@ -106,6 +107,12 @@ export function resolveIntentByRules(input: RuleInput): RuleResult {
       weight += 1;
     }
     scores.set(rule.intent, (scores.get(rule.intent) ?? 0) + weight);
+  }
+  // With no case yet, a message that describes a problem opens the case; a budget or plan word
+  // in it is one of the case's figures (prefilled on its form card), not a separate ask.
+  if (!input.threadHasCase && scores.has('open_case')) {
+    scores.delete('set_envelope');
+    scores.delete('show_plan_impact');
   }
   // A typed figure with a budget word beats a plain "show the plan" reading.
   if (scores.has('set_envelope') && scores.has('show_plan_impact')) scores.delete('show_plan_impact');

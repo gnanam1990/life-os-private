@@ -27,7 +27,7 @@ describe('formPrefill', () => {
     // 03/04/2027 could be March or April: the owner types it in the form.
     expect(formPrefill('valid until 03/04/2027', TODAY).date).toBeNull();
     expect(formPrefill('valid until 31 February 2027', TODAY).date).toBeNull();
-    expect(formPrefill('add a repair quote', TODAY)).toEqual({ amount: null, date: null, offer: null, item: null });
+    expect(formPrefill('add a repair quote', TODAY)).toEqual({ amount: null, date: null, offer: null, budget: null, item: null });
     // A model number is not an amount.
     expect(formPrefill('model WM14N200 needs a quote', TODAY).amount).toBeNull();
   });
@@ -38,13 +38,27 @@ describe('caseFigures', () => {
     expect(caseFigures('Washing machine stopped spinning. Repair quote 4500, new one 32000. Repair or replace?')).toEqual({
       repair: { value: '4500', currency: null },
       replace: { value: '32000', currency: null },
+      budget: null,
     });
     expect(caseFigures('the repair costs 180 EUR, a replacement is 640 EUR')).toEqual({
       repair: { value: '180', currency: 'EUR' },
       replace: { value: '640', currency: 'EUR' },
+      budget: null,
     });
-    expect(caseFigures('my dishwasher is broken')).toEqual({ repair: null, replace: null });
-    expect(caseFigures('it costs 300')).toEqual({ repair: null, replace: null });
+    expect(caseFigures('my dishwasher is broken')).toEqual({ repair: null, replace: null, budget: null });
+    expect(caseFigures('it costs 300')).toEqual({ repair: null, replace: null, budget: null });
+  });
+
+  it('reads the budget the owner names, apart from the repair and replacement figures', () => {
+    const text = 'Our washing machine stopped draining. The repair shop quoted ₹6,500 to replace the drain pump. A new front-loader costs ₹32,000. My budget this month is ₹40,000.';
+    expect(caseFigures(text)).toEqual({
+      repair: { value: '6500', currency: 'INR' },
+      replace: { value: '32000', currency: 'INR' },
+      budget: { value: '40000', currency: 'INR' },
+    });
+    expect(formPrefill(text, TODAY).budget).toEqual({ value: '40000', currency: 'INR' });
+    expect(caseFigures('I can spend 25000 on this').budget).toEqual({ value: '25000', currency: null });
+    expect(formPrefill('Repair quote 4500', TODAY).budget).toBeNull();
   });
 
   it('gives the quote form the repair figure when the message names both', () => {

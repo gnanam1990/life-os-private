@@ -45,6 +45,20 @@ describe('resolveIntentByRules', () => {
     expect(intentOf(text, true)).toBe('open_case');
   });
 
+  // The landing page's one sentence: a problem, a repair quote, a new price and the budget.
+  // With no case yet, it opens one; the figures become the case's form cards.
+  it.each([
+    'Our washing machine stopped draining. The repair shop quoted ₹6,500 to replace the drain pump. A new front-loader costs ₹32,000. My budget this month is ₹40,000.',
+    'The fridge stopped cooling. Repair quote 4500, a new one is 32000, my budget is 40000.',
+    'My geyser is leaking and my budget is 20000',
+  ])('a problem described with its figures and a budget opens a case: %s', (text) => {
+    expect(intentOf(text, false)).toBe('open_case');
+  });
+
+  it('a budget alone in a thread with a case still sets the budget', () => {
+    expect(intentOf('My budget this month is ₹40,000.', true)).toBe('set_envelope');
+  });
+
   it('a quote needs a case and a figure', () => {
     expect(intentOf('repair quote 240', false)).not.toBe('add_quote');
     expect(intentOf('the quote looks fine', true)).not.toBe('add_quote');

@@ -150,18 +150,22 @@ const openCase: Handler = async (h) => {
 };
 
 /**
- * Figures the owner gave in the message that opened the case ("repair quote 4500, new one 32000")
+ * Figures the owner gave in the message that opened the case ("repair quote 4500, new one 32000,
+ * budget 40000")
  * come back as form cards filled in from that message. Nothing is stored until the owner saves.
  */
 async function figureForms(h: HandlerContext, theCase: Case): Promise<void> {
   const figures = caseFigures(h.text);
-  if (figures.repair === null && figures.replace === null) return;
+  if (figures.repair === null && figures.replace === null && figures.budget === null) return;
   await h.writer.line('figures_to_confirm');
   if (figures.repair !== null) {
     await h.writer.add({ kind: 'card', template: 'form', cardType: 'quote_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
   }
   if (figures.replace !== null) {
     await h.writer.add({ kind: 'card', template: 'form', cardType: 'offer_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
+  }
+  if (figures.budget !== null) {
+    await h.writer.add({ kind: 'card', template: 'form', cardType: 'envelope_form', ref: { kind: 'case', id: theCase.id }, revisionAtPost: theCase.revision });
   }
 }
 

@@ -527,4 +527,20 @@ describe('figures in the message that opens a case', () => {
     expect(payload.quote ?? null).toBeNull();
     await h.core.dispose();
   });
+
+  it('the landing sentence opens a repair case with quote, offer and budget cards, storing nothing', async () => {
+    const h = await harness();
+    const id = await h.newThread();
+    const reply = await h.say(
+      id,
+      'Our washing machine stopped draining. The repair shop quoted ₹6,500 to replace the drain pump. A new front-loader costs ₹32,000. My budget this month is ₹40,000.',
+    );
+    expect(kinds(reply)).toEqual(['line', 'card:case_summary', 'step:preparing_view:done', 'openui', 'line', 'card:quote_form', 'card:offer_form', 'card:envelope_form']);
+    expect(lineKeys(reply)).toEqual(['case_opened', 'figures_to_confirm']);
+    const caseId = ((await h.call('GET', `/v1/threads/${id}`)).data as { thread: Thread }).thread.caseId!;
+    const payload = (await h.call('GET', `/v1/cases/${caseId}`)).data as { case: { template: string }; envelope: unknown };
+    expect(payload.case.template).toBe('repair_or_replace');
+    expect(payload.envelope ?? null).toBeNull();
+    await h.core.dispose();
+  });
 });

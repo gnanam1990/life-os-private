@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { type FormPrefill } from '@lifeos/core';
-import { shortDate } from '../../chat/format.js';
+import { typedDay } from '../../chat/format.js';
 import { displayMoney } from '../../components/ui/amount.js';
 import { apiPatch, apiPost, apiPut, withRevision } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
@@ -36,6 +36,9 @@ export function PrefillNote({ prefill, currency }: { prefill: FormPrefill | null
 export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps & PrefillProps) {
   const { busy, error, setError, run } = useWrite(reload);
   const currency = data.case.currency;
+  // A message that names a budget ("my budget is 40,000") fills the budget with that figure, not
+  // with its first amount (which may be the repair quote).
+  const fromMessage = prefill !== null && prefill !== undefined ? { ...prefill, amount: prefill.budget ?? prefill.amount } : prefill;
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -49,9 +52,9 @@ export function EnvelopeForm({ transport, data, reload, prefill }: CaseTabProps 
     <form aria-label="Budget" onSubmit={submit}>
       <h2>Budget</h2>
       {data.envelope !== null ? <p>Stored: {displayMoney(data.envelope.amount)}, tight below {displayMoney(data.envelope.tightMargin)} (owner-entered)</p> : <p>No budget entered yet.</p>}
-      <PrefillNote prefill={prefill} currency={currency} />
+      <PrefillNote prefill={fromMessage} currency={currency} />
       <label>
-        Money available ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />
+        Money available ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
       </label>
       <label>
         Tight below ({currency}) <input name="tightMargin" inputMode="decimal" />
@@ -70,16 +73,19 @@ export function QuoteForm({ transport, data, reload, prefill }: CaseTabProps & P
     const form = new FormData(event.currentTarget);
     const amount = toMinor(formText(form, 'amount'));
     const validUntil = formText(form, 'validUntil');
-    if (amount === null || validUntil.length === 0) return setError('Enter the quote as a number and the date it is valid until.');
+    if (amount === null) return setError('Enter the quote as a number, for example 6500.');
+    if (validUntil.length === 0) return setError('Add the date the quote is valid until, then save.');
     const includes = formText(form, 'includes').split(',').map((s) => s.trim()).filter((s) => s.length > 0);
     const path = `/v1/cases/${data.case.id}/quote`;
     const body = { amount: money(amount, currency), includes, validUntil };
     void run(() => apiPut(transport, data.quote === null ? path : withRevision(path, data.quote.revision), body));
   };
   return (
-    <form aria-label="Repair quote" onSubmit={submit}>
+    // noValidate: a missing field gets this form's own message, not a browser bubble that a chat
+    // card can hide.
+    <form aria-label="Repair quote" onSubmit={submit} noValidate>
       <h2>Repair quote</h2>
-      {data.quote !== null ? <p>Stored: {displayMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${shortDate(data.quote.validUntil)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
+      {data.quote !== null ? <p>Stored: {displayMoney(data.quote.amount)}{data.quote.validUntil !== null ? `, valid until ${typedDay(data.quote.validUntil)}` : ''} (owner-entered)</p> : <p>No quote entered yet.</p>}
       <PrefillNote prefill={prefill} currency={currency} />
       <label>
         Quote ({currency}) <input name="amount" inputMode="decimal" required defaultValue={prefillAmount(prefill, currency)} />

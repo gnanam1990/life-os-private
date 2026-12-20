@@ -30,7 +30,26 @@ function StandardTag({ reason }: { reason: string }) {
   return <StandardNote reason={reason} className="mb-3" />;
 }
 
-export function OpenUiBlock({ part }: { part: OpenUiPart }) {
+/** The newest time any record of the case was written: the case, its quote, budget, offers, parts. */
+export function latestCaseChange(payload: CasePayload): string | null {
+  const records: unknown[] = [payload.case, payload.quote, payload.envelope, payload.decision, ...payload.offers, ...payload.tripComponents];
+  let latest: string | null = null;
+  for (const record of records) {
+    if (typeof record !== 'object' || record === null) continue;
+    for (const key of ['updatedAt', 'createdAt'] as const) {
+      const at = (record as Record<string, unknown>)[key];
+      if (typeof at === 'string' && (latest === null || at > latest)) latest = at;
+    }
+  }
+  return latest;
+}
+
+/**
+ * `postedAt` is when the message holding this block was written. A generated board fixes its
+ * stance lines when it is made; once a figure is saved after that, the block says so and points
+ * at the board, which always computes from the stored figures.
+ */
+export function OpenUiBlock({ part, postedAt }: { part: OpenUiPart; postedAt?: string }) {
   const ctx = useOptionalThreadContext();
   const payload = ctx?.casePayload?.state === 'ready' ? ctx.casePayload.data : null;
   if (ctx?.casePayload?.state === 'loading') return <CardSkeleton template="board" />;
@@ -68,8 +87,15 @@ export function OpenUiBlock({ part }: { part: OpenUiPart }) {
   // Each reason is the real one: the case did not load, or the program failed the same check here.
   if (payload === null || ctx === null) return standard(lookup(FALLBACK_REASONS, 'case_unavailable'));
   if (!verdict.ok) return standard(lookup(FALLBACK_REASONS, 'invalid_here'));
+  const changed = latestCaseChange(payload);
+  const outdated = postedAt !== undefined && changed !== null && changed > postedAt;
   return (
     <BoardCard title="Compare offers" onOpenBoard={ctx.threadId !== null ? () => ctx.openBoard('compare') : undefined}>
+      {outdated ? (
+        <p role="note" className="m-0 mb-3 text-small text-ink-2">
+          Made before your latest figures. The opinions here may be out of date; Open board shows the current ones.
+        </p>
+      ) : null}
       <RenderGuard fallback={<StandardTag reason={lookup(FALLBACK_REASONS, 'render_failed')} />}>
         <CaseData payload={payload} transport={ctx.transport} reload={ctx.casePayload?.reload ?? (() => {})}>
           <ThreadClip>

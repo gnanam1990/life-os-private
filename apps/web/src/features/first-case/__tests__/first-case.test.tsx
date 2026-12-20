@@ -119,6 +119,8 @@ describe('T04: delivery cost missing', () => {
     input.replacement = { ...input.replacement!, delivery: { value: null, label: 'missing', observedAt: '2026-12-19T08:00:00Z' } };
     render(<PlanImpact input={input} />);
     expect(screen.getByTestId('scenario-replace-state').textContent).toContain('Incomplete');
+    // QA 0.1.0: the row says which figure is missing and how to fill it, instead of a bare state.
+    expect(screen.getByText(/delivery fee is missing/i)).toBeTruthy();
   });
 });
 
