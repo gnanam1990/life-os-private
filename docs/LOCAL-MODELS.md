@@ -6,8 +6,9 @@ are in [`tools/local-model/README.md`](../tools/local-model/README.md).
 
 ## Models in use
 
-The app makes three model calls. Each has its own Ollama name, created by
-`tools/local-model/setup-models.ps1`:
+The app makes three model calls. Each has its own Ollama name, created by the
+desktop app's setup card or by `tools/local-model/setup-models.ps1` / `.sh` (see
+[Getting the models](#getting-the-models)):
 
 | Agent | Ollama name | Model | Why |
 |---|---|---|---|
@@ -18,11 +19,57 @@ The app makes three model calls. Each has its own Ollama name, created by
 | Fallback when a trained file is missing | `gemma4:12b`, `gemma4:e4b` | as is | the models used before the task adapters |
 
 The adapters, data, scores and how they were trained are in
-[`tools/local-model/task/RESULTS.md`](../tools/local-model/task/RESULTS.md). The
-three GGUF files are not in the repo. `setup-models.ps1` looks for them in
-`%USERPROFILE%\.lifeos\task-models\gguf`, checks each one against the sha256 in
-`tools/local-model/ollama/task/manifest.json`, and falls back to the untrained
-model for any file that is missing or does not match.
+[`tools/local-model/task/RESULTS.md`](../tools/local-model/task/RESULTS.md).
+
+## Getting the models
+
+The three GGUF files are not in the repo. They are published on the GitHub release
+[`models-v1`](https://github.com/gnanam1990/life-os/releases/tag/models-v1), public, no
+sign-in. GitHub allows 2 GB per file, so each 2.78 GB file is split into two parts
+(`<file>.part00`, `<file>.part01`, 1,391,723,504 bytes each); joined, they are the
+original file. `SHA256SUMS` on the release lists both parts and the whole file.
+`tools/local-model/ollama/task/manifest.json` holds the release address, the part
+names, sizes and sha256 of every part and of every whole file, and the chat template
+and parameters the models are created with. It is the one place all three setup paths
+read.
+
+**Desktop app (Windows and macOS).** On launch, when Ollama answers at
+`127.0.0.1:11434` and any of `lifeos-read`, `lifeos-screen` or `lifeos-draft` is
+missing, a card offers "Set up the local models", naming the size (8.4 GB) and the
+source (github.com/gnanam1990/life-os). The same card is in Settings, Connections.
+Nothing is downloaded until the owner clicks (UIUX principle 8). "Not now" closes the
+launch card for this run; "Don't ask again" closes it for good. After the click, for
+each missing model in turn, the main process (`apps/desktop/src/model-setup/`):
+
+1. checks there is room (the parts plus Ollama's copy, plus 0.5 GB);
+2. downloads both parts into the app's data folder (`model-downloads`), resuming a part
+   that stopped with an HTTP `Range` request;
+3. checks each part and then the joined file against the manifest, reading them as a
+   stream;
+4. uploads the joined file to Ollama as one blob (`POST /api/blobs/sha256:<whole>`, the
+   two parts streamed one after the other; skipped when Ollama already has that blob);
+5. creates the model with `POST /api/create`: `{"model", "files": {"<file>.gguf":
+   "sha256:<whole>"}, "template", "parameters", "stream": false}` (Ollama 0.40.16
+   `docs/api.md`), with the template and parameters of `qwen35.Modelfile.in`;
+6. deletes the downloaded parts.
+
+The card shows progress (downloading, checking, adding to Ollama) and, when something
+goes wrong, says so in plain words: not enough disk space (with the numbers), a file
+that did not match its checksum (it is deleted and fetched again on the next click),
+a download that stopped (the next click carries on), or Ollama that stopped answering.
+When Ollama is not installed or not running, the card says so and links to
+<https://ollama.com/download>. Each download is recorded in `model-downloads.json` in
+the app's data folder and listed under the card in Connections (time, URL, size,
+result). The app already routes each agent to its model when Ollama answers, so the
+models are used as soon as they exist.
+
+**Scripts.** `tools/local-model/setup-models.ps1` (Windows) and
+`tools/local-model/setup-models.sh` (macOS, Linux; needs `ollama`, `curl` and `node`)
+look for each file in `~/.lifeos/task-models/gguf` (`-GgufDir`, `--gguf-dir`). A file
+that is not there is downloaded from the release with `curl -C -` (which resumes),
+each part is checked, the parts are joined into that folder and deleted, and the whole
+file is checked. A model whose file cannot be downloaded or does not match falls back
+to the untrained model. `-NoDownload` / `--no-download` skips the download.
 
 Ollama 0.40 cannot share one base between adapters, so each agent is a merged
 model of its own. All three take about 3.5 GB of VRAM each when loaded, so they

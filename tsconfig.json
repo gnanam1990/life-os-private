@@ -18,7 +18,8 @@
       "DOM.Iterable"
     ],
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "resolveJsonModule": true
   },
   "include": [
     "packages/*/src/**/*.ts",

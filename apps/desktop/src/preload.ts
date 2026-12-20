@@ -6,6 +6,18 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 const THEME_SETTING_KEY = 'lifeos.theme';
 
 contextBridge.exposeInMainWorld('lifeosBridge', {
+  // The local model setup card (Connections and first run): status, the owner's one click, progress.
+  models: {
+    status: () => ipcRenderer.invoke('lifeos:models-status'),
+    setup: () => ipcRenderer.invoke('lifeos:models-setup'),
+    onProgress: (onProgress: (progress: unknown) => void) => {
+      const listener = (_event: IpcRendererEvent, progress: unknown): void => onProgress(progress);
+      ipcRenderer.on('lifeos:models-progress', listener);
+      return () => {
+        ipcRenderer.removeListener('lifeos:models-progress', listener);
+      };
+    },
+  },
   invoke: (method: string, params: unknown) => ipcRenderer.invoke('lifeos:invoke', method, params),
   // Thread event stream: frames for this stream id arrive through `onFrame` until `unsubscribe`.
   subscribe: async (streamId: string, path: string, cursor: string | null, vaultId: string, onFrame: (frame: unknown) => void) => {
