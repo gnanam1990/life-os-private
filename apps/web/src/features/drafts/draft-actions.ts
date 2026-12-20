@@ -132,7 +132,7 @@ export async function copyDraft(control: DraftStudioControl): Promise<void> {
   control.setStatus(
     copied.ok
       ? { kind: 'info', text: 'Copied. Nothing was sent or recorded. Add a recipient and a subject to record a hand-off.' }
-      : { kind: 'error', text: `The draft could not be copied: ${copied.error}` },
+      : { kind: 'error', text: `Not copied: ${copied.error}.` },
   );
 }
 

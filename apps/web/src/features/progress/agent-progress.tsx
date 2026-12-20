@@ -86,7 +86,7 @@ function ProgressRow({
       <th scope="row" title={step.step} className="max-w-56 min-w-40 whitespace-normal px-4 py-3 text-left align-top font-medium [overflow-wrap:anywhere]">
         {step.step}
       </th>
-      <td className="px-4 py-3 align-top [overflow-wrap:anywhere]">{step.owner}</td>
+      <td className="px-4 py-3 align-top whitespace-nowrap">{step.owner}</td>
       <td className="px-4 py-3 align-top [overflow-wrap:anywhere]">{step.source}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">{step.checkedAt}</td>
       <td className="px-4 py-3 align-top whitespace-nowrap">

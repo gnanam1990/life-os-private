@@ -141,3 +141,25 @@ describe('Copy draft', () => {
     expect(calls.some((c) => c.path === '/v1/actions/prepare')).toBe(false);
   });
 });
+
+describe('Copy draft where the async clipboard is refused', () => {
+  it('falls back to the selection copy, and says so plainly when that fails too', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('denied')) } });
+    const copied: string[] = [];
+    const exec = (document as unknown as { execCommand?: unknown }).execCommand;
+    (document as unknown as { execCommand: (c: string) => boolean }).execCommand = (c: string) => (copied.push(c), true);
+    const { transport } = transportSpy();
+    render(<DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} />);
+    fireEvent.change(screen.getByLabelText('Draft editor'), { target: { value: 'Draft body' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Copied/);
+    expect(copied).toEqual(['copy']);
+    cleanup();
+    (document as unknown as { execCommand: () => boolean }).execCommand = () => false;
+    render(<DraftStudio transport={transport} caseId={`case_${'1'.repeat(26)}`} endpoints={endpoints} approverId={`prof_${'2'.repeat(26)}`} />);
+    fireEvent.change(screen.getByLabelText('Draft editor'), { target: { value: 'Draft body' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Select the text in the editor/);
+    (document as unknown as { execCommand: unknown }).execCommand = exec;
+  });
+});
