@@ -1,5 +1,6 @@
 import { relativeTime } from '../../chat/format.js';
 import { useEffect, useMemo, useState } from 'react';
+import { Masked } from '../../components/ui/masked.js';
 
 export type CaseState = 'open' | 'waiting' | 'done';
 
@@ -169,7 +170,7 @@ export function CasesScreen({ loadCases, visibleWorkspaceIds, onOpenCase, onArch
           <tbody>
             {filtered.map((item) => (
               <tr key={item.id}>
-                <td>{item.title}</td>
+                <td><Masked>{item.title}</Masked></td>
                 <td>{item.workspaceName ?? item.workspaceId}</td>
                 <td>{STATE_WORDS[item.state]}</td>
                 <td>{item.deadline ?? 'No deadline'}</td>

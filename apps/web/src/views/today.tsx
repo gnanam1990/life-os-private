@@ -5,6 +5,7 @@ import { ValueLabel } from '../components/value-label.js';
 import { unwrapData } from './envelope.js';
 import { displayMoney } from '../components/ui/amount.js';
 import { exactTime, relativeTime, shortDate } from '../chat/format.js';
+import { Masked } from '../components/ui/masked.js';
 
 interface ServiceCase {
   id: string;
@@ -72,10 +73,10 @@ function Row({ row }: { row: TodayRow }) {
       <span className="min-w-0 font-medium text-ink">
         {row.caseId !== undefined ? (
           <a href={`#/cases/${row.caseId}/capture`} className="no-underline hover:underline">
-            {row.title}
+            <Masked>{row.title}</Masked>
           </a>
         ) : (
-          row.title
+          <Masked>{row.title}</Masked>
         )}
       </span>
       {row.deadline !== null || row.state === 'stale' || row.state === 'alert' || (!privateDisplay && (row.amountMinor !== undefined || row.ownerName !== undefined)) ? (
