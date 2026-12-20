@@ -11,6 +11,7 @@ import { ThreadProvider } from '../thread-context.js';
 import type { CardPart } from '../types.js';
 import { ReplyTextContext } from '../reply-text.js';
 import { opinionsFor } from '../../views/case/judgement-tabs.js';
+import { defaultQuoteValidUntil } from '../../views/case/case-inputs.js';
 import { CASE_ID, casePayload, envelope, id, partId, routeTransport, THREAD_ID, workspace, type Call } from './fixtures.js';
 import type { CasePayload } from '../../views/case/case-data.js';
 
@@ -55,38 +56,85 @@ describe('the landing sentence', () => {
     );
     const quote = await screen.findByRole('form', { name: 'Repair quote' }, { timeout: 5000 });
     expect((within(quote).getByLabelText(/^Quote/) as HTMLInputElement).value).toBe('6500');
-    const offer = await screen.findByRole('form', { name: 'Enter an offer' });
+    const offer = await screen.findByRole('form', { name: 'Enter an offer' }, { timeout: 5000 });
     expect((within(offer).getByLabelText(/^Price/) as HTMLInputElement).value).toBe('32000');
     const budget = await screen.findByRole('form', { name: 'Budget' });
     expect((within(budget).getByLabelText(/^Money available/) as HTMLInputElement).value).toBe('40000');
   });
 
-  it('Save quote with no valid-until date says what is missing instead of failing silently', async () => {
+  it('the sentence cannot give a valid-until date, so the quote starts 30 days out, marked estimated, and saves', async () => {
     const calls: Call[] = [];
     const user = userEvent.setup();
     render(
-      <WithCase payload={casePayload()} calls={calls}>
+      <WithCase payload={casePayload({ quote: null } as unknown as Partial<CasePayload>)} calls={calls} routes={{ [`PUT /v1/cases/${CASE_ID}/quote`]: envelope({}) }}>
         <CardView part={card('quote_form')} />
       </WithCase>,
     );
     const quote = await screen.findByRole('form', { name: 'Repair quote' }, { timeout: 5000 });
+    const expected = defaultQuoteValidUntil(new Date());
+    const input = within(quote).getByLabelText('Valid until') as HTMLInputElement;
+    expect(input.value).toBe(expected);
+    expect(input.getAttribute('aria-describedby')).toBeTruthy();
+    expect(within(quote).getByText(/Estimated: 30 days from today/)).toBeTruthy();
+    await user.click(within(quote).getByRole('button', { name: 'Save quote' }));
+    await waitFor(() => expect(JSON.parse(String(calls.find((c) => c.method === 'PUT')?.body))).toMatchObject({ amount: { amountMinor: 650000, currency: 'INR' }, validUntil: expected }));
+  });
+
+  it('defaultQuoteValidUntil is the local day 30 days after today', () => {
+    expect(defaultQuoteValidUntil(new Date(2026, 11, 20, 23, 30))).toBe('2027-01-19');
+    expect(defaultQuoteValidUntil(new Date(2027, 1, 1, 0, 5))).toBe('2027-03-03');
+  });
+
+  it('Save quote with the date cleared still says what is missing', async () => {
+    const calls: Call[] = [];
+    const user = userEvent.setup();
+    render(
+      <WithCase payload={casePayload({ quote: null } as unknown as Partial<CasePayload>)} calls={calls}>
+        <CardView part={card('quote_form')} />
+      </WithCase>,
+    );
+    const quote = await screen.findByRole('form', { name: 'Repair quote' }, { timeout: 5000 });
+    await user.clear(within(quote).getByLabelText('Valid until'));
     await user.click(within(quote).getByRole('button', { name: 'Save quote' }));
     expect((await within(quote).findByRole('alert')).textContent).toMatch(/valid until/i);
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
   });
 
-  it('Save offer with no store says what is missing instead of failing silently', async () => {
+  it('the store is optional: an offer without one saves as "Not given"', async () => {
     const calls: Call[] = [];
     const user = userEvent.setup();
     render(
-      <WithCase payload={casePayload()} calls={calls}>
+      <WithCase payload={casePayload()} calls={calls} routes={{ [`POST /v1/cases/${CASE_ID}/offers`]: envelope({}) }}>
         <CardView part={card('offer_form')} />
       </WithCase>,
     );
-    const offer = await screen.findByRole('form', { name: 'Enter an offer' });
+    const offer = await screen.findByRole('form', { name: 'Enter an offer' }, { timeout: 5000 });
+    expect(within(offer).getByLabelText(/^Store \(optional\)/)).toBeTruthy();
+    await user.clear(within(offer).getByLabelText(/^Item/));
+    await user.type(within(offer).getByLabelText(/^Item/), 'Front-loader');
+    await user.type(within(offer).getByLabelText(/^Delivery/), '0');
     await user.click(within(offer).getByRole('button', { name: 'Save offer' }));
-    expect((await within(offer).findByRole('alert')).textContent).toMatch(/store/i);
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ title: 'Front-loader', seller: 'Not given', price: { amountMinor: 3200000 }, delivery: { amountMinor: 0 } }));
+  });
+
+  it('an offer saved without a delivery figure says plainly that it is not ranked (T04)', async () => {
+    const calls: Call[] = [];
+    const user = userEvent.setup();
+    render(
+      <WithCase payload={casePayload()} calls={calls} routes={{ [`POST /v1/cases/${CASE_ID}/offers`]: envelope({}) }}>
+        <CardView part={card('offer_form')} />
+      </WithCase>,
+    );
+    const offer = await screen.findByRole('form', { name: 'Enter an offer' }, { timeout: 5000 });
+    expect(within(offer).getByLabelText(/^Delivery .*needed to rank/)).toBeTruthy();
+    await user.clear(within(offer).getByLabelText(/^Item/));
+    await user.type(within(offer).getByLabelText(/^Item/), 'Front-loader');
+    await user.click(within(offer).getByRole('button', { name: 'Save offer' }));
+    const status = await within(offer).findByRole('status');
+    expect(status.textContent).toMatch(/no delivery figure/i);
+    expect(status.textContent).toMatch(/not ranked/i);
+    const body = calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>;
+    expect(body['delivery']).toBeUndefined();
   });
 
   it('a stored quote shows the day the owner typed, in a time zone east of UTC', async () => {
