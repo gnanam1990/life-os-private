@@ -8,6 +8,7 @@ import { Chip } from '../components/ui/chip.js';
 import { apiGet } from '../api.js';
 import type { Transport } from '../transport.js';
 import { PreferencesForm } from './preferences-form.js';
+import { modelsBridge, ModelSetupSection } from '../features/model-setup/model-setup-card.js';
 
 /** Which keys the system key store holds, by service: true or false only, never a key. */
 type KeyPresence = Readonly<Record<string, boolean>>;
@@ -128,6 +129,8 @@ function Group({ id, title, caption, children }: { id: string; title: string; ca
 
 export function Settings({ transport }: { transport: Transport }) {
   const [presence, markSaved] = useKeyPresence(transport);
+  // Desktop app only: the local model setup (Ollama on this device).
+  const models = modelsBridge();
   const field = (service: string, label: string, buttonLabel: string) => (
     <KeyField transport={transport} service={service} label={label} buttonLabel={buttonLabel} saved={presence?.[service]} onSaved={() => markSaved(service, true)} />
   );
@@ -141,6 +144,11 @@ export function Settings({ transport }: { transport: Transport }) {
         <div className="flex flex-col divide-y divide-line">
           {field('OPENAI_API_KEY', 'OpenAI-compatible model key', 'Save model key')}
           {field('MONID_API_KEY', 'Monid key', 'Save Monid key')}
+          {models !== null ? (
+            <div className="py-4 last:pb-0">
+              <ModelSetupSection bridge={models} />
+            </div>
+          ) : null}
         </div>
       </Group>
       <Group id="settings-preferences" title="Preferences" caption="Your market and currency set how prices are looked up and shown.">

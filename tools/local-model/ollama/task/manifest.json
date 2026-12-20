@@ -2,22 +2,45 @@
   "base": "Qwen/Qwen3.5-4B",
   "quant": "Q4_K_M",
   "template": "qwen35.Modelfile.in",
+  "release": {
+    "page": "https://github.com/gnanam1990/life-os/releases/tag/models-v1",
+    "baseUrl": "https://github.com/gnanam1990/life-os/releases/download/models-v1"
+  },
+  "ollama": {
+    "template": "{{- range .Messages }}<|im_start|>{{ .Role }}\n{{ .Content }}<|im_end|>\n{{ end }}<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "parameters": { "stop": ["<|im_end|>", "<|endoftext|>"], "num_ctx": 8192, "temperature": 0 }
+  },
   "models": {
     "lifeos-read": {
       "file": "q4-reader2-Q4_K_M.gguf",
       "sha256": "65c3ac508a7bd7b0408a79baaf068b7635f527c86f4b4f39fd0f0a8adc9fcc05",
+      "size": 2783447008,
+      "parts": [
+        { "name": "q4-reader2-Q4_K_M.gguf.part00", "size": 1391723504, "sha256": "0e119f406a64e54d79e8bca57a9310a8ff53b34e8cfdd999d936c172ce46c037" },
+        { "name": "q4-reader2-Q4_K_M.gguf.part01", "size": 1391723504, "sha256": "2ae0a2cca133c797f130959a205ef1a69998f4a42dcea173896da12c45415c8d" }
+      ],
       "adapter": "q4-reader2",
       "fallback": { "pull": "gemma4:e4b", "modelfile": "lifeos-read.Modelfile" }
     },
     "lifeos-screen": {
       "file": "q4-screen-Q4_K_M.gguf",
       "sha256": "f4dab2e5077d33a50353e05272aedbfd719da3ce52d5e350878e9115a0b5edeb",
+      "size": 2783447008,
+      "parts": [
+        { "name": "q4-screen-Q4_K_M.gguf.part00", "size": 1391723504, "sha256": "edb97aaa56b33a3a5a5b789eb62e6f66c9e0f22dd9d69c9baa3265ee2f3381f5" },
+        { "name": "q4-screen-Q4_K_M.gguf.part01", "size": 1391723504, "sha256": "6516d469b3cfed862a312373e2af18d8bdd8d863698204553a595e6db4c09fd3" }
+      ],
       "adapter": "q4-screen",
       "fallback": { "pull": "gemma4:12b", "modelfile": "lifeos-screen.Modelfile" }
     },
     "lifeos-draft": {
       "file": "q4-draft-Q4_K_M.gguf",
       "sha256": "ed66d6393498cc4fff51aa7f07e46a3cdafdf6586e431450ef944001c947fea0",
+      "size": 2783447008,
+      "parts": [
+        { "name": "q4-draft-Q4_K_M.gguf.part00", "size": 1391723504, "sha256": "16cd8173af302f8677c5c765b3f456908303bae116fdc9acf589784d05c94ea6" },
+        { "name": "q4-draft-Q4_K_M.gguf.part01", "size": 1391723504, "sha256": "aafefe61b7d242a10df3969c3351414164c8b299777ad05a8c8858c439e63b36" }
+      ],
       "adapter": "q4-draft",
       "fallback": { "pull": "gemma4:12b", "modelfile": "lifeos-draft.Modelfile" }
     }

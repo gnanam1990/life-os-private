@@ -36,6 +36,16 @@ Works today, verified: the encrypted vault store, money and calculation engine, 
 
 Not yet run on the real path, honestly: live screen generation needs the owner's model endpoint and key; live price lookup needs the owner's Monid key and spend cap; the first real case is the owner's to enter. Until a key exists the app says "not set up" and offers manual entry — it never shows a canned number.
 
+## Local models
+
+Life OS runs on three small models trained for it, inside [Ollama](https://ollama.com/download) on your own computer:
+
+1. Install Ollama and start it.
+2. Open Life OS. A card offers to set up the local models: an 8.4 GB download from the GitHub release `models-v1`.
+3. Click **Set up the local models**. Life OS downloads them, checks every file, adds them to Ollama and uses them at once. If the download stops, click again: it carries on from where it stopped.
+
+The same card is under Settings, Connections. Nothing downloads until you click. Without the desktop app, run `tools/local-model/setup-models.ps1` (Windows) or `tools/local-model/setup-models.sh` (macOS, Linux). Details: [`docs/LOCAL-MODELS.md`](docs/LOCAL-MODELS.md).
+
 ## Run it
 
 ```sh

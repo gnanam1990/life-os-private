@@ -52,7 +52,11 @@ if (rootEl !== null) {
     void import('./gallery/index.js').then(({ Gallery }) => root.render(<Gallery />));
   } else if (bridge !== undefined) {
     void desktopTransport(bridge).then(
-      (transport) => root.render(<App transport={transport} />),
+      (transport) => {
+        root.render(<App transport={transport} />);
+        // The local model setup prompt: its own chunk, loaded only in the desktop app.
+        void import('./features/model-setup/launch.js');
+      },
       () => root.render(<p role="alert">The desktop app could not start its connection. Restart the app.</p>),
     );
   } else {

@@ -7,7 +7,7 @@ are in [`docs/LOCAL-MODELS.md`](../../docs/LOCAL-MODELS.md).
 
 | Piece | Where |
 |---|---|
-| Ollama models for the app | `setup-models.ps1`, `ollama/*.Modelfile` |
+| Ollama models for the app | `setup-models.ps1` (Windows), `setup-models.sh` (macOS, Linux), `ollama/*.Modelfile`; the desktop app sets them up itself (`apps/desktop/src/model-setup`) |
 | Proof and speed check of the local route | `bench.ts` |
 | Dataset exporter (vault to JSONL, M31 permissions and gate) | `export-dataset.ts`, `src/dataset.ts`, `src/vault-source.ts` |
 | Training environment (WSL2) | `train/setup-wsl.sh`, `train/requirements.txt` |
