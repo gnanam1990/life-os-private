@@ -103,3 +103,7 @@ Still open, recorded honestly:
 ## Local task models (Claude, 2026-12-20)
 
 - The three model calls (read a message, compose a screen, draft a message) each get a trained local model: Qwen3.5-4B with one LoRA adapter per agent, merged and quantized to Q4_K_M, served by Ollama as `lifeos-read`, `lifeos-screen` and `lifeos-draft` (`packages/model/src/model-names.ts`, `tools/local-model/setup-models.ps1`). Reader 99.2% intent accuracy (untrained `gemma4:e4b` 45.9%), screens 100% valid on the first try and 36/36 live boards (`gemma4:12b` 87.7%), drafts 100% pass the draft rules (`gemma4:12b` 29.5%). Trained on synthetic data from the app's own code, on Daytona; numbers in `tools/local-model/task/RESULTS.md`.
+
+## v0.1.0 public launch (Claude, 2026-12-20)
+
+- Windows installer and Android APK rebuilt from `main` at 884f092 (#59); Windows silent install, launch and uninstall pass; APK signed and verified, not run on a device. Release v0.1.0 published, repository made public, landing page on GitHub Pages (https://gnanam1990.github.io/life-os/). History scanned for secrets before going public: none found.

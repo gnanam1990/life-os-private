@@ -10,13 +10,14 @@ The landing page's download buttons read the same facts from `apps/landing/src/d
 
 | Platform | Asset | Size | SHA-256 | Signing |
 | --- | --- | --- | --- | --- |
-| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,617,867 bytes (110.3 MB) | `5d3033a824d7e6521811dd0233ebdc7b25cd867f361e91f97a61bb2de39a51a2` | not code-signed |
-| Android 8+ | `life-os-0.1.0-android.apk` | 64,795,050 bytes (61.8 MB) | `32cf4c8bd6ae627bb638b1cf746cff024abfd92fb68a37eac08a724c0b68219b` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
+| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,628,044 bytes (110.3 MB) | `4aa73f20bd1e4cb3dc099feec429cab8a264767a8ea9cd82eb30f8a86297558d` | not code-signed |
+| Android 8+ | `life-os-0.1.0-android.apk` | 64,807,516 bytes (61.8 MB) | `ed9774a94035bcb92bbef3689f690c286570f542415b0203a5a5f700616a21e3` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
 | macOS 12+ Apple silicon | `life-os-0.1.0-macos-arm64.dmg` | not built | none | owner step: needs a Mac |
 | iPhone | none | none | none | runs only in the iOS simulator so far |
 
-Built on 19 December 2026 on Windows 11 from `feat/landing-launch`. That branch is `main` at
-b7d513d, which includes the brand icons and the desktop reconcile (#55: Windows key store, conversation case fixes), plus the landing changes and the version bump to 0.1.0.
+Rebuilt on 20 December 2026 on Windows 11 from `main` at 884f092, which includes everything up to
+#59 (one trained 4B model per agent). The first draft held builds from b7d513d (19 December); these
+replace them.
 
 ## How each was built
 
@@ -47,30 +48,26 @@ node tools/release/stage-assets.mjs windows=<setup.exe> android=<signed.apk>
 
 - Windows: a silent install (`/S /D=<temp folder>`) exited 0 and wrote `Life OS.exe` with product
   version 0.1.0.0. Launched from the install folder with a temporary profile, it opened the Life OS
-  window with the LO icon, menu bar and the home screen; the app was then closed.
+  window with the LO icon, menu bar and the home screen; the app was then closed, and the silent
+  uninstaller (`/S`) exited 0 and removed it. Repeated for the 20 December rebuild.
 - Android: `apksigner verify` passes (v2 and v3 schemes). `aapt2 dump badging` reports
   `ai.lifeos.app`, versionName 0.1.0, versionCode 1, minSdk 26, targetSdk 37, label "Life OS",
   native code for arm64-v8a, armeabi-v7a, x86 and x86_64. It was not installed on a device: no
   phone was connected, and the SDK on this machine has no emulator or system image. Installing
   them is a large download that was not approved.
 
-## Draft release
+## Release
 
-`gh release create v0.1.0 --draft` holds the two assets and `SHA256SUMS`. GitHub's own digests
-match the table above. It is a draft: nobody outside the repository can see it, and the
-repository is private. Draft link (for repository members):
-https://github.com/gnanam1990/life-os/releases/tag/untagged-76b0b2b668f9f3253539. The tag
-`v0.1.0` is created when the owner publishes it.
+Published on 20 December 2026 as https://github.com/gnanam1990/life-os/releases/tag/v0.1.0, with the
+two assets above and `SHA256SUMS`. The repository is public from the same day, so the download
+links work for everyone. The landing page is on GitHub Pages at https://gnanam1990.github.io/life-os/.
 
 ## Owner steps
 
 1. Install the APK on a real phone (Settings, allow installs from your file manager), open it,
    and check the first screen.
 2. Build the macOS `.dmg` on a Mac (`pnpm exec electron-builder --mac dmg --arm64` in
-   `apps/desktop`). Upload it to the draft under `life-os-0.1.0-macos-arm64.dmg`. Then run
-   `stage-assets.mjs macos=<dmg>` and commit the updated `downloads.json`.
-3. Publish the draft release.
-4. Make the repository public, or the download links lead to a 404 for visitors.
-5. Deploy the landing page (`apps/landing/dist`). Set `og:image` to an absolute URL first.
-6. Later: code-sign the Windows installer, sign and notarize the macOS build, and sign the APK
+   `apps/desktop`). Upload it to the release under `life-os-0.1.0-macos-arm64.dmg`. Then run
+   `stage-assets.mjs macos=<dmg>`, commit the updated `downloads.json` and redeploy the landing page.
+3. Later: code-sign the Windows installer, sign and notarize the macOS build, and sign the APK
    with a Play upload key (HUMAN-16).
