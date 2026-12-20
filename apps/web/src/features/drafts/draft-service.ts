@@ -14,6 +14,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** The service's reason when it refused the draft; the panic lock gets a plain sentence. */
+function refusalFrom(value: unknown): string | null {
+  if (!isRecord(value) || value['success'] !== false || !isRecord(value['error'])) return null;
+  const { code, message } = value['error'];
+  if (code === 'LOCKED') return 'The app is locked. Unlock it to draft.';
+  return typeof message === 'string' && message !== '' ? message : null;
+}
+
 function draftTextFrom(value: unknown): string | null {
   if (!isRecord(value) || value['success'] !== true) return null;
   const data = value['data'];
@@ -33,6 +41,8 @@ export async function requestDraft(
     previewHash: input.previewHash,
   });
   if (!res.ok) return { ok: false, error: res.error };
+  const refusal = refusalFrom(res.value);
+  if (refusal !== null) return { ok: false, error: refusal };
   const text = draftTextFrom(res.value);
   if (text === null) return { ok: false, error: 'draft response did not include text' };
   return { ok: true, text };

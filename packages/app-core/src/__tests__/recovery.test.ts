@@ -132,6 +132,18 @@ describe('backup and restore through the API', () => {
     await core2.dispose();
   });
 
+  it('GET /v1/lock reports the persisted lock after a restart (QA 0.1.0)', async () => {
+    const { core, ports } = await setup();
+    expect((await core.handle(req('GET', '/v1/lock'))).data).toEqual({ locked: false });
+    await core.handle(req('POST', '/v1/lock', { reason: 'test' }));
+    await core.dispose();
+    const restarted = await createLifeOs(ports);
+    expect((await restarted.handle(req('GET', '/v1/lock'))).data).toEqual({ locked: true });
+    await restarted.handle(req('POST', '/v1/unlock', { proof: 'local-sign-in' }));
+    expect((await restarted.handle(req('GET', '/v1/lock'))).data).toEqual({ locked: false });
+    await restarted.dispose();
+  });
+
   it('the audit journal is append-only and hash-chained', async () => {
     const { core } = await setup();
     await core.handle(req('POST', '/v1/lock', { reason: 'test' }));
