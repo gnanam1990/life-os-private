@@ -1,7 +1,8 @@
 import type { Case, Observation, Watch } from '@lifeos/contracts';
 import { caseTitle } from '@lifeos/core';
 import { CasesScreen, type CaseListItem } from '../features/cases/cases-screen.js';
-import { PlannerScreen, type PlannerDay } from '../features/planner/planner-screen.js';
+import { PlannerScreen, type CheckInMove, type PlannerDay } from '../features/planner/planner-screen.js';
+import { saveCheckInMoves } from '../features/planner/planner-api.js';
 import { Watchlist, type WatchRow } from '../features/first-case/watchlist.js';
 import { apiGet, apiPatch, hasList, withRevision } from '../api.js';
 import { go } from '../router.js';
@@ -42,10 +43,23 @@ export function CasesView({ transport }: { transport: Transport }) {
 }
 
 export function PlansView({ transport }: { transport: Transport }) {
-  const loaded = useLoad(() => apiGet<{ days: PlannerDay[] }>(transport, '/v1/plans', hasList('days')), 'plans');
+  const loaded = useLoad(() => apiGet<{ days: PlannerDay[]; changeHistory?: string[] }>(transport, '/v1/plans', hasList('days')), 'plans');
   if (loaded.state === 'error') return <LoadFailure what="plans" loaded={loaded} />;
   if (loaded.state === 'loading') return <PlannerScreen status="loading" />;
-  return <PlannerScreen status={loaded.data.days.length === 0 ? 'empty' : 'success'} days={loaded.data.days} />;
+  // A saved move reloads the plan so the days and the change history come from the vault.
+  const saveMoves = async (moves: readonly CheckInMove[]) => {
+    const result = await saveCheckInMoves(transport, moves);
+    if (result.ok) loaded.reload();
+    return result;
+  };
+  return (
+    <PlannerScreen
+      status={loaded.data.days.length === 0 ? 'empty' : 'success'}
+      days={loaded.data.days}
+      changeHistory={loaded.data.changeHistory ?? []}
+      onSaveMoves={saveMoves}
+    />
+  );
 }
 
 type ListedWatch = Watch & { observations: Observation[]; spentUsd: number };

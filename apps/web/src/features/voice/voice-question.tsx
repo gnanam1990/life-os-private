@@ -41,10 +41,25 @@ interface VoiceAnswer {
 
 type Stage = 'idle' | 'listening' | 'recognizing' | 'confirming' | 'answering' | 'answered' | 'error';
 
-function readEnvelope(value: unknown): { ok: boolean; data: unknown } {
-  if (typeof value !== 'object' || value === null) return { ok: false, data: null };
-  const env = value as { success?: unknown; data?: unknown };
-  return { ok: env.success === true, data: env.data };
+function readEnvelope(value: unknown): { ok: boolean; data: unknown; message: string } {
+  if (typeof value !== 'object' || value === null) return { ok: false, data: null, message: '' };
+  const env = value as { success?: unknown; data?: unknown; error?: { message?: unknown } | null };
+  const message = typeof env.error?.message === 'string' ? env.error.message : '';
+  return { ok: env.success === true, data: env.data, message };
+}
+
+const GENERIC_ANSWER_ERROR = 'Could not answer that question.';
+
+/**
+ * The line shown when a question gets no answer: the server's own reason when it gave one
+ * (a host refusal reads "CODE: message"; a passed-through envelope carries its message),
+ * the generic line when there is nothing specific to say.
+ */
+function answerErrorText(res: { ok: true; value: unknown } | { ok: false; error: string }): string {
+  const raw = res.ok ? readEnvelope(res.value).message : res.error.replace(/^[A-Z_]+: /, '');
+  const reason = raw.trim();
+  if (reason === '' || /^HTTP \d+$/.test(reason) || reason === 'network' || reason === 'MAIN_PROCESS_ERROR') return GENERIC_ANSWER_ERROR;
+  return `${GENERIC_ANSWER_ERROR} ${reason}`;
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -406,9 +421,7 @@ export function VoiceQuestion({
       const parsed = body.ok ? validAnswer(body.data) : null;
       if (parsed === null) {
         setStage('error');
-        // The host's refusal reads "CODE: message"; the message says what can be asked.
-        const reason = res.ok ? '' : res.error.replace(/^[A-Z_]+: /, '');
-        setErrorText(reason === '' || /^HTTP \d+$/.test(reason) ? 'Could not answer that question.' : `Could not answer that question. ${reason}`);
+        setErrorText(answerErrorText(res));
       } else {
         setAnswer({ ...parsed, question: transcript });
         setStage('answered');

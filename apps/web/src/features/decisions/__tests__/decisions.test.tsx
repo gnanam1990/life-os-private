@@ -47,7 +47,37 @@ describe('Decisions screen', () => {
     render(<DecisionsScreen status="success" decisions={[DECISION]} onRecordOutcome={onRecordOutcome} />);
     expect(await screen.findByText('What happened? Record the outcome.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Outcome for Repair or replace the washer'), { target: { value: 'Owner-reported' } });
+    expect(onRecordOutcome).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save outcome and close case' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, save and close the case' }));
     expect(onRecordOutcome).toHaveBeenCalledWith('decision-1', 'Owner-reported');
+  });
+
+  // Test report: choosing an outcome saved it at once and closed the case, with no way back.
+  // Choosing now only stages it; the owner saves on purpose and confirms that it closes the case.
+  it('selecting an outcome only stages it; nothing is saved until the owner saves and confirms', async () => {
+    const onRecordOutcome = vi.fn();
+    render(<DecisionsScreen status="success" decisions={[DECISION]} onRecordOutcome={onRecordOutcome} />);
+    const save = await screen.findByRole('button', { name: 'Save outcome and close case' });
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Saving the outcome closes this case.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Outcome for Repair or replace the washer'), { target: { value: 'Verified' } });
+    expect(onRecordOutcome).not.toHaveBeenCalled();
+    const staged = screen.getByRole('button', { name: 'Save outcome and close case' });
+    expect(staged.getAttribute('aria-disabled')).toBeNull();
+    fireEvent.click(staged);
+    expect(onRecordOutcome).not.toHaveBeenCalled();
+    expect(screen.getByText('Save "Verified" and close this case?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep the case open' }));
+    expect(onRecordOutcome).not.toHaveBeenCalled();
+    expect(screen.queryByText('Save "Verified" and close this case?')).toBeNull();
+    expect((screen.getByLabelText('Outcome for Repair or replace the washer') as HTMLSelectElement).value).toBe('Verified');
+  });
+
+  it('an outcome already recorded shows as recorded and offers no second save', async () => {
+    render(<DecisionsScreen status="success" decisions={[{ ...DECISION, observedOutcome: 'Verified' }]} onRecordOutcome={vi.fn()} />);
+    expect((await screen.findByLabelText('Outcome for Repair or replace the washer') as HTMLSelectElement).value).toBe('Verified');
+    expect(screen.getByRole('button', { name: 'Save outcome and close case' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('keeps the exception switch and review date as separate controls', async () => {

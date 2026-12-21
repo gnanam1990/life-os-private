@@ -1,4 +1,5 @@
 import { EpisodeSchema, type Episode } from '@lifeos/contracts';
+import { caseTitle } from '@lifeos/core';
 
 export const PERMISSION_KEYS = ['retrieval', 'evaluation', 'training', 'export', 'action_evidence'] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
@@ -41,9 +42,23 @@ export function mirrorLine(count: number): string {
   return `Based on ${count} of your past decisions.`;
 }
 
-export function episodeTitle(episode: Episode): string {
-  const alternatives = episode.alternatives.length > 0 ? episode.alternatives.join(' or ') : 'a decision';
-  return `Decision: ${alternatives}`;
+// Case id -> the case's short title (from its objective, the same helper the threads use).
+// Rows that are not well formed are skipped, so a bad reply only loses titles.
+export function caseTitlesById(cases: unknown): ReadonlyMap<string, string> {
+  const titles = new Map<string, string>();
+  if (!Array.isArray(cases)) return titles;
+  for (const row of cases) {
+    if (typeof row !== 'object' || row === null) continue;
+    const { id, objective } = row as { id?: unknown; objective?: unknown };
+    if (typeof id === 'string' && typeof objective === 'string' && objective.trim() !== '') titles.set(id, caseTitle(objective));
+  }
+  return titles;
+}
+
+export function episodeTitle(episode: Pick<Episode, 'caseId' | 'alternatives'>, caseTitles?: ReadonlyMap<string, string>): string {
+  const fromCase = caseTitles?.get(episode.caseId);
+  if (fromCase !== undefined) return fromCase;
+  return episode.alternatives.length > 0 ? `Decision: ${episode.alternatives.join(' or ')}` : 'Decision';
 }
 
 export function supersededFacts(episode: Episode): string[] {

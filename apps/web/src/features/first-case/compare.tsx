@@ -58,16 +58,16 @@ export function isAllowedAction(event: ActionEvent): event is ActionEvent & { ty
   return ALLOWED_ACTIONS.has(event.type);
 }
 
-function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA: string; offerB: string }[]): Offer | null {
-  // Disputed prices are never preferred, and only like-for-like new offers rank.
+/** The offers that rank, cheapest first. Disputed prices never rank; only like-for-like new offers do. */
+function rankedOffers(offers: readonly Offer[], conflicts: readonly { offerA: string; offerB: string }[]): Offer[] {
   const disputed = new Set(conflicts.flatMap((c) => [c.offerA, c.offerB]));
-  const rankable = offers.filter(
-    (o) => !o.incomplete && !o.excluded && !o.possibleVariantMatch && !disputed.has(o.id) && o.condition === 'new',
-  );
-  if (rankable.length === 0) return null;
-  let best = rankable[0]!;
-  for (const o of rankable) if (o.amountMinor < best.amountMinor) best = o;
-  return best;
+  return offers
+    .filter((o) => !o.incomplete && !o.excluded && !o.possibleVariantMatch && !disputed.has(o.id) && o.condition === 'new')
+    .sort((a, b) => a.amountMinor - b.amountMinor);
+}
+
+function cheapestRankable(offers: readonly Offer[], conflicts: readonly { offerA: string; offerB: string }[]): Offer | null {
+  return rankedOffers(offers, conflicts)[0] ?? null;
 }
 
 // The owner may leave the store out of a hand-entered offer; the record then holds this word.
@@ -157,13 +157,21 @@ function OfferTable({
     );
   }
   const conflictIds = new Set(conflicts.flatMap((c) => [c.offerA, c.offerB]));
+  const ranked = rankedOffers(offers, conflicts);
+  const rankOf = (o: Offer): string => {
+    const at = ranked.findIndex((r) => r.id === o.id);
+    return at < 0 ? 'Not ranked' : `Rank ${at + 1} of ${ranked.length}`;
+  };
+  // Item, then the total with its completeness and rank, then where. The order keeps the narrow
+  // layout in legacy.css (item bold, total right-aligned) reading the same way.
   return (
     <div>
       <table className="lo-offers-table">
         <thead>
           <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Total (time seen), completeness, rank</th>
             <th scope="col">Store</th>
-            <th scope="col">Price (time seen)</th>
             <th scope="col">Condition</th>
             <th scope="col">Notes</th>
             {onAction !== undefined ? <th scope="col">Actions</th> : null}
@@ -172,16 +180,20 @@ function OfferTable({
         <tbody>
           {offers.map((o) => (
             <tr key={o.id} data-testid={conflictIds.has(o.id) ? `conflict-${o.id}` : `offer-${o.id}`}>
-              <td><Masked>{o.store}</Masked></td>
-              <td className="figures">
+              <td>{o.model.trim() !== '' ? <Masked>{o.model}</Masked> : NO_STORE}</td>
+              <td className="figures" data-testid={`total-${o.id}`}>
                 <Masked className="whitespace-nowrap">{displayMoney({ amountMinor: o.amountMinor, currency: o.currency })}</Masked>{' '}
                 <span className="whitespace-nowrap text-ink-2">({timeOf(o.observedAt)})</span>
+                <span className="block text-small text-ink-2">
+                  {o.incomplete ? 'Incomplete' : 'Complete'} · {rankOf(o)}
+                </span>
               </td>
+              <td><Masked>{o.store}</Masked></td>
               <td>{o.condition}</td>
               <td>
                 {o.possibleVariantMatch && 'Different variant'}
                 {o.excluded && 'Excluded'}
-                {o.incomplete && 'Incomplete. Not ranked.'}
+                {o.incomplete && 'Missing its delivered total.'}
               </td>
               {onAction !== undefined ? (
                 <td>

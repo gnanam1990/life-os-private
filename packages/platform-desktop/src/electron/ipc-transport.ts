@@ -31,6 +31,19 @@ export interface TransportResult {
   error?: string;
 }
 
+/** The status the HTTP service gives a refused envelope (apps/service/src/server.ts). */
+const REFUSED_STATUS = 422;
+
+/** `CODE: message` from a refused envelope, the same text HttpTransport reports; null when it is not refused. */
+function refusedEnvelope(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const env = value as { success?: unknown; error?: { code?: unknown; message?: unknown } | null };
+  if (env.success !== false) return null;
+  const code = typeof env.error?.code === 'string' ? env.error.code : 'INTERNAL';
+  const message = typeof env.error?.message === 'string' && env.error.message !== '' ? env.error.message : 'request refused';
+  return `${code}: ${message}`;
+}
+
 export class IpcTransport {
   constructor(
     private readonly bridge: IpcBridge,
@@ -46,6 +59,10 @@ export class IpcTransport {
         : { vaultId: this.vaultId, ...requestId };
     const result = await this.bridge.invoke(`${method} ${path}`, payload);
     if (!result.ok) return { ok: false, error: result.error };
+    // A refused envelope is a failure, as it is over HTTP (the service answers it with 422 and the
+    // page reads "CODE: message"); otherwise screens would only ever show their generic text.
+    const refusal = refusedEnvelope(result.value);
+    if (refusal !== null) return { ok: false, status: REFUSED_STATUS, error: refusal };
     return { ok: true, status: 200, value: result.value };
   }
 

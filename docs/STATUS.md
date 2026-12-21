@@ -107,3 +107,7 @@ Still open, recorded honestly:
 ## v0.1.0 public launch (Claude, 2026-12-20)
 
 - Windows installer and Android APK rebuilt from `main` at 884f092 (#59); Windows silent install, launch and uninstall pass; APK signed and verified, not run on a device. Release v0.1.0 published, repository made public, landing page on GitHub Pages (https://gnanam1990.github.io/life-os/). History scanned for secrets before going public: none found.
+
+## Test report fixes (Claude, 2026-12-21)
+
+- Seven test-report issues fixed: Decide form keeps inputs and checks the reason inline; Planner moves save through the check-in PATCH, show old -> new dates and record history, closed cases leave Plans; outcome saves only after an explicit confirm that says it closes the case; reader errors get full width and a manual-entry action; Memory shows case titles and workspaces show card styling without the template slug; Compare shows the item with total, completeness and rank; desktop IPC passes server refusals through so the voice question shows the real message.

@@ -4,6 +4,7 @@ import { usePrivateDisplay } from '../../private-display.js';
 import { caseTitle } from '@lifeos/core';
 import { Card } from '../../components/ui/card.js';
 import { controlClass } from '../../components/ui/input.js';
+import { Button } from '../../components/ui/button.js';
 
 const CHOICE_LABELS: Record<string, string> = { repair: 'Repair', replace: 'Replace', wait: 'Wait', not_now: 'Not now' };
 /** The option id as the owner saw it on Decide ("wait" reads "Wait"). */
@@ -43,6 +44,80 @@ function localIsoDate(time: number): string {
   return `${value.getFullYear()}-${month}-${day}`;
 }
 
+type Outcome = NonNullable<DecisionRecordView['observedOutcome']>;
+
+function isOutcome(value: string): value is Outcome {
+  return value === 'Verified' || value === 'Owner-reported' || value === 'Unknown';
+}
+
+/**
+ * Choosing an outcome only stages it. Saving an outcome closes the case (by design), so the
+ * owner saves on purpose and confirms inline; "Keep the case open" backs out with the choice kept.
+ */
+function OutcomePicker({
+  decision,
+  title,
+  onRecordOutcome,
+}: {
+  decision: DecisionRecordView;
+  title: string;
+  onRecordOutcome?: DecisionsScreenProps['onRecordOutcome'];
+}) {
+  const [staged, setStaged] = useState<Outcome | null>(decision.observedOutcome);
+  const [confirming, setConfirming] = useState(false);
+  const recorded = decision.observedOutcome !== null;
+  const unchanged = staged === null || staged === decision.observedOutcome;
+  const hintId = `outcome-hint-${decision.id}`;
+  const disabledReason = recorded ? 'The outcome is recorded.' : staged === null ? 'Choose an outcome first.' : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <label className={fieldLabel} htmlFor={`outcome-${decision.id}`}>Outcome for <Masked>{title}</Masked></label>
+      <select
+        id={`outcome-${decision.id}`}
+        className={controlClass}
+        value={staged ?? ''}
+        aria-describedby={hintId}
+        onChange={(event) => {
+          const outcome = event.target.value;
+          if (isOutcome(outcome)) {
+            setStaged(outcome);
+            setConfirming(false);
+          }
+        }}
+      >
+        <option value="" disabled>Choose an outcome</option>
+        <option value="Verified">Verified</option>
+        <option value="Owner-reported">Owner-reported</option>
+        <option value="Unknown">Unknown</option>
+      </select>
+      <p id={hintId} className="text-small text-ink-2">Saving the outcome closes this case.</p>
+      {confirming && staged !== null ? (
+        <div role="group" aria-label="Confirm the outcome" className="flex flex-col gap-2">
+          <p>Save "{staged}" and close this case?</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirming(false);
+                onRecordOutcome?.(decision.id, staged);
+              }}
+            >
+              Yes, save and close the case
+            </Button>
+            <Button onClick={() => setConfirming(false)}>Keep the case open</Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Button disabled={recorded || unchanged} disabledReason={disabledReason} aria-describedby={hintId} onClick={() => setConfirming(true)}>
+            Save outcome and close case
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DecisionDetail({
   decision,
   onRecordOutcome,
@@ -76,25 +151,7 @@ function DecisionDetail({
         <p>What happened? Record the outcome.</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label className={fieldLabel} htmlFor={`outcome-${decision.id}`}>Outcome for <Masked>{title}</Masked></label>
-          <select
-            id={`outcome-${decision.id}`}
-            className={controlClass}
-            value={decision.observedOutcome ?? ''}
-            onChange={(event) => {
-              const outcome = event.target.value;
-              if (outcome === 'Verified' || outcome === 'Owner-reported' || outcome === 'Unknown') {
-                onRecordOutcome?.(decision.id, outcome);
-              }
-            }}
-          >
-            <option value="" disabled>Choose an outcome</option>
-            <option value="Verified">Verified</option>
-            <option value="Owner-reported">Owner-reported</option>
-            <option value="Unknown">Unknown</option>
-          </select>
-        </div>
+        <OutcomePicker decision={decision} title={title} onRecordOutcome={onRecordOutcome} />
         <div className="flex flex-col gap-2">
           <label className={fieldLabel} htmlFor={`review-date-${decision.id}`}>Review date</label>
           <input
@@ -176,6 +233,7 @@ export function DecisionsScreen({
             </nav>
           )}
           <DecisionDetail
+            key={selected.id}
             decision={selected}
             onRecordOutcome={onRecordOutcome}
             onExceptionChange={onExceptionChange}

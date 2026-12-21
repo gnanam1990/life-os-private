@@ -30,6 +30,16 @@ export interface ListDeps {
   workspaces: Repository<Workspace>;
   countsByTable: (vaultId: string) => Promise<Record<string, number>>;
   nowIso: () => string;
+  /** Writes one line to the vault's change history (the audit journal). Dates only, no case text. */
+  recordChange?: (vaultId: string, summary: string) => Promise<void>;
+  /** Reads the vault's plan change history, oldest first. */
+  changeHistory?: (vaultId: string) => Promise<string[]>;
+}
+
+export const CHECK_IN_MOVED = 'check_in_moved';
+
+export function checkInMovedSummary(fromDate: string, toDate: string): string {
+  return `Check-in moved from ${fromDate} to ${toDate}`;
 }
 
 function ok(data: unknown, meta: Record<string, unknown> = {}): ApiEnvelope {
@@ -87,6 +97,10 @@ export async function patchDecision(req: CoreRequest, id: string, deps: ListDeps
     { requestId: req.context.requestId, expectedRevision: req.context.expectedRevision },
   );
   if (!written.ok) return fail(written.error === 'CONFLICT_STALE_REVISION' ? 'CONFLICT_STALE_REVISION' : 'VALIDATION_FAILED', 'update rejected');
+  const moved = parsed.data.checkInDate;
+  if (moved !== undefined && moved !== found.checkInDate && deps.recordChange !== undefined) {
+    await deps.recordChange(req.context.vaultId, checkInMovedSummary(found.checkInDate, moved));
+  }
   return ok(written.value, { revision: written.value.revision });
 }
 
@@ -128,11 +142,24 @@ export async function vaultSummary(req: CoreRequest, deps: ListDeps): Promise<Ap
   return ok({ vaults: [vault] }, { total: 1 });
 }
 
+interface PlanCheckIn {
+  decisionId: string;
+  revision: number;
+  text: string;
+}
+
 interface PlanItem {
   date: string;
   text: string;
   caseId: string;
   locked: boolean;
+  checkIn?: PlanCheckIn;
+}
+
+// A check-in is still due only while its decision has no outcome and its case is not closed.
+function openCheckIns(cases: readonly Case[], decisions: readonly Decision[]): Decision[] {
+  const closed = new Set(cases.filter((c) => c.state === 'done').map((c) => c.id));
+  return decisions.filter((d) => d.outcome === null && !closed.has(d.caseId));
 }
 
 function datedItems(cases: readonly Case[], quotes: readonly Quote[], trip: readonly TripComponent[], decisions: readonly Decision[], watches: readonly Watch[]): PlanItem[] {
@@ -143,7 +170,10 @@ function datedItems(cases: readonly Case[], quotes: readonly Quote[], trip: read
     ...trip
       .filter((t) => t.refundableUntil !== null)
       .map((t) => ({ date: (t.refundableUntil as string).slice(0, 10), text: `Refund window ends: ${t.name}`, caseId: t.caseId, locked: t.locked })),
-    ...decisions.map((d) => ({ date: d.checkInDate, text: `Check-in: ${name(d.caseId)}`, caseId: d.caseId, locked: false })),
+    ...openCheckIns(cases, decisions).map((d) => {
+      const text = `Check-in: ${name(d.caseId)}`;
+      return { date: d.checkInDate, text, caseId: d.caseId, locked: false, checkIn: { decisionId: d.id, revision: d.revision, text } };
+    }),
     ...watches
       .filter((w) => w.state === 'active' || w.state === 'paused')
       .map((w) => ({ date: w.limits.endDate, text: `Watch ends: ${w.subject.modelNumber}`, caseId: w.caseId, locked: false })),
@@ -173,8 +203,10 @@ export async function listPlans(req: CoreRequest, deps: ListDeps): Promise<ApiEn
         label: date,
         locked: items.some((i) => i.locked),
         items: items.map((i) => i.text),
+        checkIns: items.flatMap((i) => (i.checkIn === undefined ? [] : [i.checkIn])),
         conflictMarkers: caseCount > 1 ? [`${caseCount} cases have a deadline on this day`] : [],
       };
     });
-  return ok({ days }, { total: days.length });
+  const changeHistory = deps.changeHistory === undefined ? [] : await deps.changeHistory(vaultId);
+  return ok({ days, changeHistory }, { total: days.length });
 }

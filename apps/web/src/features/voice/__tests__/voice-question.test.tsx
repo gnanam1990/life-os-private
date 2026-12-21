@@ -252,4 +252,34 @@ describe('voice correction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use these corrections' }));
     expect(corrections).toEqual([{ model: 'WAWH8660EW', purchaseDate: '2026-11-02' }]);
   });
+
+  it('shows the server\'s reason when the question is refused, and the generic line only as a fallback', async () => {
+    const replies: Array<{ ok: true; value: unknown } | { ok: false; error: string }> = [
+      // The desktop and HTTP shells: a refusal arrives as a failure carrying "CODE: message".
+      { ok: false, error: 'VALIDATION_FAILED: Ask about a stored amount or date.' },
+      // A host that passes the refused envelope through.
+      { ok: true, value: { success: false, data: null, error: { code: 'NOT_FOUND', message: 'No document in this vault matches.', fields: {} }, meta: {} } },
+      // Nothing specific to say.
+      { ok: false, error: 'HTTP 500' },
+    ];
+    const transport: Transport = {
+      ...transportWithAnswer(),
+      async post() {
+        return replies.shift() ?? { ok: false, error: 'network' };
+      },
+    };
+    render(<VoiceQuestion transport={transport} recognizer={recognizerWith(recognition({ ambiguousTerms: [] }))} />);
+
+    await speakOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm question' }));
+    expect(await screen.findByText('Could not answer that question. Ask about a stored amount or date.')).toBeTruthy();
+
+    await speakOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm question' }));
+    expect(await screen.findByText('Could not answer that question. No document in this vault matches.')).toBeTruthy();
+
+    await speakOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm question' }));
+    expect(await screen.findByText('Could not answer that question.')).toBeTruthy();
+  });
 });

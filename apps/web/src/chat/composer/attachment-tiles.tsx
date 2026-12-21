@@ -3,7 +3,7 @@ import { cn } from '../../components/ui/cn.js';
 import { ImportMessage } from './reader-help.js';
 
 // 64px tiles above the field: an image thumbnail or a PDF icon, a remove button, and the state
-// of the import ("Reading…", or "Could not read this file" with Try again).
+// of the import ("Reading…", or "Could not read this file" with Try again and Enter details by hand).
 
 export interface Attachment {
   localId: string;
@@ -15,12 +15,20 @@ export interface Attachment {
   message?: string;
 }
 
-export function AttachmentTiles({ items, onRemove, onRetry }: { items: readonly Attachment[]; onRemove: (localId: string) => void; onRetry: (localId: string) => void }) {
+interface AttachmentTilesProps {
+  items: readonly Attachment[];
+  onRemove: (localId: string) => void;
+  onRetry: (localId: string) => void;
+  /** "Enter details by hand" on a failed tile: the owner types the invoice fields instead. */
+  onManualEntry?: ((localId: string) => void) | undefined;
+}
+
+export function AttachmentTiles({ items, onRemove, onRetry, onManualEntry }: AttachmentTilesProps) {
   if (items.length === 0) return null;
   return (
     <ul aria-label="Attachments" className="flex flex-wrap gap-2 px-3 pt-3">
       {items.map((a) => (
-        <li key={a.localId} className="flex max-w-full items-center gap-2">
+        <li key={a.localId} className={cn('flex max-w-full items-center gap-2', a.state === 'failed' && 'w-full')}>
           <span className="relative block size-16 shrink-0 overflow-hidden rounded-tag border border-line bg-raised">
             {a.previewUrl !== undefined && a.mime.startsWith('image/') ? (
               <img src={a.previewUrl} alt="" className="size-full object-cover" />
@@ -43,19 +51,26 @@ export function AttachmentTiles({ items, onRemove, onRetry }: { items: readonly 
               <XIcon aria-hidden="true" className="size-3.5" />
             </button>
           </span>
-          <span className={cn('flex min-w-0 max-w-80 flex-col text-small', a.state === 'failed' ? 'text-ink' : 'text-ink-2')}>
+          <span className={cn('flex min-w-0 flex-1 flex-col text-small', a.state === 'failed' ? 'text-ink' : 'text-ink-2')}>
             <span className="truncate text-ink">{a.name}</span>
             {a.state === 'reading' ? <span role="status">Reading…</span> : null}
             {a.state === 'ready' ? <span>Ready</span> : null}
             {a.state === 'failed' ? (
-              <span role="alert" className="flex flex-wrap items-center gap-x-2">
-                <WarningIcon aria-hidden="true" className="size-4 text-danger" />
-                <span>
+              <span role="alert" className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                <WarningIcon aria-hidden="true" className="mt-1 size-4 shrink-0 text-danger" />
+                <span className="min-w-0 flex-1">
                   <ImportMessage text={a.message ?? 'Could not read this file.'} />
                 </span>
-                <button type="button" onClick={() => onRetry(a.localId)} className="underline underline-offset-4">
-                  Try again
-                </button>
+                <span className="flex flex-wrap gap-x-3">
+                  <button type="button" onClick={() => onRetry(a.localId)} className="underline underline-offset-4">
+                    Try again
+                  </button>
+                  {onManualEntry !== undefined ? (
+                    <button type="button" onClick={() => onManualEntry(a.localId)} className="underline underline-offset-4">
+                      Enter details by hand
+                    </button>
+                  ) : null}
+                </span>
               </span>
             ) : null}
           </span>

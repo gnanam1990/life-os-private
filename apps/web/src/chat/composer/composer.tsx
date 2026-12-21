@@ -14,6 +14,7 @@ import { maskSlots } from '@lifeos/core';
 import { COMPOSER_HINT, COMPOSER_HINT_SHORT, COMPOSER_LABEL, INVOICE_READER_NOT_SET_UP, ROUTE_CAPTIONS } from '../copy.js';
 import { useWidthClass } from '../use-media.js';
 import { sourceIdFrom, threadClient } from '../data/thread-client.js';
+import { useOptionalThreadContext } from '../thread-context.js';
 import { AttachmentTiles, type Attachment } from './attachment-tiles.js';
 import { autosize } from './autosize.js';
 import { ACCEPT_ATTR, filesFromTransfer, isAcceptedFile, MAX_ATTACHMENT_BYTES, readAsBase64 } from './paste-files.js';
@@ -36,6 +37,10 @@ const ComposerVoice = lazyNamed(() => import('../../features/voice/composer-voic
 // text_with_preview: the text that Send hands to the hosted "Read a message" call is shown first.
 const PREVIEW_LINE = 'Send shows the hosted model this text:';
 const PREVIEW_CHARS = 140;
+
+// When the reader fails outside a case, the owner types the invoice fields into the message.
+// Field names only, the same ones the Capture tab asks for; no value is filled in.
+const MANUAL_INVOICE_TEMPLATE = 'Invoice details:\nBrand: \nModel number: \nPurchase date: \nAmount paid: ';
 
 /** The masked text exactly as the core sends it: amounts, dates and numbers become [slot_n]. */
 function previewLine(text: string): string {
@@ -160,6 +165,19 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const captionId = useId();
   const attachments = useAttachments(transport);
   const camera = phoneCamera();
+  const thread = useOptionalThreadContext();
+
+  // A failed read gives way to typing: the case's Capture tab when the thread has a case, else
+  // the field names in the message field. Either way the failed tile goes.
+  const enterByHand = (localId: string): void => {
+    attachments.remove(localId);
+    if (thread !== null && thread.caseId !== null) {
+      thread.openBoard('capture');
+      return;
+    }
+    setText((current) => (current.trim().length > 0 ? `${current}\n${MANUAL_INVOICE_TEMPLATE}` : MANUAL_INVOICE_TEMPLATE));
+    requestAnimationFrame(() => fieldRef.current?.focus());
+  };
 
   useImperativeHandle(ref, () => ({
     fill: (value: string) => {
@@ -269,7 +287,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             />
           </div>
         ) : null}
-        <AttachmentTiles items={attachments.items} onRemove={attachments.remove} onRetry={attachments.retry} />
+        <AttachmentTiles items={attachments.items} onRemove={attachments.remove} onRetry={attachments.retry} onManualEntry={enterByHand} />
         <div className="flex items-end gap-1 p-2">
           <DropdownMenu align="start" items={attachMenu} trigger={<IconButton label="Attach a photo or PDF" icon={<PaperclipIcon aria-hidden="true" />} disabled={fieldDisabled} />} />
           <label className="sr-only" htmlFor={`${reasonId}-field`}>

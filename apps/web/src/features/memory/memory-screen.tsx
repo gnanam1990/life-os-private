@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Episode } from '@lifeos/contracts';
 import type { Transport } from '../../transport.js';
 import { unwrapData } from '../../views/envelope.js';
+import { Masked } from '../../components/ui/masked.js';
 import {
   PERMISSION_KEYS,
   PERMISSION_LABELS,
+  caseTitlesById,
   correctionBody,
   episodeTitle,
   exportPayload,
@@ -19,7 +21,8 @@ import {
   type RevocationReportData,
 } from './memory-utils.js';
 
-type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'success'; episodes: Episode[] };
+type CaseTitles = ReadonlyMap<string, string>;
+type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'success'; episodes: Episode[]; caseTitles: CaseTitles };
 
 const H1_CLASS = 'text-2xl font-semibold tracking-tight';
 const H2_CLASS = 'text-lg font-semibold';
@@ -72,7 +75,7 @@ function ForgottenNotice({ forgotten }: { forgotten: ForgottenState }) {
   );
 }
 
-function EpisodeList({ episodes, selectedId, onSelect }: { episodes: readonly Episode[]; selectedId: string | undefined; onSelect: (id: string) => void }) {
+function EpisodeList({ episodes, caseTitles, selectedId, onSelect }: { episodes: readonly Episode[]; caseTitles: CaseTitles; selectedId: string | undefined; onSelect: (id: string) => void }) {
   return (
     <nav aria-label="Memory episodes" className="rounded-2xl border border-line bg-[var(--lo-card)] p-3 shadow-sm">
       <ul className="grid gap-2">
@@ -84,7 +87,7 @@ function EpisodeList({ episodes, selectedId, onSelect }: { episodes: readonly Ep
               aria-current={selectedId === episode.id ? 'true' : undefined}
               onClick={() => onSelect(episode.id)}
             >
-              {episodeTitle(episode)}
+              <Masked>{episodeTitle(episode, caseTitles)}</Masked>
               <small className="block opacity-70">{episode.createdAt.slice(0, 10)}</small>
             </button>
           </li>
@@ -295,12 +298,14 @@ function ForgetControl({ episode, transport, onForgotten, onError }: { episode: 
 
 function EpisodeDetail({
   episode,
+  caseTitles,
   transport,
   nowIso,
   onReplace,
   onForgotten,
 }: {
   episode: Episode;
+  caseTitles: CaseTitles;
   transport: Transport;
   nowIso: string;
   onReplace: (episode: Episode) => void;
@@ -311,7 +316,7 @@ function EpisodeDetail({
 
   return (
     <article aria-label="Selected memory episode" className="grid gap-6 rounded-2xl border border-line bg-[var(--lo-card)] p-4 shadow-sm">
-      <h2 className={H2_CLASS}>{episodeTitle(episode)}</h2>
+      <h2 className={H2_CLASS}><Masked>{episodeTitle(episode, caseTitles)}</Masked></h2>
       {actionError !== null ? <p role="alert">{actionError}</p> : null}
       <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
         <dt className="font-medium">First choice</dt>
@@ -348,6 +353,7 @@ function MemoryEmpty() {
 
 function MemorySuccessBody({
   episodes,
+  caseTitles,
   selected,
   forgotten,
   transport,
@@ -357,6 +363,7 @@ function MemorySuccessBody({
   onForgotten,
 }: {
   episodes: readonly Episode[];
+  caseTitles: CaseTitles;
   selected: Episode | undefined;
   forgotten: ForgottenState | null;
   transport: Transport;
@@ -374,9 +381,9 @@ function MemorySuccessBody({
       {forgotten !== null ? <ForgottenNotice forgotten={forgotten} /> : null}
       {episodes.length > 0 ? (
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-1"><EpisodeList episodes={episodes} selectedId={selected?.id} onSelect={onSelect} /></div>
+          <div className="lg:col-span-1"><EpisodeList episodes={episodes} caseTitles={caseTitles} selectedId={selected?.id} onSelect={onSelect} /></div>
           <div className="lg:col-span-2">
-            {selected !== undefined ? <EpisodeDetail key={selected.id} episode={selected} transport={transport} nowIso={nowIso} onReplace={onReplace} onForgotten={onForgotten} /> : null}
+            {selected !== undefined ? <EpisodeDetail key={selected.id} episode={selected} caseTitles={caseTitles} transport={transport} nowIso={nowIso} onReplace={onReplace} onForgotten={onForgotten} /> : null}
           </div>
         </div>
       ) : null}
@@ -384,7 +391,7 @@ function MemorySuccessBody({
   );
 }
 
-function MemorySuccess({ initialEpisodes, transport, nowIso }: { initialEpisodes: readonly Episode[]; transport: Transport; nowIso: string }) {
+function MemorySuccess({ initialEpisodes, caseTitles, transport, nowIso }: { initialEpisodes: readonly Episode[]; caseTitles: CaseTitles; transport: Transport; nowIso: string }) {
   const [episodes, setEpisodes] = useState<readonly Episode[]>(initialEpisodes);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [forgotten, setForgotten] = useState<ForgottenState | null>(null);
@@ -400,7 +407,7 @@ function MemorySuccess({ initialEpisodes, transport, nowIso }: { initialEpisodes
     setSelectedId(null);
   }
 
-  return <MemorySuccessBody episodes={episodes} selected={selected} forgotten={forgotten} transport={transport} nowIso={nowIso} onSelect={setSelectedId} onReplace={replaceEpisode} onForgotten={markForgotten} />;
+  return <MemorySuccessBody episodes={episodes} caseTitles={caseTitles} selected={selected} forgotten={forgotten} transport={transport} nowIso={nowIso} onSelect={setSelectedId} onReplace={replaceEpisode} onForgotten={markForgotten} />;
 }
 
 export function MemoryScreen({ transport, now }: { transport: Transport; now?: string }) {
@@ -412,14 +419,19 @@ export function MemoryScreen({ transport, now }: { transport: Transport; now?: s
     let active = true;
     setLoadState({ status: 'loading' });
     async function load(): Promise<void> {
-      const res = await transport.get('/v1/memory/episodes');
+      // The case list only supplies titles; if it fails the episodes still show.
+      const [res, casesRes] = await Promise.all([
+        transport.get('/v1/memory/episodes'),
+        transport.get('/v1/cases').catch(() => ({ ok: false as const, error: 'network' })),
+      ]);
       if (!active) return;
       if (!res.ok) {
         setLoadState({ status: 'error' });
         return;
       }
       const episodes = parseEpisodes(unwrapData(res.value));
-      setLoadState(episodes === null ? { status: 'error' } : { status: 'success', episodes });
+      const caseList = casesRes.ok ? (unwrapData(casesRes.value) as { cases?: unknown } | null)?.cases : undefined;
+      setLoadState(episodes === null ? { status: 'error' } : { status: 'success', episodes, caseTitles: caseTitlesById(caseList) });
     }
     load().catch(() => {
       if (active) setLoadState({ status: 'error' });
@@ -431,5 +443,5 @@ export function MemoryScreen({ transport, now }: { transport: Transport; now?: s
 
   if (loadState.status === 'loading') return <MemoryLoading />;
   if (loadState.status === 'error') return <MemoryError onRetry={() => setRetryCount((count) => count + 1)} />;
-  return <MemorySuccess key={retryCount} initialEpisodes={loadState.episodes} transport={transport} nowIso={nowIso} />;
+  return <MemorySuccess key={retryCount} initialEpisodes={loadState.episodes} caseTitles={loadState.caseTitles} transport={transport} nowIso={nowIso} />;
 }
