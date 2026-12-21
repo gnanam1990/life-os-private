@@ -169,8 +169,9 @@ describe('decisions, watches, plans and vaults read models', () => {
     expect(out.success).toBe(true);
     expect(((await call(core, 'GET', `/v1/cases/${id}`)).data as { case: { state: string } }).case.state).toBe('done');
 
+    // The case is closed with an outcome, so its check-in no longer shows in Plans.
     const plans = (await call(core, 'GET', '/v1/plans')).data as { days: { date: string; items: string[] }[] };
-    expect(plans.days.some((d) => d.date === '2027-01-20' && d.items.some((i) => i.startsWith('Check-in')))).toBe(true);
+    expect(plans.days.some((d) => d.items.some((i) => i.startsWith('Check-in')))).toBe(false);
   });
 
   it('names a case by its short title in Plans and Decisions, never the whole message with its amounts (acceptance 0.1.0)', async () => {

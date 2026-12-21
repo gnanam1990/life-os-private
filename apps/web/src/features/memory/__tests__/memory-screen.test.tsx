@@ -42,7 +42,7 @@ interface RecordedCall {
   body: unknown;
 }
 
-function memoryTransport(episodes: readonly Episode[], options: { failGet?: boolean; hang?: boolean; envelopeFailPost?: boolean } = {}) {
+function memoryTransport(episodes: readonly Episode[], options: { failGet?: boolean; hang?: boolean; envelopeFailPost?: boolean; cases?: readonly unknown[] } = {}) {
   const patches: RecordedCall[] = [];
   const posts: RecordedCall[] = [];
   const transport: Transport = {
@@ -50,6 +50,7 @@ function memoryTransport(episodes: readonly Episode[], options: { failGet?: bool
       if (options.hang === true) return new Promise(() => {});
       if (options.failGet === true) return { ok: false as const, error: 'network' };
       if (path === '/v1/memory/episodes') return { ok: true as const, value: envelope([...episodes]) };
+      if (path === '/v1/cases' && options.cases !== undefined) return { ok: true as const, value: envelope({ cases: [...options.cases], countsByState: {} }) };
       return { ok: true as const, value: envelope(null) };
     },
     async patch(path: string, body: unknown) {
@@ -80,6 +81,16 @@ async function expectAxeClean(container: HTMLElement) {
 }
 
 describe('Memory screen', () => {
+  it('labels an episode with its case title, not a generic "a decision"', async () => {
+    const { transport } = memoryTransport([episode({ alternatives: [] })], {
+      cases: [{ id: `case_${'2'.repeat(26)}`, objective: 'Fix the leaking kitchen tap. It drips all night.' }],
+    });
+    render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);
+
+    expect(await screen.findByRole('heading', { name: 'Fix the leaking kitchen tap' })).toBeTruthy();
+    expect(screen.queryByText(/a decision/)).toBeNull();
+  });
+
   it('forgetting an episode removes it from the next Mirror result at once', async () => {
     const { transport, posts } = memoryTransport([episode()]);
     render(<MemoryScreen transport={transport} now="2026-12-19T12:00:00Z" />);

@@ -26,7 +26,7 @@ import { approveAction, handoffAction, prepareAction, rejectAction, type ActionR
 import { engageLock, exportBackup, importBackup, lockBlocks, type PanicLockState, appendEntry, verifyChain, type JournalEntry, type BackupFile } from '@lifeos/core';
 import { finalChoice, firstChoice, listEpisodes, patchMemoryEpisode, revokeMemoryEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
 import { addOwnerOffer, addTripComponent, patchTripComponent, putEnvelope, putQuote, type CaseInputDeps } from './routes/case-inputs.js';
-import { listDecisions, listPlans, listWatches, patchDecision, vaultSummary, type ListDeps } from './routes/lists.js';
+import { CHECK_IN_MOVED, listDecisions, listPlans, listWatches, patchDecision, vaultSummary, type ListDeps } from './routes/lists.js';
 import { localDate, runDueCheckIns } from './threads/check-ins.js';
 import { answerQuestion, createDraft, DocumentReadingSchema, getDocument, type DocumentDeps } from './routes/documents.js';
 import { scorecardResponse } from './routes/scorecard.js';
@@ -247,6 +247,9 @@ export function createLifeOs(ports: Ports, options: CoreOptions = {}): LifeOs {
         for (const [name, repo] of Object.entries(tables)) counts[name] = (await (repo as Repository<{ id: string; vaultId: string }>).findAll(vaultId)).length;
         return counts;
       },
+      recordChange: (vaultId, summary) => journal(vaultId, CHECK_IN_MOVED, summary),
+      changeHistory: async (vaultId) =>
+        (journalByVault.get(vaultId) ?? []).filter((e) => e.kind === CHECK_IN_MOVED).map((e) => e.summary),
     };
   }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Decide, type DecideOption } from '../../features/first-case/decide.js';
+import { Decide, type DecideChoice, type DecideOption } from '../../features/first-case/decide.js';
 import { ConnectedDraftStudio } from '../../features/drafts/connected-studio.js';
 import { apiPatch, apiPost, describeFailure, withRevision } from '../../api.js';
 import { routeHref } from '../../router.js';
@@ -49,18 +49,20 @@ function Decided({ transport, data }: CaseTabProps) {
 
 export function DecideTab(props: CaseTabProps) {
   const { transport, data, reload } = props;
+  // A refused save keeps the form mounted, with every input as typed, and shows the refusal
+  // inline beside its Save button. `error` is only for the watch change after a saved decision.
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const [drafting, setDrafting] = useState(false);
   if (data.decision !== null) return <Decided {...props} />;
 
-  const save = async (choice: { optionId: string; reason: string; checkIn: string; watch: 'pause' | 'keep' | 'stop' }): Promise<void> => {
+  const save = async (choice: DecideChoice): Promise<boolean> => {
+    setSaveError(null);
     setError(null);
     const res = await apiPost(transport, `/v1/cases/${data.case.id}/decision`, { choice: choice.optionId, reason: choice.reason, checkInDate: choice.checkIn, isException: false });
     if (!res.ok) {
-      setError(`The decision was not saved. ${describeFailure(res)}`);
-      setAttempt((a) => a + 1);
-      return;
+      setSaveError(`The decision was not saved. ${describeFailure(res)}`);
+      return false;
     }
     if (choice.watch !== 'keep') {
       const state = choice.watch === 'pause' ? 'paused' : 'stopped';
@@ -70,11 +72,12 @@ export function DecideTab(props: CaseTabProps) {
       }
     }
     reload();
+    return true;
   };
   return (
     <div className="lo-case-tab">
       {error !== null ? <p role="alert">{error}</p> : null}
-      <Decide key={attempt} options={decideOptions(data)} hasWatch={data.watches.some((w) => w.state === 'active')} onSave={(c) => void save(c)} onDraft={() => setDrafting(true)} />
+      <Decide options={decideOptions(data)} hasWatch={data.watches.some((w) => w.state === 'active')} onSave={save} serverError={saveError} onDraft={() => setDrafting(true)} />
       {drafting ? <ConnectedDraftStudio transport={transport} caseId={data.case.id} workspaceRoute={data.workspaceRoute ?? undefined} initialPurpose="quote_request" initialSourceText={quoteRequestSource(data.case.objective, data.quote?.includes ?? [])} /> : null}
     </div>
   );

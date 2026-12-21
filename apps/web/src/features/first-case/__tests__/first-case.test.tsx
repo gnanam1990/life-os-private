@@ -275,7 +275,7 @@ describe('Decide', () => {
     expect(optionLine({ id: 'wait', label: 'Wait', valid: true })).toBe('Wait');
     render(<Decide options={[{ id: 'repair', label: 'Repair', valid: false, invalidReason: 'its figures are incomplete' }]} onSave={() => {}} />);
     const fieldset = screen.getByText('Option').closest('fieldset');
-    expect(fieldset?.textContent).toBe('OptionRepair: its figures are incomplete.');
+    expect(fieldset?.textContent).toBe('Option (required)Repair: its figures are incomplete.');
     expect(fieldset?.textContent?.match(/Repair/g)).toHaveLength(1);
   });
 
@@ -290,8 +290,52 @@ describe('Decide', () => {
     render(<Decide options={[{ id: 'repair', label: 'Repair', valid: true }]} onSave={() => {}} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Repair' }));
     fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '2026-12-26' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'The repair is cheaper.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save decision' }));
     expect(screen.getByText('Decision saved. Nothing was sent or bought.')).toBeTruthy();
+  });
+
+  // Test report: Wait with a check-in date and no reason went to the server, which refused the
+  // empty reason, and the form was cleared. The reason is now checked on the page, each error
+  // sits next to its field, and nothing the owner typed is lost.
+  it('marks option, reason and check-in date as required, in text and for assistive tech', () => {
+    render(<Decide options={[{ id: 'wait', label: 'Wait', valid: true }]} onSave={() => {}} />);
+    expect(screen.getByLabelText('Reason').getAttribute('aria-required')).toBe('true');
+    expect(screen.getByLabelText('Check-in date').getAttribute('aria-required')).toBe('true');
+    expect(screen.getByRole('radiogroup', { name: /Option/ }).getAttribute('aria-required')).toBe('true');
+    expect(screen.getAllByText('(required)')).toHaveLength(3);
+  });
+
+  it('an empty reason is refused on the page, next to the field, and keeps the choice and date', () => {
+    const saved: unknown[] = [];
+    render(<Decide options={[{ id: 'wait', label: 'Wait', valid: true }]} onSave={(c) => { saved.push(c); }} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Wait' }));
+    fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '2027-01-10' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision' }));
+    expect(saved).toEqual([]);
+    const reason = screen.getByLabelText('Reason');
+    const alert = screen.getByText('Write a reason.');
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(reason.getAttribute('aria-invalid')).toBe('true');
+    expect(reason.getAttribute('aria-describedby')).toBe(alert.id);
+    expect((screen.getByRole('radio', { name: 'Wait' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText('Check-in date') as HTMLInputElement).value).toBe('2027-01-10');
+    expect(screen.queryByText('Decision saved. Nothing was sent or bought.')).toBeNull();
+  });
+
+  it('a refused save keeps every input and shows the server message inline', async () => {
+    const { rerender } = render(<Decide options={[{ id: 'wait', label: 'Wait', valid: true }]} onSave={async () => false} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Wait' }));
+    fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '2027-01-10' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Prices drop in January.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision' }));
+    rerender(<Decide options={[{ id: 'wait', label: 'Wait', valid: true }]} onSave={async () => false} serverError="The decision was not saved. reason is required" />);
+    expect((await screen.findByText('The decision was not saved. reason is required')).getAttribute('role')).toBe('alert');
+    expect(screen.queryByText('Decision saved. Nothing was sent or bought.')).toBeNull();
+    expect((screen.getByRole('radio', { name: 'Wait' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText('Check-in date') as HTMLInputElement).value).toBe('2027-01-10');
+    expect((screen.getByLabelText('Reason') as HTMLTextAreaElement).value).toBe('Prices drop in January.');
   });
 });
 
