@@ -1,0 +1,49 @@
+# Life OS
+
+> Decide with your own numbers, on your own device. You describe what happened in one sentence; Life OS opens a case, shows live cards for your budget, the plans you have protected and three opinions worked out in code, then waits for you to save the decision yourself on a sealed card. The vault is encrypted on your device, and three small models trained for the app run locally through Ollama. Built for Burn the Chat (OpenUI Buildathon), Application track.
+
+The rule: code decides, the model composes. Money, stances, permissions and the decision are computed in code. A model may only read an unclear message (masked: every value is a [slot_n] token), arrange a board of cards as an OpenUI program from IDs and labels, or draft a message the owner edits. Every model reply is validated and can be thrown away. Life OS never pays, orders or sends on its own; every outside call is listed on a Receipt.
+
+## Start here
+
+- [README](https://github.com/gnanam1990/life-os/blob/main/README.md): what it does, a 2-minute quickstart, features, architecture, local models, privacy, install and build
+- [AGENTS.md](https://github.com/gnanam1990/life-os/blob/main/AGENTS.md): rules for coding agents working in this repository
+- [Release v0.1.0](https://github.com/gnanam1990/life-os/releases/tag/v0.1.0): Windows (life-os-0.1.0-windows-x64-setup.exe), macOS Apple silicon (life-os-0.1.0-macos-arm64.dmg), Android (life-os-0.1.0-android.apk) and SHA256SUMS; builds are not code-signed
+- [Landing page](https://gnanam1990.github.io/life-os/)
+- [Launch film](https://github.com/gnanam1990/life-os/releases/download/demo-video/life-os-launch-film.mp4) and [2-minute demo](https://github.com/gnanam1990/life-os/releases/download/demo-video/life-os-demo-2min.mp4)
+- [Local models (models-v1)](https://github.com/gnanam1990/life-os/releases/tag/models-v1): lifeos-read, lifeos-screen, lifeos-draft for Ollama
+
+## How it works
+
+1. One sentence in; rules in packages/core/src/thread/ read the intent and extract figures, stored as owner-entered.
+2. If the rules are unsure, it offers choices; a configured model reads a masked copy (lifeos-read).
+3. Cards: case, budget, plan impact, and Advisor / Challenger / Mirror opinions computed in code; lifeos-screen arranges the board with OpenUI. Sliders recompute in the page with no model call.
+4. The Decide card is written by code; only its button saves the choice, reason and check-in date.
+5. A Receipt lists each outside call: endpoint, fields sent, fields held back.
+
+## Code map
+
+- apps/desktop: Electron app (main process, IPC, model setup, OCR worker launch; model choice in src/model-config.ts)
+- apps/web: React app (chat thread, board, screens) used by desktop, mobile and the browser
+- apps/mobile: Capacitor Android and iOS shell
+- apps/service: local HTTP service (127.0.0.1:8787) for the web build
+- apps/landing: landing page; download sizes and checksums in src/downloads.json
+- packages/core: money, engine, opinions, thread rules
+- packages/app-core: routes and wiring shared by every host
+- packages/model: model clients (MessageReaderClient, ModelClient, DraftingClient)
+- packages/openui-lib: OpenUI component library, system prompt and program validator
+- packages/contracts: Zod schemas, ports and the route table
+- packages/store: vault databases with AES-256-GCM sealing
+- workers/ocr: Python invoice reader (127.0.0.1:8791)
+- tools/local-model: training, evaluation and setup scripts for the local models; results in tools/local-model/task/RESULTS.md
+- tools/release/stage-assets.mjs: writes release sizes and SHA256SUMS
+
+## Records
+
+- [docs/PROVEN.md](https://github.com/gnanam1990/life-os/blob/main/docs/PROVEN.md): checks run on the real path
+- [docs/RELEASE.md](https://github.com/gnanam1990/life-os/blob/main/docs/RELEASE.md): how each installer was built and checked
+- [docs/LOCAL-MODELS.md](https://github.com/gnanam1990/life-os/blob/main/docs/LOCAL-MODELS.md): model settings and environment variables
+
+## Build
+
+Node 22.13+. `corepack enable`, `DO_NOT_TRACK=1 pnpm install --frozen-lockfile`, `pnpm dev` (service, web on localhost:5173, OCR worker). `pnpm verify` runs every gate: lint, typecheck, tests, builds and end-to-end journeys.
